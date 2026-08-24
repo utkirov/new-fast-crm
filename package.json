@@ -1,0 +1,53 @@
+{
+  "name": "insaff-crm",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare",
+    "typecheck": "nuxt typecheck",
+    "db:migrate": "tsx server/db/cli/migrate.ts",
+    "db:seed": "tsx server/db/cli/seed.ts",
+    "db:reset": "tsx server/db/cli/reset.ts",
+    "test": "vitest run",
+    "test:smoke": "bash scripts/smoke.sh"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.5.7",
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/ibm-plex-sans": "5.3.0",
+    "@ibm/plex-sans": "1.1.0",
+    "@node-rs/argon2": "2.1.0",
+    "@pinia/nuxt": "1.0.2",
+    "dayjs": "1.11.19",
+    "nuxt": "^4.5.2",
+    "nuxt-auth-utils": "0.5.30",
+    "pdfmake": "0.3.11",
+    "pinia": "4.0.3",
+    "vue": "3.5.41",
+    "vue-router": "^4.6.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^22",
+    "@types/pdfmake": "^0.3.3",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.23.12",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7",
+    "vue-tsc": "^3.3.11"
+  },
+  "packageManager": "pnpm@10.33.0",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "@node-rs/argon2",
+      "better-sqlite3"
+    ],
+    "overrides": {
+      "vite": "8.2.2"
+    }
+  }
+}

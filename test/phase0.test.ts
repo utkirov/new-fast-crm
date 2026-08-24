@@ -1,0 +1,46 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { freshDb, rows, one } from './helpers'
+import { migrate } from '../server/db/migrate'
+import { migrationsFromDisk } from '../server/db/migrations-fs'
+import { seed } from '../server/db/seed'
+
+describe('Фаза 0, сценарий 1: база создаётся с нуля и переживает повторный прогон', () => {
+  let ctx: Awaited<ReturnType<typeof freshDb>>
+  beforeAll(async () => { ctx = await freshDb() })
+  afterAll(async () => { await ctx.close() })
+
+  it('миграции применились и записались в журнал', async () => {
+    const applied = await rows(ctx.db, 'select name from _migrations order by name')
+    expect(applied.map(r => r.name)).toEqual(['0001_init.sql'])
+  })
+
+  it('справочники заполнены', async () => {
+    expect(Number((await one(ctx.db, 'select count(*) c from order_statuses')).c)).toBe(4)
+    expect(Number((await one(ctx.db, 'select count(*) c from expense_categories')).c)).toBe(6)
+    expect(Number((await one(ctx.db, 'select count(*) c from users')).c)).toBe(3)
+    expect(Number((await one(ctx.db, 'select count(*) c from price_items')).c)).toBe(10)
+  })
+
+  it('действующий уровень скидки один: 1% без порога', async () => {
+    const tiers = await rows(ctx.db, 'select min_amount, percent from discount_tiers')
+    expect(tiers).toHaveLength(1)
+    expect(Number(tiers[0].min_amount)).toBe(0)
+    expect(tiers[0].percent).toBe(1)
+  })
+
+  it('повторный прогон миграций и сидов ничего не дублирует и не ломает', async () => {
+    const fresh = await migrate(ctx.db, migrationsFromDisk())
+    expect(fresh).toEqual([])
+    await seed(ctx.db)
+    await seed(ctx.db)
+    expect(Number((await one(ctx.db, 'select count(*) c from users')).c)).toBe(3)
+    expect(Number((await one(ctx.db, 'select count(*) c from price_items')).c)).toBe(10)
+    expect(Number((await one(ctx.db, 'select count(*) c from discount_tiers')).c)).toBe(1)
+  })
+
+  it('app_today() отдаёт ташкентскую дату, а не UTC', async () => {
+    const dbDate = String((await one(ctx.db, "select app_today()::text d")).d)
+    const tashkent = new Date(Date.now() + 5 * 3600_000).toISOString().slice(0, 10)
+    expect(dbDate).toBe(tashkent)
+  })
+})
