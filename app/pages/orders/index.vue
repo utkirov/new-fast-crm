@@ -1,10 +1,90 @@
 <script setup lang="ts">
+import type { Order, OrderStatus } from '~~/shared/types'
+import { money, date, percent } from '~~/shared/format'
+
 definePageMeta({ title: 'Заказы' })
+
+const { user } = useUserSession()
+const canEdit = computed(() => user.value?.role === 'director' || user.value?.role === 'manager')
+
+const q = ref('')
+const status = ref(0)
+const overdue = ref(false)
+
+const { data: statuses } = await useFetch<OrderStatus[]>('/api/statuses')
+const { data: orders, status: loading } = await useFetch<Order[]>('/api/orders', {
+  query: {
+    q,
+    status,
+    overdue: computed(() => (overdue.value ? '1' : '')),
+  },
+})
 </script>
 
 <template>
   <div>
-    <h1 class="mb-2 text-2xl font-medium">Заказы</h1>
-    <p class="max-w-prose text-ink70">Раздел появится в фазе 1: список заказов с фильтрами и поиском, создание заказа, карточка со статус-шкалой и составом.</p>
+    <div class="mb-6 flex items-end justify-between gap-4">
+      <div>
+        <div class="label mb-1">Работа</div>
+        <h1 class="text-2xl font-medium">Заказы</h1>
+      </div>
+      <NuxtLink v-if="canEdit" to="/orders/new" class="btn">Создать заказ</NuxtLink>
+    </div>
+
+    <div class="mb-4 flex flex-wrap items-center gap-3">
+      <input v-model="q" class="input max-w-80" placeholder="Номер заказа или клиент">
+      <select v-model.number="status" class="input" style="width: 190px">
+        <option :value="0">Все статусы</option>
+        <option v-for="s in statuses" :key="s.code" :value="s.code">{{ s.name }}</option>
+      </select>
+      <label class="flex items-center gap-2 text-sm">
+        <input v-model="overdue" type="checkbox">
+        Только просроченные
+      </label>
+    </div>
+
+    <table class="tbl">
+      <thead>
+        <tr>
+          <th style="width: 150px">Номер</th>
+          <th>Клиент</th>
+          <th style="width: 120px">Срок</th>
+          <th style="width: 190px">Статус</th>
+          <th class="num" style="width: 90px">Скидка</th>
+          <th class="num" style="width: 180px">Сумма договора</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="o in orders" :key="o.id" :class="{ overdue: o.overdue }">
+          <td>
+            <NuxtLink :to="`/orders/${o.id}`" class="num !text-left underline decoration-rule underline-offset-4 hover:decoration-ink">
+              {{ o.number }}
+            </NuxtLink>
+          </td>
+          <td>{{ o.client_name }}</td>
+          <td class="num !text-left" :style="o.overdue ? { color: 'var(--color-flag)' } : undefined">
+            {{ date(o.deadline) }}
+          </td>
+          <td>
+            <span class="flex items-center gap-2">
+              <StatusStrip :milestone="o.milestone" />
+              <span class="text-sm">{{ o.status_name }}</span>
+            </span>
+          </td>
+          <td class="num">{{ percent(o.discount_percent) }}</td>
+          <td class="num">{{ money(o.total) }}</td>
+        </tr>
+        <tr v-if="loading !== 'pending' && !orders?.length">
+          <td colspan="6" class="text-ink70">
+            <template v-if="q || status || overdue">
+              Под фильтры ничего не подошло. Снимите часть условий.
+            </template>
+            <template v-else>
+              Заказов пока нет. Создайте первый — номер и скидка проставятся сами.
+            </template>
+          </td>
+        </tr>
+      </tbody>
+    </table>
   </div>
 </template>

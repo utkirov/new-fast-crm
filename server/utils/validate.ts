@@ -1,0 +1,68 @@
+import { createError } from 'h3'
+
+/**
+ * Разбор тела запроса. Всё, что приходит от клиента, проходит здесь:
+ * форма может прислать что угодно, а CHECK-ограничения базы отвечают
+ * стектрейсом, который пользователю не покажешь.
+ */
+const bad = (message: string) => createError({ statusCode: 400, message })
+
+interface TextOpts { max?: number, required?: boolean }
+
+export function text(v: unknown, field: string, opts: TextOpts = {}): string {
+  const s = String(v ?? '').trim()
+  if (!s) throw bad(`Заполните поле «${field}»`)
+  if (s.length > (opts.max ?? 300)) throw bad(`«${field}»: не длиннее ${opts.max ?? 300} символов`)
+  return s
+}
+
+/** То же, но пустое значение допустимо и превращается в null. */
+export function textOrNull(v: unknown, field: string, opts: TextOpts = {}): string | null {
+  const s = String(v ?? '').trim()
+  return s ? text(s, field, opts) : null
+}
+
+export function pick<T extends string>(v: unknown, field: string, allowed: readonly T[]): T {
+  const s = String(v ?? '')
+  if (!(allowed as readonly string[]).includes(s)) throw bad(`«${field}»: недопустимое значение`)
+  return s as T
+}
+
+interface NumOpts { min?: number, max?: number }
+
+/** Деньги и проценты — целые. Формы шлют строки, поэтому приводим сами. */
+export function int(v: unknown, field: string, opts: NumOpts = {}): number {
+  const { min = 0, max = 99_999_999_999_999 } = opts
+  const n = Number(String(v ?? '').replace(',', '.').trim())
+  if (!Number.isFinite(n)) throw bad(`«${field}»: нужно число`)
+  if (!Number.isInteger(n)) throw bad(`«${field}»: нужно целое число, без копеек`)
+  if (n < min || n > max) throw bad(`«${field}»: допустимо от ${min} до ${max}`)
+  return n
+}
+
+export function intOrNull(v: unknown, field: string, opts: NumOpts = {}): number | null {
+  const s = String(v ?? '').trim()
+  return s === '' ? null : int(s, field, opts)
+}
+
+/** Количество бывает дробным: широкоформат считается в м². */
+export function dec(v: unknown, field: string, opts: NumOpts = {}): number {
+  const { min = 0, max = 999_999_999 } = opts
+  const n = Number(String(v ?? '').replace(',', '.').trim())
+  if (!Number.isFinite(n)) throw bad(`«${field}»: нужно число`)
+  if (n < min || n > max) throw bad(`«${field}»: допустимо от ${min} до ${max}`)
+  return Math.round(n * 1000) / 1000
+}
+
+/** Дата в виде ГГГГ-ММ-ДД — ровно так её отдаёт <input type="date">. */
+export function isoDate(v: unknown, field: string): string {
+  const s = String(v ?? '').trim()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) throw bad(`«${field}»: нужна дата`)
+  return s
+}
+
+export function id(v: unknown, field = 'Идентификатор'): number {
+  const n = Number(v)
+  if (!Number.isInteger(n) || n <= 0) throw bad(`«${field}»: неверный идентификатор`)
+  return n
+}

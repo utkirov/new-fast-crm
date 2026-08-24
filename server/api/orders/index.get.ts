@@ -1,0 +1,42 @@
+import { requireUser, canSeeFinance, financeView } from '../../utils/auth'
+import { useDb } from '../../db/client'
+
+/**
+ * Список заказов. Финансовые колонки приходят из представления, выбранного
+ * по роли: менеджеру физически нечего отфильтровывать — spent и profit
+ * в его представлении отсутствуют.
+ */
+export default defineEventHandler(async (event) => {
+  const user = await requireUser(event)
+  const db = await useDb()
+  const query = getQuery(event)
+
+  const q = String(query.q ?? '').trim()
+  const status = Number(query.status ?? 0) || 0
+  const clientId = Number(query.clientId ?? 0) || 0
+  const overdue = String(query.overdue ?? '') === '1'
+
+  const view = financeView(user.role)
+  const money = canSeeFinance(user.role)
+    ? 'f.subtotal, f.total, f.paid, f.due, f.spent, f.profit, f.margin'
+    : 'f.subtotal, f.total, f.paid, f.due'
+
+  const { rows } = await db.query(
+    `select o.id, o.number, o.created_at, o.deadline, o.status, o.discount_percent, o.comment,
+            c.id as client_id, c.name as client_name,
+            st.name as status_name, st.milestone,
+            (o.deadline < app_today() and o.status < 40) as overdue,
+            ${money}
+       from orders o
+       join clients c        on c.id = o.client_id
+       join order_statuses st on st.code = o.status
+       join ${view} f         on f.id = o.id
+      where ($1 = '' or o.number ilike '%' || $1 || '%' or c.name ilike '%' || $1 || '%')
+        and ($2 = 0 or o.status = $2)
+        and ($3 = 0 or c.id = $3)
+        and (not $4 or (o.deadline < app_today() and o.status < 40))
+      order by o.created_at desc, o.id desc`,
+    [q, status, clientId, overdue],
+  )
+  return rows
+})
