@@ -2,6 +2,7 @@ import { requireRole } from '../../utils/auth'
 import { useDb } from '../../db/client'
 import { textOrNull, isoDate, id as parseId } from '../../utils/validate'
 import { parseItems, replaceItems } from '../../utils/order-items'
+import { audit } from '../../utils/audit'
 
 /**
  * Скидку не передаём: её проставляет триггер по клиенту и после этого
@@ -27,6 +28,8 @@ export default defineEventHandler(async (event) => {
     const order = rows[0]!
     await replaceItems(db, Number(order.id), items)
     await db.exec('commit;')
+    await audit(db, user, 'create', 'order', Number(order.id),
+      `Заказ ${order.number}, позиций: ${items.length}`)
     return { id: Number(order.id), number: order.number }
   } catch (e) {
     await db.exec('rollback;')

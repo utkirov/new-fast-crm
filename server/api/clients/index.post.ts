@@ -1,19 +1,21 @@
 import { requireRole } from '../../utils/auth'
 import { useDb } from '../../db/client'
 import { text, textOrNull, pick, int, intOrNull } from '../../utils/validate'
+import { audit } from '../../utils/audit'
 
 export default defineEventHandler(async (event) => {
   const user = await requireRole(event, 'director', 'manager')
   const body = await readBody(event)
   const director = user.role === 'director'
 
+  const name = text(body?.name, 'Название')
   const db = await useDb()
   const { rows } = await db.query<{ id: string }>(
     `insert into clients (name, type, phone, inn, bank_details, lang,
                           start_amount, manual_discount, note)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`,
     [
-      text(body?.name, 'Название'),
+      name,
       pick(body?.type, 'Тип', ['legal', 'person'] as const),
       textOrNull(body?.phone, 'Телефон', { max: 40 }),
       textOrNull(body?.inn, 'ИНН', { max: 20 }),
@@ -25,5 +27,7 @@ export default defineEventHandler(async (event) => {
       textOrNull(body?.note, 'Заметка', { max: 1000 }),
     ],
   )
-  return { id: Number(rows[0]!.id) }
+  const id = Number(rows[0]!.id)
+  await audit(db, user, 'create', 'client', id, `Клиент ${name}`)
+  return { id }
 })

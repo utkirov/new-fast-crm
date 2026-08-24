@@ -1,10 +1,11 @@
 import { requireRole } from '../../utils/auth'
 import { useDb } from '../../db/client'
 import { textOrNull, isoDate, id as parseId } from '../../utils/validate'
+import { audit } from '../../utils/audit'
 
 /** Менять можно срок и комментарий. Клиент и скидка заморожены — их стережёт база. */
 export default defineEventHandler(async (event) => {
-  await requireRole(event, 'director', 'manager')
+  const user = await requireRole(event, 'director', 'manager')
   const orderId = parseId(getRouterParam(event, 'id'), 'Заказ')
   const body = await readBody(event)
   const db = await useDb()
@@ -18,5 +19,7 @@ export default defineEventHandler(async (event) => {
     ],
   )
   if (!rows[0]) throw createError({ statusCode: 404, message: 'Заказ не найден' })
+
+  await audit(db, user, 'update', 'order', orderId, 'Изменены срок или комментарий')
   return { ok: true }
 })

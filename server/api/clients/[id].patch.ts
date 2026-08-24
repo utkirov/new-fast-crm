@@ -1,6 +1,8 @@
 import { requireRole } from '../../utils/auth'
 import { useDb } from '../../db/client'
 import { text, textOrNull, pick, int, intOrNull, id as parseId } from '../../utils/validate'
+import { audit } from '../../utils/audit'
+import { money } from '../../../shared/format'
 
 const DIRECTOR_ONLY = ['start_amount', 'manual_discount'] as const
 
@@ -18,7 +20,18 @@ export default defineEventHandler(async (event) => {
     })
   }
 
+  const name = text(body?.name, 'Название')
+  const startAmount = director ? int(body?.start_amount ?? 0, 'Оборот до системы') : null
+  const manualDiscount = director
+    ? intOrNull(body?.manual_discount, 'Индивидуальная скидка', { max: 100 })
+    : null
+
   const db = await useDb()
+  const before = (await db.query<{ start_amount: string, manual_discount: number | null }>(
+    'select start_amount, manual_discount from clients where id = $1', [clientId],
+  )).rows[0]
+  if (!before) throw createError({ statusCode: 404, message: 'Клиент не найден' })
+
   const { rows } = await db.query(
     `update clients set
        name = $2, type = $3, phone = $4, inn = $5, bank_details = $6, lang = $7,
@@ -29,7 +42,7 @@ export default defineEventHandler(async (event) => {
      returning id`,
     [
       clientId,
-      text(body?.name, 'Название'),
+      name,
       pick(body?.type, 'Тип', ['legal', 'person'] as const),
       textOrNull(body?.phone, 'Телефон', { max: 40 }),
       textOrNull(body?.inn, 'ИНН', { max: 20 }),
@@ -37,11 +50,23 @@ export default defineEventHandler(async (event) => {
       pick(body?.lang ?? 'ru', 'Язык', ['ru', 'uz'] as const),
       textOrNull(body?.note, 'Заметка', { max: 1000 }),
       body?.active !== false,
-      director ? int(body?.start_amount ?? 0, 'Оборот до системы') : null,
+      startAmount,
       director,
-      director ? intOrNull(body?.manual_discount, 'Индивидуальная скидка', { max: 100 }) : null,
+      manualDiscount,
     ],
   )
   if (!rows[0]) throw createError({ statusCode: 404, message: 'Клиент не найден' })
+
+  // Скидку и стартовое накопление логируем отдельно: это деньги, а не реквизиты.
+  const changes = [`Клиент ${name}`]
+  if (director && Number(before.start_amount) !== startAmount) {
+    changes.push(`оборот до системы: ${money(before.start_amount)} → ${money(startAmount)}`)
+  }
+  if (director && before.manual_discount !== manualDiscount) {
+    const was = before.manual_discount === null ? 'по уровню' : `${before.manual_discount}%`
+    const now = manualDiscount === null ? 'по уровню' : `${manualDiscount}%`
+    changes.push(`индивидуальная скидка: ${was} → ${now}`)
+  }
+  await audit(db, user, 'update', 'client', clientId, changes.join(', '))
   return { ok: true }
 })

@@ -2,9 +2,10 @@ import { requireRole } from '../../../utils/auth'
 import { useDb } from '../../../db/client'
 import { id as parseId } from '../../../utils/validate'
 import { parseItems, replaceItems } from '../../../utils/order-items'
+import { audit } from '../../../utils/audit'
 
 export default defineEventHandler(async (event) => {
-  await requireRole(event, 'director', 'manager')
+  const user = await requireRole(event, 'director', 'manager')
   const orderId = parseId(getRouterParam(event, 'id'), 'Заказ')
   const items = parseItems((await readBody(event))?.items)
   const db = await useDb()
@@ -20,5 +21,6 @@ export default defineEventHandler(async (event) => {
     await db.exec('rollback;')
     throw e
   }
+  await audit(db, user, 'update', 'order', orderId, `Изменён состав, позиций: ${items.length}`)
   return { ok: true }
 })

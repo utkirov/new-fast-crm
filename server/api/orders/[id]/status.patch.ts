@@ -1,6 +1,7 @@
 import { requireRole } from '../../../utils/auth'
 import { useDb } from '../../../db/client'
 import { int, id as parseId } from '../../../utils/validate'
+import { audit } from '../../../utils/audit'
 
 /**
  * Шаг ровно на одну позицию справочника — не на 10 в коде статуса:
@@ -35,5 +36,11 @@ export default defineEventHandler(async (event) => {
   }
 
   await db.query('update orders set status = $2 where id = $1', [orderId, target])
+
+  const names = (await db.query<{ code: number, name: string }>(
+    'select code, name from order_statuses')).rows
+  const nameOf = (c: number) => names.find(n => Number(n.code) === c)?.name ?? String(c)
+  await audit(db, user, 'update', 'order', orderId,
+    `Статус: ${nameOf(Number(current.status))} → ${nameOf(target)}`)
   return { ok: true }
 })

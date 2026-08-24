@@ -169,3 +169,74 @@ export interface OrderFinance {
   payments: Payment[]
   expenses: Expense[]
 }
+
+export interface SummaryReport {
+  from: string
+  to: string
+  /** заказы за период — по дате создания */
+  orders_count: number
+  subtotal: Money
+  revenue: Money
+  spent: Money
+  profit: Money
+  margin: number | null
+  /** движение денег за период — по датам оплат и расходов */
+  paid_in: Money
+  spent_out: Money
+  /** состояние на сегодня, от периода не зависит */
+  debt: Money
+  overdue_count: number
+  expenses_by_category: { code: string, name: string, amount: Money }[]
+}
+
+export interface ClientReportRow {
+  id: number
+  name: string
+  orders_count: number
+  revenue: Money
+  paid: Money
+  debt: Money
+  accumulated: Money
+  discount: number
+}
+
+export interface DeviationRow {
+  id: number
+  order_id: number
+  number: string
+  created_at: string
+  client_name: string
+  name_snapshot: string
+  unit: string
+  qty: Money
+  list_price: Money
+  price: Money
+  diff_per_unit: Money
+  diff_total: Money
+  diff_share: number | null
+}
+
+export interface DiscountTier {
+  id: number
+  min_amount: Money
+  percent: number
+}
+
+export interface ManagedUser {
+  id: number
+  login: string
+  name: string
+  role: Role
+  active: boolean
+  created_at: string
+}
+
+export interface AuditEntry {
+  id: number
+  at: string
+  user_name: string
+  action: 'create' | 'update' | 'delete'
+  entity: string
+  entity_id: number | null
+  summary: string
+}

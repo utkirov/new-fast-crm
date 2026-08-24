@@ -1,0 +1,108 @@
+import ExcelJS from 'exceljs'
+import type { PGlite } from '@electric-sql/pglite'
+import { summaryReport, clientsReport, deviationsReport } from './queries'
+
+export type ReportKind = 'summary' | 'clients' | 'deviations'
+
+const MONEY = '#,##0'
+const SHARE = '0.0%'
+
+/** Заголовок таблицы: чёрная плашка, как шапка в интерфейсе. */
+function header(sheet: ExcelJS.Worksheet, titles: string[], widths: number[]) {
+  sheet.columns = titles.map((_, i) => ({ width: widths[i] ?? 16 }))
+  const row = sheet.addRow(titles)
+  row.font = { bold: true, color: { argb: 'FFFFFFFF' } }
+  row.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF16161A' } }
+  sheet.views = [{ state: 'frozen', ySplit: row.number }]
+}
+
+/**
+ * Книга собирается из тех же функций, что и JSON-отчёты: цифры на экране
+ * и в выгрузке обязаны совпадать. Суммы кладём числами, а не строками, —
+ * иначе директор не сможет сложить колонку прямо в Excel.
+ */
+export async function buildWorkbook(
+  db: PGlite, report: ReportKind, from: string, to: string,
+): Promise<Buffer> {
+  const wb = new ExcelJS.Workbook()
+  wb.creator = 'INSAFF CRM'
+
+  if (report === 'summary') {
+    const s = await summaryReport(db, from, to)
+    const sheet = wb.addWorksheet('Сводка')
+    sheet.columns = [{ width: 34 }, { width: 20 }]
+    sheet.addRow(['Сводка за период', `${from} — ${to}`]).font = { bold: true, size: 14 }
+    sheet.addRow([])
+
+    const block = (title: string, pairs: [string, number | null][]) => {
+      sheet.addRow([title]).font = { bold: true }
+      for (const [label, value] of pairs) {
+        const row = sheet.addRow([label, value])
+        row.getCell(2).numFmt = MONEY
+      }
+      sheet.addRow([])
+    }
+
+    block('Заказы за период (по дате создания)', [
+      ['Заказов', Number(s.orders_count)],
+      ['Сумма позиций', Number(s.subtotal)],
+      ['Сумма договоров', Number(s.revenue)],
+      ['Расходы по этим заказам', Number(s.spent)],
+      ['Прибыль', Number(s.profit)],
+    ])
+    const margin = sheet.addRow(['Маржа', s.margin === null ? null : Number(s.margin)])
+    margin.getCell(2).numFmt = SHARE
+    sheet.addRow([])
+
+    block('Движение денег за период', [
+      ['Поступило', Number(s.paid_in)],
+      ['Потрачено', Number(s.spent_out)],
+    ])
+    block('Состояние на сегодня', [
+      ['Дебиторка', Number(s.debt)],
+      ['Просроченных заказов', Number(s.overdue_count)],
+    ])
+
+    if (s.expenses_by_category.length) {
+      sheet.addRow(['Расходы по категориям']).font = { bold: true }
+      for (const c of s.expenses_by_category) {
+        sheet.addRow([c.name, Number(c.amount)]).getCell(2).numFmt = MONEY
+      }
+    }
+  }
+
+  if (report === 'clients') {
+    const rows = await clientsReport(db, from, to)
+    const sheet = wb.addWorksheet('Клиенты')
+    header(sheet,
+      ['Клиент', 'Заказов', 'Сумма договоров', 'Оплачено', 'Долг', 'Накоплено', 'Скидка'],
+      [38, 10, 18, 16, 16, 18, 10])
+    for (const r of rows) {
+      const row = sheet.addRow([
+        r.name, Number(r.orders_count), Number(r.revenue), Number(r.paid),
+        Number(r.debt), Number(r.accumulated), Number(r.discount) / 100,
+      ])
+      for (const i of [3, 4, 5, 6]) row.getCell(i).numFmt = MONEY
+      row.getCell(7).numFmt = SHARE
+    }
+  }
+
+  if (report === 'deviations') {
+    const rows = await deviationsReport(db, from, to)
+    const sheet = wb.addWorksheet('Отклонения цен')
+    header(sheet,
+      ['Заказ', 'Клиент', 'Позиция', 'Ед.', 'Количество', 'Цена прайса', 'Фактическая', 'Отклонение', 'Доля'],
+      [16, 30, 34, 8, 12, 15, 15, 16, 10])
+    for (const r of rows) {
+      const row = sheet.addRow([
+        r.number, r.client_name, r.name_snapshot, r.unit,
+        Number(r.qty), Number(r.list_price), Number(r.price),
+        Number(r.diff_total), r.diff_share === null ? null : Number(r.diff_share),
+      ])
+      for (const i of [6, 7, 8]) row.getCell(i).numFmt = MONEY
+      row.getCell(9).numFmt = SHARE
+    }
+  }
+
+  return Buffer.from(await wb.xlsx.writeBuffer())
+}

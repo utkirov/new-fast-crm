@@ -1,6 +1,9 @@
 import { requireRole } from '../../../utils/auth'
 import { useDb } from '../../../db/client'
 import { int, pick, id as parseId } from '../../../utils/validate'
+import { audit } from '../../../utils/audit'
+import { money } from '../../../../shared/format'
+import { PAYMENT_KINDS, PAYMENT_METHODS } from '../../../../shared/types'
 
 /**
  * Оплата всегда положительная: возвратов в текущем скоупе нет.
@@ -12,17 +15,17 @@ export default defineEventHandler(async (event) => {
   const body = await readBody(event)
   const db = await useDb()
 
+  const amount = int(body?.amount, 'Сумма', { min: 1 })
+  const kind = pick(body?.kind, 'Тип оплаты', ['prepay', 'postpay'] as const)
+  const method = pick(body?.method, 'Способ', ['cash', 'transfer', 'card'] as const)
+
   const { rows } = await db.query<{ id: string }>(
     `insert into payments (order_id, date, amount, kind, method, created_by)
      values ($1, coalesce($2::date, app_today()), $3, $4, $5, $6) returning id`,
-    [
-      orderId,
-      String(body?.date ?? '').trim() || null,
-      int(body?.amount, 'Сумма', { min: 1 }),
-      pick(body?.kind, 'Тип оплаты', ['prepay', 'postpay'] as const),
-      pick(body?.method, 'Способ', ['cash', 'transfer', 'card'] as const),
-      user.id,
-    ],
+    [orderId, String(body?.date ?? '').trim() || null, amount, kind, method, user.id],
   )
-  return { id: Number(rows[0]!.id) }
+  const id = Number(rows[0]!.id)
+  await audit(db, user, 'create', 'payment', id,
+    `Оплата ${money(amount)} по заказу ${orderId}: ${PAYMENT_KINDS[kind]}, ${PAYMENT_METHODS[method]}`)
+  return { id }
 })

@@ -14,7 +14,7 @@ export default defineNuxtConfig({
   },
   nitro: {
     // PGlite тянет .wasm и .data рядом с собой — бандлить его нельзя
-    externals: { external: ['@electric-sql/pglite', 'pdfmake'] },
+    externals: { external: ['@electric-sql/pglite', 'pdfmake', 'exceljs'] },
     // .sql попадают в сборку и одинаково читаются в dev и в .output
     // Путь абсолютный: относительный резолвится от srcDir (app/), а не от корня
     serverAssets: [

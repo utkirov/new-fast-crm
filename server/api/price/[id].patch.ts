@@ -1,26 +1,34 @@
 import { requireRole } from '../../utils/auth'
 import { useDb } from '../../db/client'
 import { text, int, id as parseId } from '../../utils/validate'
+import { audit } from '../../utils/audit'
+import { money } from '../../../shared/format'
 
 /**
  * Правка прайса не трогает уже созданные заказы: там лежат снапшоты
  * name_snapshot / unit / list_price на момент создания позиции.
  */
 export default defineEventHandler(async (event) => {
-  await requireRole(event, 'director')
+  const user = await requireRole(event, 'director')
   const itemId = parseId(getRouterParam(event, 'id'), 'Позиция прайса')
   const body = await readBody(event)
+  const name = text(body?.name, 'Наименование')
+  const price = int(body?.price, 'Цена')
+
   const db = await useDb()
-  const { rows } = await db.query(
-    'update price_items set name = $2, unit = $3, price = $4, active = $5 where id = $1 returning id',
-    [
-      itemId,
-      text(body?.name, 'Наименование'),
-      text(body?.unit ?? 'шт', 'Единица', { max: 16 }),
-      int(body?.price, 'Цена'),
-      body?.active !== false,
-    ],
+  const before = (await db.query<{ price: string }>(
+    'select price from price_items where id = $1', [itemId],
+  )).rows[0]
+  if (!before) throw createError({ statusCode: 404, message: 'Позиция прайса не найдена' })
+
+  await db.query(
+    'update price_items set name = $2, unit = $3, price = $4, active = $5 where id = $1',
+    [itemId, name, text(body?.unit ?? 'шт', 'Единица', { max: 16 }), price, body?.active !== false],
   )
-  if (!rows[0]) throw createError({ statusCode: 404, message: 'Позиция прайса не найдена' })
+
+  const changed = Number(before.price) !== price
+    ? `${name}: ${money(before.price)} → ${money(price)}`
+    : `${name} — изменено описание`
+  await audit(db, user, 'update', 'price_item', itemId, `Прайс: ${changed}`)
   return { ok: true }
 })

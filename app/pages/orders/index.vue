@@ -7,9 +7,11 @@ definePageMeta({ title: 'Заказы' })
 const { user } = useUserSession()
 const canEdit = computed(() => user.value?.role === 'director' || user.value?.role === 'manager')
 
+// Со «Сводки» приходят по ссылке /orders?overdue=1 — фильтр должен подхватиться.
+const route = useRoute()
 const q = ref('')
 const status = ref(0)
-const overdue = ref(false)
+const overdue = ref(route.query.overdue === '1')
 
 const { data: statuses } = await useFetch<OrderStatus[]>('/api/statuses')
 const { data: orders, status: loading } = await useFetch<Order[]>('/api/orders', {

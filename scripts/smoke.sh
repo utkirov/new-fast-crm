@@ -113,6 +113,38 @@ else
   fail=1
 fi
 
+echo "Фаза 3 — отчёты и настройки"
+check "менеджер: сводка закрыта"          403 "$(code -b /tmp/insaff-mgr.jar "$B/api/reports/summary")"
+check "менеджер: отчёт по клиентам закрыт" 403 "$(code -b /tmp/insaff-mgr.jar "$B/api/reports/clients")"
+check "менеджер: выгрузка закрыта"        403 "$(code -b /tmp/insaff-mgr.jar "$B/api/reports/export?report=summary")"
+check "менеджер: уровни скидок закрыты"   403 "$(code -b /tmp/insaff-mgr.jar "$B/api/discount-tiers")"
+check "менеджер: пользователи закрыты"    403 "$(code -b /tmp/insaff-mgr.jar "$B/api/users")"
+check "менеджер: журнал закрыт"           403 "$(code -b /tmp/insaff-mgr.jar "$B/api/audit")"
+
+check "финансист: сводка открыта"         200 "$(code -b /tmp/insaff-fin.jar "$B/api/reports/summary")"
+check "финансист: отклонения открыты"     200 "$(code -b /tmp/insaff-fin.jar "$B/api/reports/deviations")"
+check "финансист: выгрузка открыта"       200 "$(code -b /tmp/insaff-fin.jar "$B/api/reports/export?report=clients")"
+check "финансист: уровни скидок закрыты"  403 "$(code -b /tmp/insaff-fin.jar "$B/api/discount-tiers")"
+check "финансист: пользователи закрыты"   403 "$(code -b /tmp/insaff-fin.jar "$B/api/users")"
+
+check "директор: уровни скидок открыты"   200 "$(code -b /tmp/insaff-dir.jar "$B/api/discount-tiers")"
+check "директор: пользователи открыты"    200 "$(code -b /tmp/insaff-dir.jar "$B/api/users")"
+check "директор: журнал открыт"           200 "$(code -b /tmp/insaff-dir.jar "$B/api/audit")"
+check "короткий пароль отклонён"          400 "$(code -b /tmp/insaff-dir.jar -X POST "$B/api/users"   -H 'content-type: application/json' -d '{"login":"tiny","name":"Tiny","role":"manager","password":"123"}')"
+check "занятый логин отклонён"            400 "$(code -b /tmp/insaff-dir.jar -X POST "$B/api/users"   -H 'content-type: application/json' -d '{"login":"manager","name":"Dup","role":"manager","password":"longenough1"}')"
+
+# Директор не должен уметь запереть сам себя: id 1 — демо-директор из сидов.
+check "директор не отключает сам себя"    400 "$(code -b /tmp/insaff-dir.jar -X PATCH "$B/api/users/1"   -H 'content-type: application/json' -d '{"name":"Demo","role":"director","active":false}')"
+check "директор не снимает с себя роль"   400 "$(code -b /tmp/insaff-dir.jar -X PATCH "$B/api/users/1"   -H 'content-type: application/json' -d '{"name":"Demo","role":"manager","active":true}')"
+
+# Журнал должен был записать действия, которые смоук совершил выше.
+if body -b /tmp/insaff-dir.jar "$B/api/audit" | grep -q '"entity"'; then
+  echo "  ok      журнал пишется  — действия смоука попали в audit_log"
+else
+  echo "  ПРОВАЛ  журнал пуст, хотя выше были создания и правки"
+  fail=1
+fi
+
 rm -f /tmp/insaff-*.jar
 if [ $fail -eq 0 ]; then echo "Все проверки прошли"; else echo "Есть провалы"; fi
 exit $fail
