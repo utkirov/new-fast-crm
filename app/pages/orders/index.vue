@@ -51,7 +51,8 @@ const { data: orders, status: loading } = await useFetch<Order[]>('/api/orders',
           <th style="width: 120px">Срок</th>
           <th style="width: 190px">Статус</th>
           <th class="num" style="width: 90px">Скидка</th>
-          <th class="num" style="width: 180px">Сумма договора</th>
+          <th class="num" style="width: 170px">Сумма договора</th>
+          <th class="num" style="width: 170px">Остаток к оплате</th>
         </tr>
       </thead>
       <tbody>
@@ -73,9 +74,12 @@ const { data: orders, status: loading } = await useFetch<Order[]>('/api/orders',
           </td>
           <td class="num">{{ percent(o.discount_percent) }}</td>
           <td class="num">{{ money(o.total) }}</td>
+          <td class="num" :style="Number(o.due) > 0 ? { color: 'var(--color-flag)' } : undefined">
+            {{ money(o.due) }}
+          </td>
         </tr>
         <tr v-if="loading !== 'pending' && !orders?.length">
-          <td colspan="6" class="text-ink70">
+          <td colspan="7" class="text-ink70">
             <template v-if="q || status || overdue">
               Под фильтры ничего не подошло. Снимите часть условий.
             </template>

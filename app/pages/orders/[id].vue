@@ -9,6 +9,14 @@ const route = useRoute()
 const { user } = useUserSession()
 const canEdit = computed(() => user.value?.role === 'director' || user.value?.role === 'manager')
 const canStepBack = computed(() => user.value?.role === 'director')
+const canSeeFinance = computed(() => user.value?.role === 'director' || user.value?.role === 'finance')
+
+// Вкладка «Финансы» скрыта от менеджера, но защищает его не это, а роль на роуте.
+const tab = ref<'items' | 'finance'>('items')
+const tabs = computed(() => [
+  { key: 'items' as const, label: 'Состав' },
+  ...(canSeeFinance.value ? [{ key: 'finance' as const, label: 'Финансы' }] : []),
+])
 
 const { data: order, refresh } = await useFetch<Order>(`/api/orders/${route.params.id}`)
 const { data: statuses } = await useFetch<OrderStatus[]>('/api/statuses')
@@ -152,12 +160,27 @@ const saveItems = () =>
       </table>
     </div>
 
-    <div class="sheet border border-rule p-6">
-      <div class="label mb-4">Состав</div>
-      <OrderItemsEditor v-model="rows" :price-items="priceItems ?? []" :disabled="!canEdit" />
-      <button v-if="canEdit" class="btn mt-5" :disabled="busy" @click="saveItems">
-        {{ busy ? 'Сохраняем…' : 'Сохранить состав' }}
-      </button>
+    <div class="sheet border border-rule">
+      <div class="flex border-b border-rule">
+        <button
+          v-for="t in tabs"
+          :key="t.key"
+          class="label px-6 py-4 transition-colors"
+          :class="tab === t.key ? '!text-ink' : 'hover:text-ink'"
+          :style="tab === t.key ? { boxShadow: 'inset 0 -2px 0 var(--color-ink)' } : undefined"
+          @click="tab = t.key"
+        >{{ t.label }}</button>
+      </div>
+
+      <div class="p-6">
+        <template v-if="tab === 'items'">
+          <OrderItemsEditor v-model="rows" :price-items="priceItems ?? []" :disabled="!canEdit" />
+          <button v-if="canEdit" class="btn mt-5" :disabled="busy" @click="saveItems">
+            {{ busy ? 'Сохраняем…' : 'Сохранить состав' }}
+          </button>
+        </template>
+        <OrderFinance v-else :order-id="order.id" @changed="refresh" />
+      </div>
     </div>
 
     <p v-if="error" class="mt-4 text-sm text-flag">{{ error }}</p>

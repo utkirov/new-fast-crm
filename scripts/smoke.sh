@@ -44,10 +44,13 @@ check "несуществующий логин"        401 "$(code -X POST "$B/a
 echo "Фаза 1 — клиенты, прайс, заказы, чек"
 
 # Готовим данные директором: клиент и заказ со сроком на сегодня.
+# Имена латиницей не для красоты: curl в Git Bash на Windows портит кириллицу
+# в -d ещё до отправки, и в базе оседали бы «?????». Скрипт проверяет коды
+# ответов, а не текст, поэтому ASCII здесь достаточно.
 today=$(date +%Y-%m-%d)
 client=$(body -b /tmp/insaff-dir.jar -X POST "$B/api/clients" \
   -H 'content-type: application/json' \
-  -d '{"name":"Смоук-клиент","type":"legal","lang":"ru"}' | id_of)
+  -d '{"name":"Smoke Client","type":"legal","lang":"ru"}' | id_of)
 order=$(body -b /tmp/insaff-dir.jar -X POST "$B/api/orders" \
   -H 'content-type: application/json' \
   -d "{\"clientId\":$client,\"deadline\":\"$today\",\"items\":[{\"priceItemId\":1,\"qty\":100}]}" | id_of)
@@ -76,10 +79,10 @@ check "финансист: создать заказ нельзя"  403 "$(code 
 check "финансист: сменить статус нельзя" 403 "$(code -b /tmp/insaff-fin.jar -X PATCH "$B/api/orders/$order/status" \
   -H 'content-type: application/json' -d '{"status":20}')"
 check "менеджер: правка прайса закрыта"  403 "$(code -b /tmp/insaff-mgr.jar -X POST "$B/api/price" \
-  -H 'content-type: application/json' -d '{"name":"Тест","unit":"шт","price":1}')"
+  -H 'content-type: application/json' -d '{"name":"Smoke Item","unit":"pcs","price":1}')"
 check "менеджер: индивидуальная скидка закрыта" 403 "$(code -b /tmp/insaff-mgr.jar -X PATCH "$B/api/clients/$client" \
   -H 'content-type: application/json' \
-  -d '{"name":"Смоук-клиент","type":"legal","lang":"ru","manual_discount":50}')"
+  -d '{"name":"Smoke Client","type":"legal","lang":"ru","manual_discount":50}')"
 
 check "менеджер: шаг вперёд разрешён" 200 "$(code -b /tmp/insaff-mgr.jar -X PATCH "$B/api/orders/$order/status" \
   -H 'content-type: application/json' -d '{"status":20}')"
@@ -89,6 +92,26 @@ check "директор: шаг назад разрешён"  200 "$(code -b /tm
   -H 'content-type: application/json' -d '{"status":10}')"
 check "через ступень нельзя никому"   400 "$(code -b /tmp/insaff-dir.jar -X PATCH "$B/api/orders/$order/status" \
   -H 'content-type: application/json' -d '{"status":40}')"
+
+echo "Фаза 2 — деньги закрыты от менеджера"
+check "менеджер: финансы заказа закрыты"  403 "$(code -b /tmp/insaff-mgr.jar "$B/api/orders/$order/finance")"
+check "менеджер: категории расходов закрыты" 403 "$(code -b /tmp/insaff-mgr.jar "$B/api/expense-categories")"
+check "менеджер: внести оплату нельзя"    403 "$(code -b /tmp/insaff-mgr.jar -X POST "$B/api/orders/$order/payments"   -H 'content-type: application/json' -d '{"amount":1000,"kind":"prepay","method":"cash"}')"
+check "менеджер: добавить расход нельзя"  403 "$(code -b /tmp/insaff-mgr.jar -X POST "$B/api/orders/$order/expenses"   -H 'content-type: application/json' -d '{"category":"paper","amount":1000}')"
+check "финансист: финансы заказа открыты" 200 "$(code -b /tmp/insaff-fin.jar "$B/api/orders/$order/finance")"
+check "директор: финансы заказа открыты"  200 "$(code -b /tmp/insaff-dir.jar "$B/api/orders/$order/finance")"
+
+# Заказ на 100 визиток по 500 со скидкой 1% — сумма договора 49 500.
+check "финансист: оплата принята"         200 "$(code -b /tmp/insaff-fin.jar -X POST "$B/api/orders/$order/payments"   -H 'content-type: application/json' -d '{"amount":49500,"kind":"prepay","method":"transfer"}')"
+check "финансист: расход принят"          200 "$(code -b /tmp/insaff-fin.jar -X POST "$B/api/orders/$order/expenses"   -H 'content-type: application/json' -d '{"category":"paper","amount":12000,"note":"Smoke expense"}')"
+check "оплата нулём отклонена"            400 "$(code -b /tmp/insaff-fin.jar -X POST "$B/api/orders/$order/payments"   -H 'content-type: application/json' -d '{"amount":0,"kind":"prepay","method":"cash"}')"
+
+if body -b /tmp/insaff-mgr.jar "$B/api/orders/$order" | tr -d '[:space:]' | grep -q '"due":"0"'; then
+  echo "  ok      остаток 0  — полная оплата закрыла заказ"
+else
+  echo "  ПРОВАЛ  после полной оплаты остаток не обнулился"
+  fail=1
+fi
 
 rm -f /tmp/insaff-*.jar
 if [ $fail -eq 0 ]; then echo "Все проверки прошли"; else echo "Есть провалы"; fi

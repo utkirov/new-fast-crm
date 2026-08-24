@@ -56,6 +56,8 @@ export interface Client {
   /** действующая скидка: manual_discount либо уровень накопления */
   discount: number
   orders_count?: number
+  /** дебиторка: сумма остатков по всем заказам клиента */
+  debt?: Money
 }
 
 export interface PriceItem {
@@ -113,4 +115,57 @@ export interface Order {
   profit?: Money
   margin?: Money | null
   items?: OrderItem[]
+}
+
+export type PaymentKind = 'prepay' | 'postpay'
+export type PaymentMethod = 'cash' | 'transfer' | 'card'
+
+/**
+ * Разделение prepay/postpay менеджер ставит руками — автоматического правила
+ * заказчик пока не дал. Подписи объясняют, что имеется в виду.
+ */
+export const PAYMENT_KINDS: Record<PaymentKind, string> = {
+  prepay: 'Предоплата',
+  postpay: 'Постоплата',
+}
+
+export const PAYMENT_METHODS: Record<PaymentMethod, string> = {
+  cash: 'Наличные',
+  transfer: 'Перечисление',
+  card: 'Карта',
+}
+
+export interface Payment {
+  id: number
+  date: string
+  amount: Money
+  kind: PaymentKind
+  method: PaymentMethod
+}
+
+export interface Expense {
+  id: number
+  date: string
+  category: string
+  category_name: string
+  amount: Money
+  note: string | null
+}
+
+export interface ExpenseCategory {
+  code: string
+  name: string
+}
+
+/** Ответ GET /api/orders/:id/finance — роут закрыт от менеджера ролью. */
+export interface OrderFinance {
+  subtotal: Money
+  total: Money
+  paid: Money
+  due: Money
+  spent: Money
+  profit: Money
+  margin: Money | null
+  payments: Payment[]
+  expenses: Expense[]
 }

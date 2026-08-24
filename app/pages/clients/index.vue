@@ -8,7 +8,10 @@ const { user } = useUserSession()
 const canEdit = computed(() => user.value?.role === 'director' || user.value?.role === 'manager')
 
 const q = ref('')
-const { data: clients, status } = await useFetch<Client[]>('/api/clients', { query: { q } })
+const debtors = ref(false)
+const { data: clients, status } = await useFetch<Client[]>('/api/clients', {
+  query: { q, debtors: computed(() => (debtors.value ? '1' : '')) },
+})
 </script>
 
 <template>
@@ -21,7 +24,13 @@ const { data: clients, status } = await useFetch<Client[]>('/api/clients', { que
       <NuxtLink v-if="canEdit" to="/clients/new" class="btn">Добавить клиента</NuxtLink>
     </div>
 
-    <input v-model="q" class="input mb-4 max-w-96" placeholder="Поиск по названию или телефону">
+    <div class="mb-4 flex flex-wrap items-center gap-4">
+      <input v-model="q" class="input max-w-96" placeholder="Поиск по названию или телефону">
+      <label class="flex items-center gap-2 text-sm">
+        <input v-model="debtors" type="checkbox">
+        Только должники
+      </label>
+    </div>
 
     <table class="tbl">
       <thead>
@@ -32,6 +41,7 @@ const { data: clients, status } = await useFetch<Client[]>('/api/clients', { que
           <th class="num">Накоплено</th>
           <th class="num">Скидка</th>
           <th class="num">Заказов</th>
+          <th class="num">Долг</th>
         </tr>
       </thead>
       <tbody>
@@ -50,10 +60,14 @@ const { data: clients, status } = await useFetch<Client[]>('/api/clients', { que
             <span v-if="c.manual_discount !== null" class="label ml-1">вручную</span>
           </td>
           <td class="num">{{ c.orders_count }}</td>
+          <td class="num" :style="Number(c.debt) > 0 ? { color: 'var(--color-flag)' } : undefined">
+            {{ money(c.debt) }}
+          </td>
         </tr>
         <tr v-if="status !== 'pending' && !clients?.length">
-          <td colspan="6" class="text-ink70">
-            <template v-if="q">По запросу «{{ q }}» никого нет. Проверьте написание или очистите поиск.</template>
+          <td colspan="7" class="text-ink70">
+            <template v-if="debtors">Должников нет — все заказы оплачены полностью.</template>
+            <template v-else-if="q">По запросу «{{ q }}» никого нет. Проверьте написание или очистите поиск.</template>
             <template v-else>Клиентов пока нет. Заведите первого — скидка посчитается сама.</template>
           </td>
         </tr>
