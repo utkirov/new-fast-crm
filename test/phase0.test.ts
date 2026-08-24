@@ -1,4 +1,8 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { PGlite } from '@electric-sql/pglite'
 import { freshDb, rows, one } from './helpers'
 import { migrate } from '../server/db/migrate'
 import { migrationsFromDisk } from '../server/db/migrations-fs'
@@ -37,6 +41,27 @@ describe('Фаза 0, сценарий 1: база создаётся с нул�
     expect(Number((await one(ctx.db, 'select count(*) c from users')).c)).toBe(3)
     expect(Number((await one(ctx.db, 'select count(*) c from price_items')).c)).toBe(10)
     expect(Number((await one(ctx.db, 'select count(*) c from discount_tiers')).c)).toBe(1)
+  })
+
+  it('чистое закрытие базы не сжигает номера заказов', async () => {
+    // Postgres пишет значения последовательности в WAL блоками по 32. Если база
+    // закрылась нечисто, при следующем старте она поднимает последовательность
+    // до записанной границы — и номер заказа прыгает: INS-2026-0034 →
+    // INS-2026-0067. Поэтому server/db/client.ts обязан звать close() при
+    // остановке процесса; тест закрепляет, что чистого закрытия достаточно.
+    const dir = mkdtempSync(join(tmpdir(), 'insaff-seq-'))
+    const numbers: number[] = []
+    for (let i = 0; i < 3; i++) {
+      const db = new PGlite(dir)
+      await db.waitReady
+      await db.exec("set timezone = 'Asia/Tashkent';")
+      if (i === 0) await migrate(db, migrationsFromDisk())
+      numbers.push(Number((await db.query<{ n: string }>(
+        "select nextval('order_number_seq') n")).rows[0]!.n))
+      await db.close()
+    }
+    rmSync(dir, { recursive: true, force: true })
+    expect(numbers).toEqual([numbers[0], numbers[0]! + 1, numbers[0]! + 2])
   })
 
   it('app_today() отдаёт ташкентскую дату, а не UTC', async () => {

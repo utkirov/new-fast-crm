@@ -74,9 +74,32 @@ export async function closeDb() {
   releaseLock()
 }
 
-for (const signal of ['exit', 'SIGINT', 'SIGTERM'] as const) {
-  process.once(signal, () => {
+let closing = false
+
+/**
+ * Чистое завершение обязательно, и вот почему.
+ *
+ * Без close() PGlite уходит так же, как после падения, а Postgres при аварийном
+ * старте поднимает последовательности до границы, записанной в WAL. Записывается
+ * она блоками по 32 значения — значит, после каждого нечистого перезапуска
+ * последовательность прыгает вперёд на 32. На номерах заказов это видно клиенту:
+ * INS-2026-0034, следующий INS-2026-0067, между ними ничего нет.
+ *
+ * SIGKILL перехватить нельзя, поэтому пропуски остаются возможны — но при
+ * нормальной остановке сервера их больше нет.
+ */
+async function shutdown() {
+  if (closing) return
+  closing = true
+  try {
+    await closeDb()
+  } catch {
     releaseLock()
-    if (signal !== 'exit') process.exit(0)
-  })
+  }
+  process.exit(0)
 }
+
+process.once('SIGINT', shutdown)
+process.once('SIGTERM', shutdown)
+// На синхронном exit закрыться асинхронно уже нельзя — снимаем хотя бы блокировку.
+process.once('exit', releaseLock)

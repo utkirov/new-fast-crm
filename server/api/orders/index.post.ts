@@ -3,6 +3,8 @@ import { useDb } from '../../db/client'
 import { textOrNull, isoDate, id as parseId } from '../../utils/validate'
 import { parseItems, replaceItems } from '../../utils/order-items'
 import { audit } from '../../utils/audit'
+import { sendInBackground } from '../../utils/telegram'
+import { orderCreatedMessage } from '../../notify/messages'
 
 /**
  * Скидку не передаём: её проставляет триггер по клиенту и после этого
@@ -30,6 +32,10 @@ export default defineEventHandler(async (event) => {
     await db.exec('commit;')
     await audit(db, user, 'create', 'order', Number(order.id),
       `Заказ ${order.number}, позиций: ${items.length}`)
+
+    const message = await orderCreatedMessage(db, Number(order.id))
+    if (message) sendInBackground(message)
+
     return { id: Number(order.id), number: order.number }
   } catch (e) {
     await db.exec('rollback;')

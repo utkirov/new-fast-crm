@@ -2,6 +2,8 @@ import { requireRole } from '../../../utils/auth'
 import { useDb } from '../../../db/client'
 import { int, pick, id as parseId } from '../../../utils/validate'
 import { audit } from '../../../utils/audit'
+import { sendInBackground } from '../../../utils/telegram'
+import { paymentMessage } from '../../../notify/messages'
 import { money } from '../../../../shared/format'
 import { PAYMENT_KINDS, PAYMENT_METHODS } from '../../../../shared/types'
 
@@ -27,5 +29,9 @@ export default defineEventHandler(async (event) => {
   const id = Number(rows[0]!.id)
   await audit(db, user, 'create', 'payment', id,
     `Оплата ${money(amount)} по заказу ${orderId}: ${PAYMENT_KINDS[kind]}, ${PAYMENT_METHODS[method]}`)
+
+  const message = await paymentMessage(db, id)
+  if (message) sendInBackground(message)
+
   return { id }
 })
