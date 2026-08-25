@@ -75,7 +75,7 @@ const remove = (t: DiscountTier) => act(() =>
 
     <p v-if="error" class="mt-4 text-sm text-flag">{{ error }}</p>
 
-    <form class="sheet mt-8 border border-rule p-5" @submit.prevent="add">
+    <form class="card mt-8 p-5" @submit.prevent="add">
       <div class="label mb-3">Новый уровень</div>
       <div class="flex items-end gap-3">
         <label style="width: 240px">

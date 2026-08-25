@@ -67,7 +67,10 @@ function drop(code: number) {
 
 <template>
   <div>
-    <div class="board">
+    <!-- Четыре колонки шире узкого окна. Пусть прокручивается доска,
+         а не вся страница: горизонтальная прокрутка body ломает шапку. -->
+    <div class="board-scroll">
+      <div class="board">
       <div
         v-for="s in statuses"
         :key="s.code"
@@ -133,6 +136,7 @@ function drop(code: number) {
           <p v-if="!inColumn(s.code).length" class="px-1 py-1 text-xs text-ink45">
             {{ canMove ? 'Пусто. Перетащите сюда карточку.' : 'Пусто.' }}
           </p>
+          </div>
         </div>
       </div>
     </div>

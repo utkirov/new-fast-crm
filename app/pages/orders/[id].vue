@@ -80,7 +80,7 @@ const saveItems = () =>
       <a :href="`/api/orders/${order.id}/receipt.pdf`" class="btn-ghost">Скачать чек</a>
     </div>
 
-    <div class="sheet mb-6 flex flex-wrap items-center gap-8 border border-rule px-6 py-5">
+    <div class="card mb-6 flex flex-wrap items-center gap-8 px-6 py-5">
       <div>
         <div class="label mb-2">Статус</div>
         <div class="flex items-center gap-3">
@@ -104,7 +104,7 @@ const saveItems = () =>
     </div>
 
     <div class="mb-6 grid grid-cols-3 gap-6">
-      <div class="sheet col-span-2 border border-rule p-6">
+      <div class="card col-span-2 p-6">
         <div class="grid grid-cols-2 gap-5">
           <div>
             <div class="label">Клиент</div>
@@ -134,7 +134,7 @@ const saveItems = () =>
         </button>
       </div>
 
-      <table class="sheet self-start border border-rule text-sm">
+      <table class="card self-start text-sm">
         <tbody>
           <tr>
             <td class="px-4 py-2 text-ink45">Сумма позиций</td>
@@ -160,7 +160,7 @@ const saveItems = () =>
       </table>
     </div>
 
-    <div class="sheet border border-rule">
+    <div class="card">
       <div class="flex border-b border-rule">
         <button
           v-for="t in tabs"

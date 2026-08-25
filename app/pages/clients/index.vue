@@ -12,6 +12,13 @@ const debtors = ref(false)
 const { data: clients, status } = await useFetch<Client[]>('/api/clients', {
   query: { q, debtors: computed(() => (debtors.value ? '1' : '')) },
 })
+
+/** Итоги по показанному списку — фильтр «только должники» их сужает. */
+const totals = computed(() => (clients.value ?? []).reduce((a, c) => ({
+  accumulated: a.accumulated + Number(c.accumulated),
+  debt: a.debt + Number(c.debt ?? 0),
+  debtors: a.debtors + (Number(c.debt ?? 0) > 0 ? 1 : 0),
+}), { accumulated: 0, debt: 0, debtors: 0 }))
 </script>
 
 <template>
@@ -30,6 +37,25 @@ const { data: clients, status } = await useFetch<Client[]>('/api/clients', {
         <input v-model="debtors" type="checkbox">
         Только должники
       </label>
+    </div>
+
+    <div v-if="clients?.length" class="tiles mb-5">
+      <div class="tile">
+        <span>Клиентов</span>
+        <strong>{{ clients.length }}</strong>
+      </div>
+      <div class="tile">
+        <span>Накоплено за всё время</span>
+        <strong>{{ money(totals.accumulated) }}</strong>
+      </div>
+      <div class="tile">
+        <span>Дебиторка</span>
+        <strong :class="{ flag: totals.debt > 0 }">{{ money(totals.debt) }}</strong>
+      </div>
+      <div class="tile">
+        <span>Должников</span>
+        <strong :class="{ flag: totals.debtors > 0 }">{{ totals.debtors }}</strong>
+      </div>
     </div>
 
     <table class="tbl">

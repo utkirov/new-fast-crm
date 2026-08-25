@@ -72,7 +72,7 @@ async function save() {
     </div>
     <h1 class="mb-6 text-2xl font-medium">{{ isNew ? 'Новый клиент' : form.name }}</h1>
 
-    <div v-if="client" class="sheet mb-6 flex gap-10 border border-rule px-5 py-4">
+    <div v-if="client" class="card mb-6 flex gap-10 px-5 py-4">
       <div>
         <div class="label">Накоплено за всё время</div>
         <div class="num mt-1 text-lg">{{ money(client.accumulated) }}</div>
@@ -86,7 +86,7 @@ async function save() {
       </p>
     </div>
 
-    <form class="sheet border border-rule p-6" @submit.prevent="save">
+    <form class="card p-6" @submit.prevent="save">
       <div class="grid grid-cols-2 gap-5">
         <label class="col-span-2 block">
           <span class="label">Название</span>

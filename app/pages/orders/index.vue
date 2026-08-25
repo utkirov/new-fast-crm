@@ -24,6 +24,14 @@ const setView = (v: 'list' | 'board') =>
 // На доске колонки и есть статусы — фильтр по статусу оставил бы её однорукой.
 watch(board, on => { if (on) status.value = 0 })
 
+/** Итоги считаются по тому, что показано: фильтры на них влияют, и это честно. */
+const totals = computed(() => (orders.value ?? []).reduce((a, o) => ({
+  total: a.total + Number(o.total),
+  paid: a.paid + Number(o.paid),
+  due: a.due + Number(o.due),
+  overdue: a.overdue + (o.overdue ? 1 : 0),
+}), { total: 0, paid: 0, due: 0, overdue: 0 }))
+
 const { data: statuses } = await useFetch<OrderStatus[]>('/api/statuses')
 const { data: orders, status: loading, refresh } = await useFetch<Order[]>('/api/orders', {
   query: {
@@ -70,6 +78,25 @@ const { data: orders, status: loading, refresh } = await useFetch<Order[]>('/api
       </label>
     </div>
 
+    <div v-if="orders?.length" class="tiles mb-5">
+      <div class="tile">
+        <span>Сумма договоров</span>
+        <strong>{{ money(totals.total) }}</strong>
+      </div>
+      <div class="tile">
+        <span>Поступило</span>
+        <strong>{{ money(totals.paid) }}</strong>
+      </div>
+      <div class="tile">
+        <span>Остаток к оплате</span>
+        <strong :class="{ flag: totals.due > 0 }">{{ money(totals.due) }}</strong>
+      </div>
+      <div class="tile">
+        <span>Просрочено</span>
+        <strong :class="{ flag: totals.overdue > 0 }">{{ totals.overdue }}</strong>
+      </div>
+    </div>
+
     <OrderBoard
       v-if="board"
       :orders="orders ?? []"
@@ -80,10 +107,10 @@ const { data: orders, status: loading, refresh } = await useFetch<Order[]>('/api
     <table v-else class="tbl">
       <thead>
         <tr>
-          <th style="width: 150px">Номер</th>
+          <th style="width: 170px">Номер</th>
           <th>Клиент</th>
           <th style="width: 120px">Срок</th>
-          <th style="width: 190px">Статус</th>
+          <th style="width: 210px">Статус</th>
           <th class="num" style="width: 90px">Скидка</th>
           <th class="num" style="width: 170px">Сумма договора</th>
           <th class="num" style="width: 170px">Остаток к оплате</th>
@@ -101,10 +128,7 @@ const { data: orders, status: loading, refresh } = await useFetch<Order[]>('/api
             {{ date(o.deadline) }}
           </td>
           <td>
-            <span class="flex items-center gap-2">
-              <StatusStrip :milestone="o.milestone" />
-              <span class="text-sm">{{ o.status_name }}</span>
-            </span>
+            <StatusBar :milestone="o.milestone" :name="o.status_name" />
           </td>
           <td class="num">{{ percent(o.discount_percent) }}</td>
           <td class="num">{{ money(o.total) }}</td>

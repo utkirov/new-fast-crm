@@ -113,7 +113,7 @@ async function add() {
       <span v-if="!dirty.length" class="text-sm text-ink45">Изменений нет</span>
     </div>
 
-    <form v-if="canEdit" class="sheet mt-8 border border-rule p-5" @submit.prevent="add">
+    <form v-if="canEdit" class="card mt-8 p-5" @submit.prevent="add">
       <div class="label mb-3">Новая позиция</div>
       <div class="flex items-end gap-3">
         <label class="flex-1">

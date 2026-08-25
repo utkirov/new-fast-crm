@@ -6,27 +6,35 @@
 @import "@fontsource/ibm-plex-mono/400.css";
 @import "@fontsource/ibm-plex-mono/500.css";
 
-/* Токены из макета. Менять только по согласованию. */
+/* Оформление «Разворот»: светлое и просторное.
+   Меняются палитра, отбивки и форма — типографика остаётся прежней,
+   IBM Plex. Она держит и интерфейс, и PDF-чек, и менять её ради
+   палитры значило бы разъехаться с документом. */
 @theme {
-  --color-ink:   #16161a;
-  --color-ink70: #55555c;
-  --color-ink45: #8a8a92;
-  --color-rule:  #dcdcd6;
-  --color-paper: #f1f1ee;
-  --color-sheet: #ffffff;
-  --color-c:     #009fe3;
-  --color-m:     #e6007e;
-  --color-y:     #ffe000;
-  --color-k:     #16161a;
-  --color-flag:  #e30613;
+  --color-ink:   #171d1b;   /* основной текст, шапка */
+  --color-ink70: #46514e;   /* вторичный текст */
+  --color-ink45: #6a7774;   /* подписи, метки */
+  --color-rule:  #e3e9e6;   /* линии, границы */
+  --color-paper: #f3f6f4;   /* фон приложения */
+  --color-sheet: #ffffff;   /* карточки, таблицы */
+
+  /* Акцент один: печатная зелень. Всё, что зовёт нажать, — этого цвета. */
+  --color-spot:      #0b6b4f;
+  --color-spot-soft: #e7f1ed;
+
+  --color-flag: #c8442c;    /* просрочка, долг */
+
+  /* Контрольная шкала печатного листа. Порядок и цвета не менять. */
+  --color-c: #009fe3;
+  --color-m: #e6007e;
+  --color-y: #ffe000;
+  --color-k: #171d1b;
 
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
-html, body, #__nuxt {
-  height: 100%;
-}
+html, body, #__nuxt { height: 100%; }
 
 body {
   background: var(--color-paper);
@@ -41,6 +49,9 @@ body {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   text-align: right;
+  /* Номер заказа и сумма не переносятся: «INS-2026-» на одной строке
+     и «0007» на другой читаются как два разных числа. */
+  white-space: nowrap;
 }
 
 /* Надзаголовок-метка над полем или блоком */
@@ -52,31 +63,44 @@ body {
   color: var(--color-ink45);
 }
 
-/* Мелкие повторяющиеся куски вёрстки — обычным CSS по тем же токенам.
-   Компонент ради одной кнопки заводить незачем. */
-
 .sheet { background: var(--color-sheet); }
+
+/* Скруглённая карточка — основная форма в этом оформлении. */
+.card {
+  background: var(--color-sheet);
+  border: 1px solid var(--color-rule);
+  border-radius: 12px;
+}
+/* Карточка-таблица: без separate скругление не срежет углы ячеек. */
+table.card { border-collapse: separate; border-spacing: 0; overflow: hidden; }
+
+/* ── Поля и кнопки ──────────────────────────────────────────── */
 
 .input {
   width: 100%;
   border: 1px solid var(--color-rule);
+  border-radius: 9px;
   background: var(--color-sheet);
-  padding: 0.5rem 0.75rem;
+  padding: 0.5625rem 0.75rem;
   outline: none;
   font: inherit;
   color: inherit;
 }
-.input:focus { border-color: var(--color-ink); }
+.input:focus {
+  border-color: var(--color-spot);
+  box-shadow: 0 0 0 3px var(--color-spot-soft);
+}
 .input:disabled { background: var(--color-paper); color: var(--color-ink45); }
 select.input { padding-right: 0.5rem; }
 
 .btn {
   display: inline-block;
-  background: var(--color-ink);
+  background: var(--color-spot);
   color: #fff;
-  padding: 0.55rem 1rem;
+  padding: 0.5625rem 1.125rem;
   font-size: 0.875rem;
-  border: 1px solid var(--color-ink);
+  border: 1px solid var(--color-spot);
+  border-radius: 9px;
   cursor: pointer;
 }
 .btn:hover { opacity: 0.9; }
@@ -84,17 +108,57 @@ select.input { padding-right: 0.5rem; }
 
 .btn-ghost {
   display: inline-block;
-  background: transparent;
+  background: var(--color-sheet);
   color: var(--color-ink);
-  padding: 0.55rem 1rem;
+  padding: 0.5625rem 1.125rem;
   font-size: 0.875rem;
   border: 1px solid var(--color-rule);
+  border-radius: 9px;
   cursor: pointer;
 }
-.btn-ghost:hover { border-color: var(--color-ink); }
+.btn-ghost:hover { border-color: var(--color-spot); color: var(--color-spot); }
 .btn-ghost:disabled { opacity: 0.45; cursor: default; }
 
-.tbl { width: 100%; border-collapse: collapse; background: var(--color-sheet); }
+:focus-visible { outline: 2px solid var(--color-spot); outline-offset: 2px; }
+
+/* ── Плитки с итогами ───────────────────────────────────────── */
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+}
+
+.tile {
+  background: var(--color-sheet);
+  border: 1px solid var(--color-rule);
+  border-radius: 12px;
+  padding: 0.875rem 1rem;
+}
+.tile > span { font-size: 0.8125rem; color: var(--color-ink45); }
+.tile > strong {
+  display: block;
+  margin-top: 0.25rem;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.3125rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.tile > strong.flag { color: var(--color-flag); }
+
+/* ── Таблицы ────────────────────────────────────────────────── */
+
+/* border-collapse: separate — иначе скругления не срезают углы. */
+.tbl {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--color-sheet);
+  border: 1px solid var(--color-rule);
+  border-radius: 12px;
+  overflow: hidden;
+}
 .tbl th {
   font-family: var(--font-mono);
   font-size: 0.6875rem;
@@ -104,60 +168,80 @@ select.input { padding-right: 0.5rem; }
   color: var(--color-ink45);
   text-align: left;
   white-space: nowrap;
-  padding: 0.625rem 0.75rem;
-  border-bottom: 1px solid var(--color-ink);
+  padding: 0.8125rem 1rem;
+  background: #fafcfb;
+  border-bottom: 1px solid var(--color-rule);
 }
 .tbl td {
-  padding: 0.625rem 0.75rem;
+  padding: 0.875rem 1rem;
   border-bottom: 1px solid var(--color-rule);
   vertical-align: middle;
 }
-.tbl th:first-child, .tbl td:first-child { padding-left: 1rem; }
-.tbl th:last-child,  .tbl td:last-child  { padding-right: 1rem; }
-.tbl tbody tr:hover { background: #fafaf8; }
+.tbl tbody tr:last-child td { border-bottom: 0; }
+.tbl th:first-child, .tbl td:first-child { padding-left: 1.25rem; }
+.tbl th:last-child,  .tbl td:last-child  { padding-right: 1.25rem; }
+.tbl tbody tr:hover td { background: #fafcfb; }
 .tbl th.num { text-align: right; }
+.tbl tfoot td { border-top: 1px solid var(--color-rule); border-bottom: 0; }
 
 /* Просрочка: красная полоса слева в строке. */
 .tbl tr.overdue td:first-child { box-shadow: inset 3px 0 0 var(--color-flag); }
 
-/* Доска заказов. Колонка на статус, карточка на заказ.
-   Токены те же, что и везде: доска — второй вид того же списка,
-   а не отдельный интерфейс со своей палитрой. */
+/* ── Статус полосой: «прошли 2 из 4 этапов» ─────────────────── */
+
+.track {
+  width: 4.25rem;
+  height: 0.4375rem;
+  border-radius: 99px;
+  background: var(--color-spot-soft);
+  overflow: hidden;
+  flex: none;
+}
+.track > i { display: block; height: 100%; border-radius: 99px; background: var(--color-spot); }
+.track.done > i { background: var(--color-ink); }
+
+/* ── Доска заказов ──────────────────────────────────────────── */
+
+/* Прокрутка живёт здесь, а не на body: иначе вбок уезжает и шапка. */
+.board-scroll { overflow-x: auto; padding-bottom: 0.25rem; }
 
 .board {
   display: grid;
+  min-width: 62rem;
   grid-template-columns: repeat(4, minmax(220px, 1fr));
-  gap: 1px;
-  background: var(--color-rule);
-  border: 1px solid var(--color-rule);
+  gap: 0.75rem;
 }
 
 .board-col {
-  background: var(--color-paper);
+  background: var(--color-sheet);
+  border: 1px solid var(--color-rule);
+  border-radius: 12px;
   display: flex;
   flex-direction: column;
   min-height: 26rem;
+  overflow: hidden;
 }
 /* Подсветка колонки, над которой держат карточку. */
-.board-col.over { background: #e9efe9; }
+.board-col.over { border-color: var(--color-spot); background: var(--color-spot-soft); }
 
 .board-col-head {
-  background: var(--color-sheet);
+  background: #fafcfb;
   border-bottom: 1px solid var(--color-rule);
-  padding: 0.75rem 0.875rem;
+  padding: 0.875rem 1rem;
 }
 
 .board-col-body {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.625rem;
+  gap: 0.625rem;
+  padding: 0.75rem;
 }
 
 .board-card {
   background: var(--color-sheet);
   border: 1px solid var(--color-rule);
-  padding: 0.625rem 0.75rem;
+  border-radius: 10px;
+  padding: 0.75rem 0.875rem;
 }
 .board-card[draggable="true"] { cursor: grab; }
 .board-card[draggable="true"]:active { cursor: grabbing; }
@@ -165,9 +249,9 @@ select.input { padding-right: 0.5rem; }
 .board-card.overdue { box-shadow: inset 3px 0 0 var(--color-flag); }
 
 .board-move {
-  margin-top: 0.5rem;
-  padding-top: 0.5rem;
-  border-top: 1px dashed var(--color-rule);
+  margin-top: 0.625rem;
+  padding-top: 0.5625rem;
+  border-top: 1px solid var(--color-rule);
   display: flex;
   align-items: center;
   gap: 0.375rem;
@@ -178,13 +262,14 @@ select.input { padding-right: 0.5rem; }
   line-height: 1;
   font-size: 0.75rem;
   border: 1px solid var(--color-rule);
+  border-radius: 6px;
   background: var(--color-sheet);
   color: var(--color-ink45);
   cursor: pointer;
 }
 .board-move button:hover:not(:disabled) {
-  border-color: var(--color-ink);
-  color: var(--color-ink);
+  border-color: var(--color-spot);
+  color: var(--color-spot);
 }
 .board-move button:disabled { opacity: 0.35; cursor: default; }
 
@@ -198,5 +283,6 @@ select.input { padding-right: 0.5rem; }
   background: var(--color-ink);
   color: #fff;
   font-size: 0.8125rem;
-  padding: 0.5rem 1rem;
+  padding: 0.5625rem 1.125rem;
+  border-radius: 9px;
 }

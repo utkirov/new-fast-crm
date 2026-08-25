@@ -23,7 +23,7 @@ async function submit() {
 </script>
 
 <template>
-  <form class="w-full max-w-80 bg-sheet p-8 shadow-sm" @submit.prevent="submit">
+  <form class="card w-full max-w-80 p-8" @submit.prevent="submit">
     <div class="label mb-1">Типография</div>
     <h1 class="mb-8 font-mono text-xl font-medium tracking-[0.12em]">INSAFF</h1>
 
@@ -33,7 +33,7 @@ async function submit() {
         v-model="login"
         autofocus
         autocomplete="username"
-        class="mt-1 w-full border border-rule bg-sheet px-3 py-2 outline-none focus:border-ink"
+        class="input mt-1"
       >
     </label>
 
@@ -43,7 +43,7 @@ async function submit() {
         v-model="password"
         type="password"
         autocomplete="current-password"
-        class="mt-1 w-full border border-rule bg-sheet px-3 py-2 outline-none focus:border-ink"
+        class="input mt-1"
       >
     </label>
 
@@ -52,7 +52,7 @@ async function submit() {
     <button
       type="submit"
       :disabled="busy"
-      class="w-full bg-ink py-2.5 text-sm text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+      class="btn w-full"
     >
       {{ busy ? 'Проверяем…' : 'Войти' }}
     </button>
