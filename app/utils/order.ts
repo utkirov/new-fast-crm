@@ -21,3 +21,26 @@ export const toItemsPayload = (rows: ItemRow[]) =>
   rows
     .filter(r => r.priceItemId && Number(r.qty) > 0)
     .map(r => ({ priceItemId: r.priceItemId, qty: r.qty, price: r.price }))
+
+/**
+ * Можно ли перевести заказ в этот статус. Возвращает текст отказа или null.
+ *
+ * Сервер проверяет ровно то же самое и остаётся единственной защитой —
+ * здесь правило повторено, чтобы объяснить отказ сразу, не гоняя запрос
+ * ради 400. Соседство статусов берётся из справочника, а не из арифметики
+ * по коду: промежуточные статусы встанут на 22 и 25, и шаг перестанет
+ * равняться десяти.
+ */
+export function statusMoveError(
+  codes: number[],
+  from: number,
+  to: number,
+  canStepBack: boolean,
+): string | null {
+  const a = codes.indexOf(from)
+  const b = codes.indexOf(to)
+  if (a < 0 || b < 0 || a === b) return null
+  if (Math.abs(b - a) !== 1) return 'Статус меняется только на один шаг'
+  if (b < a && !canStepBack) return 'Вернуть заказ на шаг назад может только директор'
+  return null
+}

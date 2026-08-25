@@ -13,8 +13,19 @@ const q = ref('')
 const status = ref(0)
 const overdue = ref(route.query.overdue === '1')
 
+/**
+ * Вид живёт в адресе, а не в хранилище: /orders?view=board можно повесить
+ * закладкой на мониторе в цехе и отправить ссылкой.
+ */
+const board = computed(() => route.query.view === 'board')
+const setView = (v: 'list' | 'board') =>
+  navigateTo({ query: { ...route.query, view: v === 'board' ? 'board' : undefined } })
+
+// На доске колонки и есть статусы — фильтр по статусу оставил бы её однорукой.
+watch(board, on => { if (on) status.value = 0 })
+
 const { data: statuses } = await useFetch<OrderStatus[]>('/api/statuses')
-const { data: orders, status: loading } = await useFetch<Order[]>('/api/orders', {
+const { data: orders, status: loading, refresh } = await useFetch<Order[]>('/api/orders', {
   query: {
     q,
     status,
@@ -30,12 +41,26 @@ const { data: orders, status: loading } = await useFetch<Order[]>('/api/orders',
         <div class="label mb-1">Работа</div>
         <h1 class="text-2xl font-medium">Заказы</h1>
       </div>
-      <NuxtLink v-if="canEdit" to="/orders/new" class="btn">Создать заказ</NuxtLink>
+      <div class="flex items-center gap-3">
+        <div class="flex border border-rule">
+          <button
+            type="button" class="px-4 py-2 text-sm transition-colors"
+            :class="board ? 'text-ink45 hover:text-ink' : 'bg-ink text-white'"
+            @click="setView('list')"
+          >Список</button>
+          <button
+            type="button" class="px-4 py-2 text-sm transition-colors"
+            :class="board ? 'bg-ink text-white' : 'text-ink45 hover:text-ink'"
+            @click="setView('board')"
+          >Доска</button>
+        </div>
+        <NuxtLink v-if="canEdit" to="/orders/new" class="btn">Создать заказ</NuxtLink>
+      </div>
     </div>
 
     <div class="mb-4 flex flex-wrap items-center gap-3">
       <input v-model="q" class="input max-w-80" placeholder="Номер заказа или клиент">
-      <select v-model.number="status" class="input" style="width: 190px">
+      <select v-if="!board" v-model.number="status" class="input" style="width: 190px">
         <option :value="0">Все статусы</option>
         <option v-for="s in statuses" :key="s.code" :value="s.code">{{ s.name }}</option>
       </select>
@@ -45,7 +70,14 @@ const { data: orders, status: loading } = await useFetch<Order[]>('/api/orders',
       </label>
     </div>
 
-    <table class="tbl">
+    <OrderBoard
+      v-if="board"
+      :orders="orders ?? []"
+      :statuses="statuses ?? []"
+      @changed="refresh"
+    />
+
+    <table v-else class="tbl">
       <thead>
         <tr>
           <th style="width: 150px">Номер</th>
