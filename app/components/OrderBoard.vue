@@ -117,18 +117,18 @@ function drop(code: number) {
             </div>
 
             <div v-if="canMove" class="board-move">
-              <button
-                type="button"
+              <Button
+                label="←" size="small" severity="secondary" outlined
                 :disabled="busy || stepOf(o.status) === 0 || !canStepBack"
-                :title="canStepBack ? 'Вернуть на шаг назад' : 'Вернуть на шаг назад может только директор'"
+                v-tooltip.top="canStepBack ? 'Вернуть на шаг назад' : 'Вернуть на шаг назад может только директор'"
                 @click="move(o, statuses[stepOf(o.status) - 1]!.code)"
-              >←</button>
-              <button
-                type="button"
+              />
+              <Button
+                label="→" size="small" severity="secondary" outlined
                 :disabled="busy || stepOf(o.status) === statuses.length - 1"
-                title="Передвинуть на следующий этап"
+                v-tooltip.top="'Передвинуть на следующий этап'"
                 @click="move(o, statuses[stepOf(o.status) + 1]!.code)"
-              >→</button>
+              />
               <span class="label ml-auto">или перетащите</span>
             </div>
           </article>
@@ -141,6 +141,9 @@ function drop(code: number) {
       </div>
     </div>
 
-    <p v-if="note" class="board-toast">{{ note }}</p>
+    <Message
+      v-if="note" severity="contrast" :closable="false"
+      class="board-toast-wrap mx-auto mt-4 w-fit"
+    >{{ note }}</Message>
   </div>
 </template>

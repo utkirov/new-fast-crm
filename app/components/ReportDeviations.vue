@@ -19,51 +19,48 @@ const totalDiff = computed(() =>
       отчёт показывает, где и на сколько цена ушла от прайса.
     </p>
 
-    <table class="tbl">
-      <thead>
-        <tr>
-          <th style="width: 140px">Заказ</th>
-          <th style="width: 110px">Создан</th>
-          <th>Клиент</th>
-          <th>Позиция</th>
-          <th class="num" style="width: 100px">Кол-во</th>
-          <th class="num" style="width: 130px">Прайс</th>
-          <th class="num" style="width: 130px">Факт</th>
-          <th class="num" style="width: 140px">Отклонение</th>
-          <th class="num" style="width: 80px">Доля</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="r in data?.rows" :key="r.id">
-          <td>
-            <NuxtLink :to="`/orders/${r.order_id}`" class="num !text-left underline decoration-rule underline-offset-4 hover:decoration-ink">
-              {{ r.number }}
-            </NuxtLink>
-          </td>
-          <td class="num !text-left">{{ date(r.created_at) }}</td>
-          <td>{{ r.client_name }}</td>
-          <td>{{ r.name_snapshot }}</td>
-          <td class="num">{{ num(r.qty, 3) }} {{ r.unit }}</td>
-          <td class="num">{{ money(r.list_price) }}</td>
-          <td class="num">{{ money(r.price) }}</td>
-          <td class="num" :style="Number(r.diff_total) < 0 ? { color: 'var(--color-flag)' } : undefined">
+    <DataTable :value="data?.rows ?? []" data-key="id" sort-field="diff_total" :sort-order="1" removable-sort>
+      <template #empty>
+        <span class="text-ink70">За этот период цену не правили ни разу.</span>
+      </template>
+      <Column field="number" header="Заказ" sortable style="width: 160px">
+        <template #body="{ data: r }">
+          <NuxtLink :to="`/orders/${r.order_id}`" class="num !text-left underline decoration-rule underline-offset-4 hover:decoration-ink">
+            {{ r.number }}
+          </NuxtLink>
+        </template>
+      </Column>
+      <Column field="created_at" header="Создан" sortable style="width: 130px">
+        <template #body="{ data: r }"><span class="num !text-left">{{ date(r.created_at) }}</span></template>
+      </Column>
+      <Column field="client_name" header="Клиент" sortable />
+      <Column field="name_snapshot" header="Позиция" sortable />
+      <Column field="qty" header="Кол-во" sortable style="width: 120px">
+        <template #body="{ data: r }"><span class="num block">{{ num(r.qty, 3) }} {{ r.unit }}</span></template>
+      </Column>
+      <Column field="list_price" header="Прайс" sortable style="width: 140px">
+        <template #body="{ data: r }"><span class="num block">{{ money(r.list_price) }}</span></template>
+      </Column>
+      <Column field="price" header="Факт" sortable style="width: 140px">
+        <template #body="{ data: r }"><span class="num block">{{ money(r.price) }}</span></template>
+      </Column>
+      <Column field="diff_total" header="Отклонение" sortable style="width: 160px">
+        <template #body="{ data: r }">
+          <span class="num block" :style="Number(r.diff_total) < 0 ? { color: 'var(--color-flag)' } : undefined">
             {{ Number(r.diff_total) > 0 ? '+' : '' }}{{ money(r.diff_total) }}
-          </td>
-          <td class="num">{{ share(r.diff_share) }}</td>
-        </tr>
-        <tr v-if="!data?.rows.length">
-          <td colspan="9" class="text-ink70">За этот период цену не правили ни разу.</td>
-        </tr>
-      </tbody>
-      <tfoot v-if="data?.rows.length">
-        <tr class="font-medium">
-          <td colspan="7">Итого отклонение</td>
-          <td class="num" :style="totalDiff < 0 ? { color: 'var(--color-flag)' } : undefined">
-            {{ totalDiff > 0 ? '+' : '' }}{{ money(totalDiff) }}
-          </td>
-          <td />
-        </tr>
-      </tfoot>
-    </table>
+          </span>
+        </template>
+      </Column>
+      <Column field="diff_share" header="Доля" sortable style="width: 100px">
+        <template #body="{ data: r }"><span class="num block">{{ share(r.diff_share) }}</span></template>
+      </Column>
+      <ColumnGroup type="footer" v-if="data?.rows.length">
+        <Row>
+          <Column footer="Итого отклонение" :colspan="7" />
+          <Column :footer="(totalDiff > 0 ? '+' : '') + money(totalDiff)" footer-class="num" />
+          <Column />
+        </Row>
+      </ColumnGroup>
+    </DataTable>
   </div>
 </template>

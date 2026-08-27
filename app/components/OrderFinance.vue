@@ -3,7 +3,7 @@ import {
   type OrderFinance, type ExpenseCategory,
   PAYMENT_KINDS, PAYMENT_METHODS,
 } from '~~/shared/types'
-import { money, date, num } from '~~/shared/format'
+import { money, date, num, toIsoDate } from '~~/shared/format'
 
 const props = defineProps<{ orderId: number }>()
 const emit = defineEmits<{ changed: [] }>()
@@ -11,8 +11,12 @@ const emit = defineEmits<{ changed: [] }>()
 const { data: fin, refresh } = await useFetch<OrderFinance>(`/api/orders/${props.orderId}/finance`)
 const { data: categories } = await useFetch<ExpenseCategory[]>('/api/expense-categories')
 
-const payment = reactive({ date: '', amount: '', kind: 'prepay', method: 'transfer' })
-const expense = reactive({ date: '', amount: '', category: 'paper', note: '' })
+const payment = reactive({ date: null as Date | null, amount: '', kind: 'prepay', method: 'transfer' })
+const expense = reactive({ date: null as Date | null, amount: '', category: 'paper', note: '' })
+
+// Select ждёт массив, а не словарь.
+const kindOptions = Object.entries(PAYMENT_KINDS).map(([value, label]) => ({ value, label }))
+const methodOptions = Object.entries(PAYMENT_METHODS).map(([value, label]) => ({ value, label }))
 
 const error = ref('')
 const busy = ref(false)
@@ -33,13 +37,17 @@ async function act(fn: () => Promise<unknown>) {
 }
 
 const addPayment = () => act(async () => {
-  await $fetch<{ id: number }>(`/api/orders/${props.orderId}/payments`, { method: 'POST', body: { ...payment } })
-  Object.assign(payment, { date: '', amount: '', kind: 'prepay', method: 'transfer' })
+  await $fetch<{ id: number }>(`/api/orders/${props.orderId}/payments`, {
+    method: 'POST', body: { ...payment, date: toIsoDate(payment.date) },
+  })
+  Object.assign(payment, { date: null, amount: '', kind: 'prepay', method: 'transfer' })
 })
 
 const addExpense = () => act(async () => {
-  await $fetch<{ id: number }>(`/api/orders/${props.orderId}/expenses`, { method: 'POST', body: { ...expense } })
-  Object.assign(expense, { date: '', amount: '', category: 'paper', note: '' })
+  await $fetch<{ id: number }>(`/api/orders/${props.orderId}/expenses`, {
+    method: 'POST', body: { ...expense, date: toIsoDate(expense.date) },
+  })
+  Object.assign(expense, { date: null, amount: '', category: 'paper', note: '' })
 })
 
 /** margin приходит долей (0.4213) — показываем процентом. */
@@ -101,28 +109,24 @@ const marginText = computed(() =>
     <form class="mt-3 flex items-end gap-3" @submit.prevent="addPayment">
       <label style="width: 150px">
         <span class="label">Дата</span>
-        <input v-model="payment.date" type="date" class="input mt-1">
+        <DatePicker v-model="payment.date" date-format="dd.mm.yy" show-icon fluid class="mt-1" />
       </label>
       <label style="width: 150px">
         <span class="label">Тип</span>
-        <select v-model="payment.kind" class="input mt-1">
-          <option v-for="(label, value) in PAYMENT_KINDS" :key="value" :value="value">{{ label }}</option>
-        </select>
+        <Select v-model="payment.kind" :options="kindOptions" option-label="label" option-value="value" fluid class="mt-1" />
       </label>
       <label style="width: 160px">
         <span class="label">Способ</span>
-        <select v-model="payment.method" class="input mt-1">
-          <option v-for="(label, value) in PAYMENT_METHODS" :key="value" :value="value">{{ label }}</option>
-        </select>
+        <Select v-model="payment.method" :options="methodOptions" option-label="label" option-value="value" fluid class="mt-1" />
       </label>
       <label style="width: 170px">
         <span class="label">Сумма</span>
-        <input
-          class="input num mt-1" inputmode="numeric" required
-          :value="payment.amount" @input="payment.amount = maskMoney(($event.target as HTMLInputElement).value)"
-        >
+        <InputText
+          class="num mt-1" inputmode="numeric" required fluid
+          :model-value="payment.amount" @update:model-value="payment.amount = maskMoney(String($event ?? ''))"
+        />
       </label>
-      <button type="submit" class="btn" :disabled="busy">Внести оплату</button>
+      <Button type="submit" label="Внести оплату" :loading="busy" />
     </form>
 
     <div class="label mb-3 mt-10">Расходы</div>
@@ -151,28 +155,29 @@ const marginText = computed(() =>
     <form class="mt-3 flex items-end gap-3" @submit.prevent="addExpense">
       <label style="width: 150px">
         <span class="label">Дата</span>
-        <input v-model="expense.date" type="date" class="input mt-1">
+        <DatePicker v-model="expense.date" date-format="dd.mm.yy" show-icon fluid class="mt-1" />
       </label>
       <label style="width: 190px">
         <span class="label">Категория</span>
-        <select v-model="expense.category" class="input mt-1">
-          <option v-for="c in categories" :key="c.code" :value="c.code">{{ c.name }}</option>
-        </select>
+        <Select
+          v-model="expense.category" :options="categories ?? []"
+          option-label="name" option-value="code" fluid class="mt-1"
+        />
       </label>
       <label class="flex-1">
         <span class="label">Комментарий</span>
-        <input v-model="expense.note" class="input mt-1" placeholder="Необязательно">
+        <InputText v-model="expense.note" placeholder="Необязательно" fluid class="mt-1" />
       </label>
       <label style="width: 170px">
         <span class="label">Сумма</span>
-        <input
-          class="input num mt-1" inputmode="numeric" required
-          :value="expense.amount" @input="expense.amount = maskMoney(($event.target as HTMLInputElement).value)"
-        >
+        <InputText
+          class="num mt-1" inputmode="numeric" required fluid
+          :model-value="expense.amount" @update:model-value="expense.amount = maskMoney(String($event ?? ''))"
+        />
       </label>
-      <button type="submit" class="btn" :disabled="busy">Добавить расход</button>
+      <Button type="submit" label="Добавить расход" :loading="busy" />
     </form>
 
-    <p v-if="error" class="mt-4 text-sm text-flag">{{ error }}</p>
+    <Message v-if="error" severity="error" variant="simple" size="small" class="mt-4">{{ error }}</Message>
   </div>
 </template>

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { toIsoDate, fromIsoDate } from '~~/shared/format'
+
 definePageMeta({ title: 'Сводка' })
 
 const { data: period } = await useFetch<{ from: string, to: string }>('/api/period')
@@ -12,6 +14,10 @@ const TABS = [
 ] as const
 const tab = ref<typeof TABS[number]['key']>('summary')
 
+// DatePicker работает с Date, адрес выгрузки — со строкой ГГГГ-ММ-ДД.
+const fromDate = computed(() => fromIsoDate(from.value))
+const toDate = computed(() => fromIsoDate(to.value))
+
 const exportUrl = computed(() =>
   `/api/reports/export?report=${tab.value}&from=${from.value}&to=${to.value}`)
 </script>
@@ -23,30 +29,31 @@ const exportUrl = computed(() =>
         <div class="label mb-1">Отчёты</div>
         <h1 class="text-2xl font-medium">Сводка</h1>
       </div>
-      <a :href="exportUrl" class="btn-ghost">Выгрузить в Excel</a>
+      <Button as="a" :href="exportUrl" label="Выгрузить в Excel" severity="secondary" outlined />
     </div>
 
     <div class="mb-6 flex flex-wrap items-end gap-4">
-      <label style="width: 170px">
+      <label style="width: 180px">
         <span class="label">Период с</span>
-        <input v-model="from" type="date" class="input mt-1">
+        <DatePicker
+          :model-value="fromDate" date-format="dd.mm.yy" show-icon fluid class="mt-1"
+          @update:model-value="from = toIsoDate($event as Date)"
+        />
       </label>
-      <label style="width: 170px">
+      <label style="width: 180px">
         <span class="label">по</span>
-        <input v-model="to" type="date" class="input mt-1">
+        <DatePicker
+          :model-value="toDate" date-format="dd.mm.yy" show-icon fluid class="mt-1"
+          @update:model-value="to = toIsoDate($event as Date)"
+        />
       </label>
     </div>
 
-    <div class="mb-6 flex border-b border-rule">
-      <button
-        v-for="t in TABS"
-        :key="t.key"
-        class="label px-6 py-4 transition-colors"
-        :class="tab === t.key ? '!text-ink' : 'hover:text-ink'"
-        :style="tab === t.key ? { boxShadow: 'inset 0 -2px 0 var(--color-ink)' } : undefined"
-        @click="tab = t.key"
-      >{{ t.label }}</button>
-    </div>
+    <Tabs v-model:value="tab" class="mb-6">
+      <TabList>
+        <Tab v-for="t in TABS" :key="t.key" :value="t.key">{{ t.label }}</Tab>
+      </TabList>
+    </Tabs>
 
     <template v-if="from && to">
       <ReportSummary v-if="tab === 'summary'" :from="from" :to="to" />

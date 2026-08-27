@@ -31,15 +31,23 @@ const totals = computed(() => (clients.value ?? []).reduce((a, c) => ({
         <div class="label mb-1">Справочник</div>
         <h1 class="text-2xl font-medium">Клиенты</h1>
       </div>
-      <NuxtLink v-if="canEdit" to="/clients/new" class="btn">Добавить клиента</NuxtLink>
+      <Button v-if="canEdit" label="Добавить клиента" as="router-link" to="/clients/new" />
     </div>
 
     <div class="mb-4 flex flex-wrap items-center gap-4">
-      <input v-model="q" class="input max-w-96" placeholder="Поиск по названию или телефону">
-      <label class="flex items-center gap-2 text-sm">
-        <input v-model="debtors" type="checkbox">
-        Только должники
-      </label>
+      <IconField class="max-w-96">
+        <InputIcon>
+          <svg width="15" height="15" viewBox="0 0 20 20" fill="none">
+            <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.6" />
+            <path d="M13.5 13.5 17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        </InputIcon>
+        <InputText v-model="q" placeholder="Поиск по названию или телефону" fluid />
+      </IconField>
+      <div class="flex items-center gap-2">
+        <Checkbox v-model="debtors" input-id="only-debtors" binary />
+        <label for="only-debtors" class="cursor-pointer text-sm">Только должники</label>
+      </div>
     </div>
 
     <div v-if="clients?.length" class="tiles mb-5">
@@ -61,46 +69,58 @@ const totals = computed(() => (clients.value ?? []).reduce((a, c) => ({
       </div>
     </div>
 
-    <table class="tbl">
-      <thead>
-        <tr>
-          <th>Клиент</th>
-          <th>Тип</th>
-          <th>Телефон</th>
-          <th class="num">Накоплено</th>
-          <th class="num">Скидка</th>
-          <th class="num">Заказов</th>
-          <th class="num">Долг</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="c in clients" :key="c.id">
-          <td>
-            <NuxtLink :to="`/clients/${c.id}`" class="underline decoration-rule underline-offset-4 hover:decoration-ink">
-              {{ c.name }}
-            </NuxtLink>
-            <span v-if="!c.active" class="label ml-2">архив</span>
-          </td>
-          <td class="text-ink70">{{ CLIENT_TYPES[c.type] }}</td>
-          <td class="text-ink70">{{ c.phone || '—' }}</td>
-          <td class="num">{{ money(c.accumulated) }}</td>
-          <td class="num">
-            {{ percent(c.discount) }}
-            <span v-if="c.manual_discount !== null" class="label ml-1">вручную</span>
-          </td>
-          <td class="num">{{ c.orders_count }}</td>
-          <td class="num" :style="Number(c.debt) > 0 ? { color: 'var(--color-flag)' } : undefined">
-            {{ money(c.debt) }}
-          </td>
-        </tr>
-        <tr v-if="status !== 'pending' && !clients?.length">
-          <td colspan="7" class="text-ink70">
-            <template v-if="debtors">Должников нет — все заказы оплачены полностью.</template>
-            <template v-else-if="q">По запросу «{{ q }}» никого нет. Проверьте написание или очистите поиск.</template>
-            <template v-else>Клиентов пока нет. Заведите первого — скидка посчитается сама.</template>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <DataTable
+      :value="clients ?? []" data-key="id" sort-field="name" :sort-order="1" removable-sort
+    >
+      <template #empty>
+        <span class="text-ink70">
+          <template v-if="debtors">Должников нет — все заказы оплачены полностью.</template>
+          <template v-else-if="q">По запросу «{{ q }}» никого нет. Проверьте написание или очистите поиск.</template>
+          <template v-else>Клиентов пока нет. Заведите первого — скидка посчитается сама.</template>
+        </span>
+      </template>
+
+      <Column field="name" header="Клиент" sortable>
+        <template #body="{ data }">
+          <NuxtLink :to="`/clients/${data.id}`" class="underline decoration-rule underline-offset-4 hover:decoration-ink">
+            {{ data.name }}
+          </NuxtLink>
+          <Tag v-if="!data.active" value="архив" severity="secondary" class="ml-2" />
+        </template>
+      </Column>
+
+      <Column field="type" header="Тип" sortable style="width: 130px">
+        <template #body="{ data }"><span class="text-ink70">{{ CLIENT_TYPES[(data as Client).type] }}</span></template>
+      </Column>
+
+      <Column field="phone" header="Телефон" style="width: 190px">
+        <template #body="{ data }"><span class="num !text-left text-ink70">{{ data.phone || '—' }}</span></template>
+      </Column>
+
+      <Column field="accumulated" header="Накоплено" sortable style="width: 190px">
+        <template #body="{ data }"><span class="num block">{{ money(data.accumulated) }}</span></template>
+      </Column>
+
+      <Column field="discount" header="Скидка" sortable style="width: 140px">
+        <template #body="{ data }">
+          <span class="num block">
+            {{ percent(data.discount) }}
+            <span v-if="data.manual_discount !== null" class="label ml-1">вручную</span>
+          </span>
+        </template>
+      </Column>
+
+      <Column field="orders_count" header="Заказов" sortable style="width: 110px">
+        <template #body="{ data }"><span class="num block">{{ data.orders_count }}</span></template>
+      </Column>
+
+      <Column field="debt" header="Долг" sortable style="width: 170px">
+        <template #body="{ data }">
+          <span class="num block" :style="Number(data.debt) > 0 ? { color: 'var(--color-flag)' } : undefined">
+            {{ money(data.debt) }}
+          </span>
+        </template>
+      </Column>
+    </DataTable>
   </div>
 </template>

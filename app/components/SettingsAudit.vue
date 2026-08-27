@@ -33,29 +33,23 @@ const stamp = new Intl.DateTimeFormat('ru-RU', {
       Кто и что менял. Записи не правятся и не удаляются — показаны последние 200.
     </p>
 
-    <table class="tbl">
-      <thead>
-        <tr>
-          <th style="width: 160px">Когда</th>
-          <th style="width: 180px">Кто</th>
-          <th style="width: 160px">Что</th>
-          <th>Действие</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="e in entries" :key="e.id">
-          <td class="num !text-left">{{ stamp.format(new Date(e.at)) }}</td>
-          <td>{{ e.user_name }}</td>
-          <td class="text-ink70">
-            {{ ENTITIES[e.entity] ?? e.entity }}
-            <span class="label ml-1">{{ ACTIONS[e.action] }}</span>
-          </td>
-          <td>{{ e.summary }}</td>
-        </tr>
-        <tr v-if="!entries?.length">
-          <td colspan="4" class="text-ink70">Журнал пуст — записи появятся после первых изменений.</td>
-        </tr>
-      </tbody>
-    </table>
+    <DataTable :value="entries ?? []" data-key="id" sort-field="at" :sort-order="-1" removable-sort>
+      <template #empty>
+        <span class="text-ink70">Журнал пуст — записи появятся после первых изменений.</span>
+      </template>
+      <Column field="at" header="Когда" sortable style="width: 180px">
+        <template #body="{ data }">
+          <span class="num !text-left">{{ stamp.format(new Date(data.at)) }}</span>
+        </template>
+      </Column>
+      <Column field="user_name" header="Кто" sortable style="width: 200px" />
+      <Column field="entity" header="Что" sortable style="width: 190px">
+        <template #body="{ data }">
+          <span class="text-ink70">{{ ENTITIES[data.entity] ?? data.entity }}</span>
+          <Tag :value="ACTIONS[(data as AuditEntry).action]" severity="secondary" class="ml-2" />
+        </template>
+      </Column>
+      <Column field="summary" header="Действие" />
+    </DataTable>
   </div>
 </template>

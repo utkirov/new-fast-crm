@@ -17,16 +17,11 @@ const tab = ref<typeof TABS[number]['key']>('users')
       <h1 class="text-2xl font-medium">Настройки</h1>
     </div>
 
-    <div class="mb-6 flex border-b border-rule">
-      <button
-        v-for="t in TABS"
-        :key="t.key"
-        class="label px-6 py-4 transition-colors"
-        :class="tab === t.key ? '!text-ink' : 'hover:text-ink'"
-        :style="tab === t.key ? { boxShadow: 'inset 0 -2px 0 var(--color-ink)' } : undefined"
-        @click="tab = t.key"
-      >{{ t.label }}</button>
-    </div>
+    <Tabs v-model:value="tab" class="mb-6">
+      <TabList>
+        <Tab v-for="t in TABS" :key="t.key" :value="t.key">{{ t.label }}</Tab>
+      </TabList>
+    </Tabs>
 
     <SettingsUsers v-if="tab === 'users'" />
     <SettingsAudit v-else />

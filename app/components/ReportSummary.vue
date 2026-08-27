@@ -94,9 +94,10 @@ const marginText = computed(() =>
           </dd>
         </div>
       </dl>
-      <NuxtLink to="/orders?overdue=1" class="btn-ghost mt-6 block text-center">
-        Показать просроченные
-      </NuxtLink>
+      <Button
+        class="mt-6" fluid severity="secondary" outlined
+        label="Показать просроченные" as="router-link" to="/orders?overdue=1"
+      />
     </div>
   </div>
 </template>

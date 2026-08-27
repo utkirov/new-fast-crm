@@ -29,32 +29,24 @@ async function submit() {
 
     <label class="mb-4 block">
       <span class="label">Логин</span>
-      <input
-        v-model="login"
-        autofocus
-        autocomplete="username"
-        class="input mt-1"
-      >
+      <InputText v-model="login" autofocus autocomplete="username" fluid class="mt-1" />
     </label>
 
     <label class="mb-6 block">
       <span class="label">Пароль</span>
-      <input
-        v-model="password"
-        type="password"
-        autocomplete="current-password"
-        class="input mt-1"
-      >
+      <Password
+        v-model="password" autocomplete="current-password"
+        :feedback="false" toggle-mask fluid input-class="mt-1"
+      />
     </label>
 
-    <p v-if="error" class="mb-4 text-sm text-flag">{{ error }}</p>
+    <Message v-if="error" severity="error" variant="simple" size="small" class="mb-4">
+      {{ error }}
+    </Message>
 
-    <button
-      type="submit"
-      :disabled="busy"
-      class="btn w-full"
-    >
-      {{ busy ? 'Проверяем…' : 'Войти' }}
-    </button>
+    <Button
+      type="submit" :loading="busy" fluid
+      :label="busy ? 'Проверяем…' : 'Войти'"
+    />
   </form>
 </template>

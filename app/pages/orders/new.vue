@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Client, PriceItem } from '~~/shared/types'
 import type { ItemRow } from '~/utils/order'
-import { money, percent } from '~~/shared/format'
+import { money, percent, toIsoDate } from '~~/shared/format'
 
 definePageMeta({ title: 'Новый заказ' })
 
@@ -9,7 +9,7 @@ const { data: clients } = await useFetch<Client[]>('/api/clients')
 const { data: priceItems } = await useFetch<PriceItem[]>('/api/price')
 
 const clientId = ref<number | null>(null)
-const deadline = ref('')
+const deadline = ref<Date | null>(null)
 const comment = ref('')
 const rows = ref<ItemRow[]>([{ priceItemId: null, qty: '1', price: '' }])
 
@@ -32,7 +32,7 @@ async function create() {
       method: 'POST',
       body: {
         clientId: clientId.value,
-        deadline: deadline.value,
+        deadline: toIsoDate(deadline.value),
         comment: comment.value,
         items: toItemsPayload(rows.value),
       },
@@ -57,10 +57,10 @@ async function create() {
       <div class="grid grid-cols-3 gap-5">
         <label class="block">
           <span class="label">Клиент</span>
-          <select v-model.number="clientId" class="input mt-1" required>
-            <option :value="null" disabled>Выберите клиента</option>
-            <option v-for="c in clients" :key="c.id" :value="c.id">{{ c.name }}</option>
-          </select>
+          <Select
+            v-model="clientId" :options="clients ?? []" option-label="name" option-value="id"
+            placeholder="Выберите клиента" filter fluid class="mt-1"
+          />
           <span v-if="client" class="mt-1 block text-xs text-ink45">
             Скидка клиента {{ percent(client.discount) }} — она зафиксируется в заказе.
           </span>
@@ -71,12 +71,12 @@ async function create() {
 
         <label class="block">
           <span class="label">Срок готовности</span>
-          <input v-model="deadline" type="date" class="input mt-1" required>
+          <DatePicker v-model="deadline" date-format="dd.mm.yy" show-icon fluid class="mt-1" />
         </label>
 
         <label class="block">
           <span class="label">Комментарий</span>
-          <input v-model="comment" class="input mt-1" placeholder="Необязательно">
+          <InputText v-model="comment" placeholder="Необязательно" fluid class="mt-1" />
         </label>
       </div>
     </div>
@@ -88,12 +88,10 @@ async function create() {
 
     <div class="mt-6 flex items-start justify-between gap-6">
       <div>
-        <p v-if="error" class="mb-3 text-sm text-flag">{{ error }}</p>
+        <Message v-if="error" severity="error" variant="simple" size="small" class="mb-3">{{ error }}</Message>
         <div class="flex gap-3">
-          <button type="submit" class="btn" :disabled="busy">
-            {{ busy ? 'Создаём…' : 'Создать заказ' }}
-          </button>
-          <NuxtLink to="/orders" class="btn-ghost">Отмена</NuxtLink>
+          <Button type="submit" :loading="busy" :label="busy ? 'Создаём…' : 'Создать заказ'" />
+          <Button label="Отмена" severity="secondary" outlined as="router-link" to="/orders" />
         </div>
       </div>
 

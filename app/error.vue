@@ -22,7 +22,7 @@ const backLabel = computed(() => (props.error.statusCode === 401 ? 'Ко вхо�
       <div class="label mb-2">Ошибка</div>
       <div class="num !text-center text-4xl font-medium">{{ error.statusCode }}</div>
       <p class="mt-4 text-ink70">{{ explain }}</p>
-      <button class="btn mt-7" @click="clearError({ redirect: backTo })">{{ backLabel }}</button>
+      <Button class="mt-7" :label="backLabel" @click="clearError({ redirect: backTo })" />
     </div>
   </div>
 </template>

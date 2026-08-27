@@ -60,33 +60,34 @@ const changed = (r: ItemRow) => {
       <tbody>
         <tr v-for="(r, i) in rows" :key="i">
           <td>
-            <select v-model.number="r.priceItemId" class="input" :disabled="disabled" @change="pick(i)">
-              <option :value="null" disabled>Выберите из прайса</option>
-              <option v-for="p in priceItems" :key="p.id" :value="p.id">{{ p.name }}</option>
-            </select>
+            <Select
+              v-model="r.priceItemId" :options="priceItems" option-label="name" option-value="id"
+              placeholder="Выберите из прайса" :disabled="disabled" filter fluid
+              @change="pick(i)"
+            />
           </td>
           <td>
-            <input
-              class="input num" inputmode="decimal" :disabled="disabled"
-              :value="r.qty" @input="onQty(i, ($event.target as HTMLInputElement).value)"
-            >
+            <InputText
+              class="num" inputmode="decimal" :disabled="disabled" fluid
+              :model-value="r.qty" @update:model-value="onQty(i, String($event ?? ''))"
+            />
           </td>
           <td class="text-ink45">{{ unit(r) || '—' }}</td>
           <td>
-            <input
-              class="input num" inputmode="numeric" :disabled="disabled"
-              :value="r.price" @input="r.price = maskMoney(($event.target as HTMLInputElement).value)"
-            >
+            <InputText
+              class="num" inputmode="numeric" :disabled="disabled" fluid
+              :model-value="r.price" @update:model-value="r.price = maskMoney(String($event ?? ''))"
+            />
             <div v-if="changed(r)" class="label mt-1 text-right" style="color: var(--color-m)">
               цена изменена
             </div>
           </td>
           <td class="num">{{ num(rowSum(r.qty, r.price)) }}</td>
           <td>
-            <button
-              v-if="!disabled" type="button" class="text-ink45 hover:text-flag"
-              title="Убрать позицию" @click="remove(i)"
-            >✕</button>
+            <Button
+              v-if="!disabled" label="✕" text rounded severity="danger" size="small"
+              v-tooltip.top="'Убрать позицию'" @click="remove(i)"
+            />
           </td>
         </tr>
         <tr v-if="!rows.length">
@@ -99,7 +100,7 @@ const changed = (r: ItemRow) => {
     </table>
 
     <div class="mt-4 flex items-center justify-between">
-      <button v-if="!disabled" type="button" class="btn-ghost" @click="add">Добавить позицию</button>
+      <Button v-if="!disabled" label="Добавить позицию" severity="secondary" outlined @click="add" />
       <div v-else />
       <div class="text-sm">
         <span class="label">Сумма позиций</span>

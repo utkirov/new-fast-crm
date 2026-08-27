@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Order, OrderStatus, PriceItem } from '~~/shared/types'
 import type { ItemRow } from '~/utils/order'
-import { money, date, dateInput, percent } from '~~/shared/format'
+import { money, date, percent, toIsoDate, fromIsoDate } from '~~/shared/format'
 
 definePageMeta({ title: 'Заказ' })
 
@@ -29,12 +29,12 @@ const at = computed(() => (statuses.value ?? []).findIndex(s => s.code === order
 const next = computed(() => statuses.value?.[at.value + 1] ?? null)
 const prev = computed(() => statuses.value?.[at.value - 1] ?? null)
 
-const details = reactive({ deadline: '', comment: '' })
+const details = reactive({ deadline: null as Date | null, comment: '' })
 const rows = ref<ItemRow[]>([])
 
 watch(order, o => {
   if (!o) return
-  details.deadline = dateInput(o.deadline)
+  details.deadline = fromIsoDate(o.deadline)
   details.comment = o.comment ?? ''
   rows.value = (o.items ?? []).map(i => ({
     priceItemId: i.price_item_id,
@@ -60,7 +60,10 @@ const setStatus = (status: number) =>
   act(() => $fetch<{ ok: boolean }>(`/api/orders/${route.params.id}/status`, { method: 'PATCH', body: { status } }))
 
 const saveDetails = () =>
-  act(() => $fetch<{ ok: boolean }>(`/api/orders/${route.params.id}`, { method: 'PATCH', body: details }))
+  act(() => $fetch<{ ok: boolean }>(`/api/orders/${route.params.id}`, {
+    method: 'PATCH',
+    body: { comment: details.comment, deadline: toIsoDate(details.deadline) },
+  }))
 
 const saveItems = () =>
   act(() => $fetch<{ ok: boolean }>(`/api/orders/${route.params.id}/items`, {
@@ -106,19 +109,21 @@ const totals = computed(() => {
       </div>
 
       <div v-if="canEdit" class="flex gap-2">
-        <button v-if="prev && canStepBack" class="btn-ghost" :disabled="busy" @click="setStatus(prev.code)">
-          ← {{ prev.name }}
-        </button>
-        <button v-if="next" class="btn" :disabled="busy" @click="setStatus(next.code)">
-          {{ next.name }} →
-        </button>
+        <Button
+          v-if="prev && canStepBack" severity="secondary" outlined :disabled="busy"
+          :label="`← ${prev.name}`" @click="setStatus(prev.code)"
+        />
+        <Button v-if="next" :loading="busy" :label="`${next.name} →`" @click="setStatus(next.code)" />
       </div>
 
       <div v-if="order.overdue" class="px-3 py-1.5 text-sm" style="color: var(--color-flag); box-shadow: inset 0 0 0 1px var(--color-flag); border-radius: 8px">
         Просрочен
       </div>
 
-      <a :href="`/api/orders/${order.id}/receipt.pdf`" class="btn-ghost ml-auto">Скачать чек</a>
+      <Button
+        as="a" :href="`/api/orders/${order.id}/receipt.pdf`"
+        label="Скачать чек" severity="secondary" outlined class="ml-auto"
+      />
     </div>
 
     <div class="grid gap-4" style="grid-template-columns: minmax(0, 1fr) 360px">
@@ -137,9 +142,10 @@ const totals = computed(() => {
         <div class="p-6">
           <template v-if="tab === 'items'">
             <OrderItemsEditor v-model="rows" :price-items="priceItems ?? []" :disabled="!canEdit" />
-            <button v-if="canEdit" class="btn mt-5" :disabled="busy" @click="saveItems">
-              {{ busy ? 'Сохраняем…' : 'Сохранить состав' }}
-            </button>
+            <Button
+              v-if="canEdit" class="mt-5" :loading="busy"
+              :label="busy ? 'Сохраняем…' : 'Сохранить состав'" @click="saveItems"
+            />
           </template>
           <OrderFinance v-else :order-id="order.id" @changed="refresh" />
         </div>
@@ -165,16 +171,17 @@ const totals = computed(() => {
             </div>
             <label class="flex items-baseline gap-3">
               <span class="w-28 flex-none text-ink45">Срок</span>
-              <input v-model="details.deadline" type="date" class="input !py-1.5" :disabled="!canEdit">
+              <DatePicker v-model="details.deadline" date-format="dd.mm.yy" :disabled="!canEdit" fluid size="small" />
             </label>
             <label class="flex items-baseline gap-3">
               <span class="w-28 flex-none text-ink45">Комментарий</span>
-              <input v-model="details.comment" class="input !py-1.5" :disabled="!canEdit" placeholder="—">
+              <InputText v-model="details.comment" :disabled="!canEdit" placeholder="—" fluid size="small" />
             </label>
           </div>
-          <button v-if="canEdit" class="btn-ghost mt-4 !py-1.5 text-sm" :disabled="busy" @click="saveDetails">
-            Сохранить
-          </button>
+          <Button
+            v-if="canEdit" class="mt-4" size="small" severity="secondary" outlined
+            :loading="busy" label="Сохранить" @click="saveDetails"
+          />
         </div>
 
         <div class="card overflow-hidden">
@@ -193,15 +200,14 @@ const totals = computed(() => {
             >{{ t.v }}</span>
           </div>
           <div class="p-4 pt-3">
-            <NuxtLink
-              v-if="canSeeFinance" class="btn block w-full text-center"
-              :to="`/orders/${order.id}`" @click="tab = 'finance'"
-            >Внести оплату</NuxtLink>
+            <Button
+              v-if="canSeeFinance" fluid label="Внести оплату" @click="tab = 'finance'"
+            />
           </div>
         </div>
       </div>
     </div>
 
-    <p v-if="error" class="mt-4 text-sm text-flag">{{ error }}</p>
+    <Message v-if="error" severity="error" variant="simple" size="small" class="mt-4">{{ error }}</Message>
   </div>
 </template>

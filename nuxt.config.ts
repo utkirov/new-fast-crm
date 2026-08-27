@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
+import primeTheme from './app/theme'
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-08-23',
@@ -7,7 +8,33 @@ export default defineNuxtConfig({
   // а SPA снимает возню с пробросом cookie-сессии в серверные запросы.
   ssr: false,
   devtools: { enabled: true },
-  modules: ['@vueuse/nuxt', 'nuxt-auth-utils'],
+  modules: ['@vueuse/nuxt', 'nuxt-auth-utils', '@primevue/nuxt-module'],
+
+  primevue: {
+    autoImport: true,
+    options: {
+      // Ключ PrimeUI из .env. Проверка идёт на клиенте, поэтому ключ всё равно
+      // попадает в сборку — переменная бережёт его от git, а не от пользователя.
+      //
+      // В типах модуля 5.0.1 опции license нет, хотя плагин её читает
+      // (primevue/umd: `n.license && ar({primeui: n.license})`). Проверено:
+      // без неё в углу висит плашка Invalid PrimeUI License, с ней — нет.
+      ...{ license: process.env.NUXT_PRIMEVUE_LICENSE },
+      // Ripple выключен: настольная система, эффект тут только шумит.
+      ripple: false,
+      theme: {
+        preset: primeTheme,
+        options: {
+          // Тёмной темы у приложения нет — иначе PrimeVue включал бы её
+          // по системной настройке, а остальной интерфейс остался бы светлым.
+          darkModeSelector: false,
+          // Слой между base и components: утилиты Tailwind должны
+          // перебивать кит, а не наоборот.
+          cssLayer: { name: 'primevue', order: 'theme, base, primevue, components, utilities' },
+        },
+      },
+    },
+  },
   css: ['~/assets/css/main.css'],
   vite: {
     plugins: [tailwindcss()],

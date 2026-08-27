@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { type ManagedUser, ROLE_NAMES, type Role } from '~~/shared/types'
 
+const roleOptions = Object.entries(ROLE_NAMES).map(([value, label]) => ({ value, label }))
+
 const { user: me } = useUserSession()
 const { data: users, refresh } = await useFetch<ManagedUser[]>('/api/users')
 
@@ -59,52 +61,57 @@ const save = (u: ManagedUser) => act(async () => {
       <tbody>
         <tr v-for="u in users" :key="u.id">
           <td class="num !text-left">{{ u.login }}</td>
-          <td><input v-model="u.name" class="input"></td>
+          <td><InputText v-model="u.name" fluid /></td>
           <td>
-            <select v-model="u.role" class="input" :disabled="u.id === me?.id">
-              <option v-for="(label, value) in ROLE_NAMES" :key="value" :value="value">{{ label }}</option>
-            </select>
+            <Select
+              v-model="u.role" :options="roleOptions" option-label="label" option-value="value"
+              :disabled="u.id === me?.id" fluid
+            />
           </td>
           <td>
-            <label class="flex items-center gap-2 text-sm">
-              <input v-model="u.active" type="checkbox" :disabled="u.id === me?.id">
-              {{ u.active ? 'да' : 'нет' }}
-            </label>
+            <div class="flex items-center gap-2 text-sm">
+              <Checkbox v-model="u.active" binary :disabled="u.id === me?.id" />
+              <span>{{ u.active ? 'да' : 'нет' }}</span>
+            </div>
           </td>
           <td>
-            <input v-model="passwords[u.id]" type="password" class="input" placeholder="не менять" autocomplete="new-password">
+            <Password
+              v-model="passwords[u.id]" :feedback="false" toggle-mask fluid
+              placeholder="не менять" autocomplete="new-password"
+            />
           </td>
           <td>
-            <button class="btn-ghost !px-3 !py-1.5" :disabled="busy" @click="save(u)">Сохранить</button>
+            <Button label="Сохранить" size="small" severity="secondary" outlined :loading="busy" @click="save(u)" />
           </td>
         </tr>
       </tbody>
     </table>
 
-    <p v-if="error" class="mt-4 text-sm text-flag">{{ error }}</p>
+    <Message v-if="error" severity="error" variant="simple" size="small" class="mt-4">{{ error }}</Message>
 
     <form class="card mt-8 p-5" @submit.prevent="add">
       <div class="label mb-3">Новый пользователь</div>
       <div class="flex items-end gap-3">
         <label style="width: 160px">
           <span class="label">Логин</span>
-          <input v-model="fresh.login" class="input mt-1" required autocomplete="off">
+          <InputText v-model="fresh.login" required autocomplete="off" fluid class="mt-1" />
         </label>
         <label class="flex-1">
           <span class="label">Имя</span>
-          <input v-model="fresh.name" class="input mt-1" required>
+          <InputText v-model="fresh.name" required fluid class="mt-1" />
         </label>
         <label style="width: 170px">
           <span class="label">Роль</span>
-          <select v-model="fresh.role" class="input mt-1">
-            <option v-for="(label, value) in ROLE_NAMES" :key="value" :value="value">{{ label }}</option>
-          </select>
+          <Select v-model="fresh.role" :options="roleOptions" option-label="label" option-value="value" fluid class="mt-1" />
         </label>
         <label style="width: 200px">
           <span class="label">Пароль</span>
-          <input v-model="fresh.password" type="password" class="input mt-1" required autocomplete="new-password">
+          <Password
+            v-model="fresh.password" :feedback="false" toggle-mask fluid
+            required autocomplete="new-password" input-class="mt-1"
+          />
         </label>
-        <button type="submit" class="btn" :disabled="busy">Завести</button>
+        <Button type="submit" label="Завести" :loading="busy" />
       </div>
       <p class="mt-3 text-xs text-ink45">Не короче 8 символов.</p>
     </form>

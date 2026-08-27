@@ -21,49 +21,48 @@ const total = computed(() => (data.value?.rows ?? []).reduce((acc, r) => ({
       за всё время: накопление по определению периода не имеет.
     </p>
 
-    <table class="tbl">
-      <thead>
-        <tr>
-          <th>Клиент</th>
-          <th class="num" style="width: 90px">Заказов</th>
-          <th class="num" style="width: 170px">Сумма договоров</th>
-          <th class="num" style="width: 150px">Оплачено</th>
-          <th class="num" style="width: 150px">Долг</th>
-          <th class="num" style="width: 170px">Накоплено</th>
-          <th class="num" style="width: 90px">Скидка</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="r in data?.rows" :key="r.id">
-          <td>
-            <NuxtLink :to="`/clients/${r.id}`" class="underline decoration-rule underline-offset-4 hover:decoration-ink">
-              {{ r.name }}
-            </NuxtLink>
-          </td>
-          <td class="num">{{ num(r.orders_count) }}</td>
-          <td class="num">{{ money(r.revenue) }}</td>
-          <td class="num">{{ money(r.paid) }}</td>
-          <td class="num" :style="Number(r.debt) > 0 ? { color: 'var(--color-flag)' } : undefined">
+    <DataTable :value="data?.rows ?? []" data-key="id" sort-field="revenue" :sort-order="-1" removable-sort>
+      <template #empty>
+        <span class="text-ink70">За этот период заказов не было и долгов нет.</span>
+      </template>
+      <Column field="name" header="Клиент" sortable>
+        <template #body="{ data: r }">
+          <NuxtLink :to="`/clients/${r.id}`" class="underline decoration-rule underline-offset-4 hover:decoration-ink">
+            {{ r.name }}
+          </NuxtLink>
+        </template>
+      </Column>
+      <Column field="orders_count" header="Заказов" sortable style="width: 110px">
+        <template #body="{ data: r }"><span class="num block">{{ num(r.orders_count) }}</span></template>
+      </Column>
+      <Column field="revenue" header="Сумма договоров" sortable style="width: 190px">
+        <template #body="{ data: r }"><span class="num block">{{ money(r.revenue) }}</span></template>
+      </Column>
+      <Column field="paid" header="Оплачено" sortable style="width: 170px">
+        <template #body="{ data: r }"><span class="num block">{{ money(r.paid) }}</span></template>
+      </Column>
+      <Column field="debt" header="Долг" sortable style="width: 170px">
+        <template #body="{ data: r }">
+          <span class="num block" :style="Number(r.debt) > 0 ? { color: 'var(--color-flag)' } : undefined">
             {{ money(r.debt) }}
-          </td>
-          <td class="num">{{ money(r.accumulated) }}</td>
-          <td class="num">{{ percent(r.discount) }}</td>
-        </tr>
-        <tr v-if="!data?.rows.length">
-          <td colspan="7" class="text-ink70">За этот период заказов не было и долгов нет.</td>
-        </tr>
-      </tbody>
-      <tfoot v-if="data?.rows.length">
-        <tr class="font-medium">
-          <td>Итого</td>
-          <td />
-          <td class="num">{{ money(total.revenue) }}</td>
-          <td class="num">{{ money(total.paid) }}</td>
-          <td class="num">{{ money(total.debt) }}</td>
-          <td />
-          <td />
-        </tr>
-      </tfoot>
-    </table>
+          </span>
+        </template>
+      </Column>
+      <Column field="accumulated" header="Накоплено" sortable style="width: 190px">
+        <template #body="{ data: r }"><span class="num block">{{ money(r.accumulated) }}</span></template>
+      </Column>
+      <Column field="discount" header="Скидка" sortable style="width: 110px">
+        <template #body="{ data: r }"><span class="num block">{{ percent(r.discount) }}</span></template>
+      </Column>
+      <ColumnGroup type="footer" v-if="data?.rows.length">
+        <Row>
+          <Column footer="Итого" :colspan="2" />
+          <Column :footer="money(total.revenue)" footer-class="num" />
+          <Column :footer="money(total.paid)" footer-class="num" />
+          <Column :footer="money(total.debt)" footer-class="num" />
+          <Column :colspan="2" />
+        </Row>
+      </ColumnGroup>
+    </DataTable>
   </div>
 </template>

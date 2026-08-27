@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { type Client, CLIENT_TYPES, LANGS } from '~~/shared/types'
-import { money, percent, dateInput } from '~~/shared/format'
+import { money, percent, toIsoDate, fromIsoDate } from '~~/shared/format'
 
 definePageMeta({ title: 'Клиент' })
 
@@ -13,7 +13,7 @@ const isNew = computed(() => route.params.id === 'new')
 
 const blank = {
   name: '', type: 'person', phone: '', telegram: '', referred_by: '',
-  birthday: '', note: '', lang: 'ru', active: true,
+  birthday: null as Date | null, note: '', lang: 'ru', active: true,
   contact_name: '', contact_role: '', inn: '', bank_details: '',
   start_amount: '0', manual_discount: '',
 }
@@ -22,6 +22,10 @@ const client = ref<Client | null>(null)
 
 /** Физлицо и юрлицо различаются набором полей, а не отдельной сущностью. */
 const legal = computed(() => form.type === 'legal')
+
+// Select ждёт массив объектов, а не словарь.
+const typeOptions = Object.entries(CLIENT_TYPES).map(([value, label]) => ({ value, label }))
+const langOptions = Object.entries(LANGS).map(([value, label]) => ({ value, label }))
 
 if (!isNew.value) {
   const { data } = await useFetch<Client>(`/api/clients/${route.params.id}`)
@@ -32,7 +36,7 @@ if (!isNew.value) {
       ...blank,
       name: c.name, type: c.type, lang: c.lang, active: c.active,
       phone: c.phone ?? '', telegram: c.telegram ?? '', referred_by: c.referred_by ?? '',
-      birthday: dateInput(c.birthday), note: c.note ?? '',
+      birthday: fromIsoDate(c.birthday), note: c.note ?? '',
       contact_name: c.contact_name ?? '', contact_role: c.contact_role ?? '',
       inn: c.inn ?? '', bank_details: c.bank_details ?? '',
       start_amount: String(c.start_amount ?? '0'),
@@ -48,8 +52,9 @@ async function save() {
   error.value = ''
   busy.value = true
   try {
+    // DatePicker отдаёт Date — сервер принимает только ГГГГ-ММ-ДД.
+    const body: Record<string, unknown> = { ...form, birthday: toIsoDate(form.birthday) }
     // Директорские поля не отправляем вовсе — сервер иначе ответит 403.
-    const body: Record<string, unknown> = { ...form }
     if (!isDirector.value) {
       delete body.start_amount
       delete body.manual_discount
@@ -94,59 +99,66 @@ async function save() {
     <form class="card p-6" @submit.prevent="save">
       <label class="mb-5 block max-w-56">
         <span class="label">Тип клиента</span>
-        <select v-model="form.type" class="input mt-1">
-          <option v-for="(label, value) in CLIENT_TYPES" :key="value" :value="value">{{ label }}</option>
-        </select>
+        <Select
+          v-model="form.type" :options="typeOptions"
+          option-label="label" option-value="value" fluid class="mt-1"
+        />
       </label>
 
       <div class="grid grid-cols-2 gap-5">
         <label class="col-span-2 block">
           <span class="label">{{ legal ? 'Название компании' : 'ФИО' }}</span>
-          <input v-model="form.name" class="input mt-1" required
-                 :placeholder="legal ? 'ООО «Ромашка»' : 'Каримов Алишер Бахтиярович'">
+          <InputText
+            v-model="form.name" required fluid class="mt-1"
+            :placeholder="legal ? 'ООО «Ромашка»' : 'Каримов Алишер Бахтиярович'"
+          />
         </label>
 
         <template v-if="legal">
           <label class="block">
             <span class="label">Ответственное лицо</span>
-            <input v-model="form.contact_name" class="input mt-1" placeholder="Каримов Алишер">
+            <InputText v-model="form.contact_name" placeholder="Каримов Алишер" fluid class="mt-1" />
           </label>
           <label class="block">
             <span class="label">Роль</span>
-            <input v-model="form.contact_role" class="input mt-1" placeholder="Директор, снабженец, дизайнер">
+            <InputText v-model="form.contact_role" placeholder="Директор, снабженец" fluid class="mt-1" />
           </label>
         </template>
 
         <label class="block">
           <span class="label">Телефон</span>
-          <input
-            class="input num !text-left mt-1" inputmode="tel" placeholder="+998 90 000-00-00"
-            :value="form.phone" @input="form.phone = maskPhone(($event.target as HTMLInputElement).value)"
-          >
+          <InputText
+            class="num !text-left mt-1" inputmode="tel" placeholder="+998 90 000-00-00" fluid
+            :model-value="form.phone"
+            @update:model-value="form.phone = maskPhone(String($event ?? ''))"
+          />
         </label>
 
         <label class="block">
           <span class="label">Телеграм</span>
-          <input
-            class="input mt-1" placeholder="@username"
-            :value="form.telegram" @input="form.telegram = maskTelegram(($event.target as HTMLInputElement).value)"
-          >
+          <InputText
+            class="mt-1" placeholder="@username" fluid
+            :model-value="form.telegram"
+            @update:model-value="form.telegram = maskTelegram(String($event ?? ''))"
+          />
         </label>
 
         <label class="block">
           <span class="label">Кто привёл</span>
-          <input v-model="form.referred_by" class="input mt-1" placeholder="Имя, компания или «сам нашёл»">
+          <InputText v-model="form.referred_by" placeholder="Имя, компания или «сам нашёл»" fluid class="mt-1" />
         </label>
 
         <label class="block">
           <span class="label">{{ legal ? 'Дата рождения контакта' : 'Дата рождения' }}</span>
-          <input v-model="form.birthday" type="date" class="input mt-1">
+          <DatePicker v-model="form.birthday" date-format="dd.mm.yy" show-icon fluid class="mt-1" />
         </label>
 
         <label class="col-span-2 block">
           <span class="label">Заметка</span>
-          <textarea v-model="form.note" rows="2" class="input mt-1"
-                    placeholder="Что важно помнить: как принимает работу, особые требования" />
+          <Textarea
+            v-model="form.note" rows="2" fluid class="mt-1"
+            placeholder="Что важно помнить: как принимает работу, особые требования"
+          />
         </label>
       </div>
 
@@ -156,62 +168,68 @@ async function save() {
         <div class="mt-4 grid grid-cols-2 gap-5">
           <label class="block">
             <span class="label">ИНН</span>
-            <input
-              class="input num !text-left mt-1" inputmode="numeric" placeholder="9 цифр"
-              :value="form.inn" @input="form.inn = maskInn(($event.target as HTMLInputElement).value)"
-            >
+            <InputText
+              class="num !text-left mt-1" inputmode="numeric" placeholder="9 цифр" fluid
+              :model-value="form.inn"
+              @update:model-value="form.inn = maskInn(String($event ?? ''))"
+            />
           </label>
           <label class="block">
             <span class="label">Язык чека</span>
-            <select v-model="form.lang" class="input mt-1">
-              <option v-for="(label, value) in LANGS" :key="value" :value="value">{{ label }}</option>
-            </select>
+            <Select
+              v-model="form.lang" :options="langOptions"
+              option-label="label" option-value="value" fluid class="mt-1"
+            />
           </label>
           <label class="col-span-2 block">
             <span class="label">Банковские реквизиты</span>
-            <textarea v-model="form.bank_details" rows="2" class="input mt-1" />
+            <Textarea v-model="form.bank_details" rows="2" fluid class="mt-1" />
           </label>
         </div>
       </details>
 
       <label v-if="!legal" class="mt-6 block max-w-56">
         <span class="label">Язык чека</span>
-        <select v-model="form.lang" class="input mt-1">
-          <option v-for="(label, value) in LANGS" :key="value" :value="value">{{ label }}</option>
-        </select>
+        <Select
+          v-model="form.lang" :options="langOptions"
+          option-label="label" option-value="value" fluid class="mt-1"
+        />
       </label>
 
       <div v-if="isDirector" class="mt-6 grid grid-cols-2 gap-5 border-t border-rule pt-5">
         <label class="block">
           <span class="label">Оборот до системы</span>
-          <input
-            class="input num mt-1" inputmode="numeric" placeholder="0"
-            :value="form.start_amount" @input="form.start_amount = maskMoney(($event.target as HTMLInputElement).value)"
-          >
+          <InputText
+            class="num mt-1" inputmode="numeric" placeholder="0" fluid
+            :model-value="form.start_amount"
+            @update:model-value="form.start_amount = maskMoney(String($event ?? ''))"
+          />
           <span class="mt-1 block text-xs text-ink45">Идёт в накопление клиента.</span>
         </label>
         <label class="block">
           <span class="label">Индивидуальная скидка, %</span>
-          <input
-            class="input num mt-1" inputmode="numeric" placeholder="1"
-            :value="form.manual_discount" @input="form.manual_discount = maskPercent(($event.target as HTMLInputElement).value)"
-          >
+          <InputText
+            class="num mt-1" inputmode="numeric" placeholder="1" fluid
+            :model-value="form.manual_discount"
+            @update:model-value="form.manual_discount = maskPercent(String($event ?? ''))"
+          />
           <span class="mt-1 block text-xs text-ink45">Пусто — обычный 1%.</span>
         </label>
       </div>
 
-      <label v-if="!isNew" class="mt-5 flex items-center gap-2 text-sm">
-        <input v-model="form.active" type="checkbox">
-        Клиент работает с нами
-      </label>
+      <div v-if="!isNew" class="mt-5 flex items-center gap-2">
+        <Checkbox v-model="form.active" input-id="client-active" binary />
+        <label for="client-active" class="cursor-pointer text-sm">Клиент работает с нами</label>
+      </div>
 
-      <p v-if="error" class="mt-5 text-sm text-flag">{{ error }}</p>
+      <Message v-if="error" severity="error" variant="simple" size="small" class="mt-5">{{ error }}</Message>
 
       <div class="mt-6 flex gap-3">
-        <button type="submit" class="btn" :disabled="busy">
-          {{ busy ? 'Сохраняем…' : isNew ? 'Создать клиента' : 'Сохранить' }}
-        </button>
-        <NuxtLink to="/clients" class="btn-ghost">Отмена</NuxtLink>
+        <Button
+          type="submit" :loading="busy"
+          :label="busy ? 'Сохраняем…' : isNew ? 'Создать клиента' : 'Сохранить'"
+        />
+        <Button label="Отмена" severity="secondary" outlined as="router-link" to="/clients" />
       </div>
     </form>
   </div>

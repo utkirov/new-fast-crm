@@ -29,3 +29,25 @@ export const dateInput = (v: string | Date | null | undefined) =>
 
 export const percent = (v: number | null | undefined) =>
   v === null || v === undefined ? '—' : `${v}%`
+
+/**
+ * Дата из DatePicker в вид, который принимает сервер: ГГГГ-ММ-ДД.
+ *
+ * Компонент отдаёт Date в местном поясе, а toISOString переводит в UTC —
+ * для Ташкента (+5) это откатило бы дату на день назад у всего, что раньше
+ * пяти утра. Поэтому собираем строку из локальных полей.
+ */
+export function toIsoDate(v: Date | string | null | undefined): string {
+  if (!v) return ''
+  if (typeof v === 'string') return v.slice(0, 10)
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${v.getFullYear()}-${p(v.getMonth() + 1)}-${p(v.getDate())}`
+}
+
+/** Обратно: строка ГГГГ-ММ-ДД в Date для DatePicker, без сдвига пояса. */
+export function fromIsoDate(v: string | Date | null | undefined): Date | null {
+  if (!v) return null
+  if (v instanceof Date) return v
+  const [y, m, d] = String(v).slice(0, 10).split('-').map(Number)
+  return y && m && d ? new Date(y, m - 1, d) : null
+}
