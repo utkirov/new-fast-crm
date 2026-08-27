@@ -1,12 +1,13 @@
 <script setup lang="ts">
 definePageMeta({ title: 'Настройки' })
 
+// Уровней накопления не будет: скидка одна — 1% от суммы заказа.
+// Механизм уровней в базе остался (одна строка (0, 1)), интерфейс к нему убран.
 const TABS = [
-  { key: 'tiers', label: 'Уровни скидок' },
   { key: 'users', label: 'Пользователи' },
   { key: 'audit', label: 'Журнал' },
 ] as const
-const tab = ref<typeof TABS[number]['key']>('tiers')
+const tab = ref<typeof TABS[number]['key']>('users')
 </script>
 
 <template>
@@ -27,8 +28,7 @@ const tab = ref<typeof TABS[number]['key']>('tiers')
       >{{ t.label }}</button>
     </div>
 
-    <SettingsTiers v-if="tab === 'tiers'" />
-    <SettingsUsers v-else-if="tab === 'users'" />
+    <SettingsUsers v-if="tab === 'users'" />
     <SettingsAudit v-else />
   </div>
 </template>

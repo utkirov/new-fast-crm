@@ -23,8 +23,9 @@ describe('Фаза 2, сценарии 15–18: оплаты, расходы, н
       { priceItemId: cards, qty: 1000, price: null },
     ])
 
+    const listed = Number((await one(db(), 'select price_for($1, 1000) p', [cards])).p)
     const total = Number((await one(db(), 'select total from order_finance where id = $1', [id])).total)
-    expect(total).toBe(Math.round(500_000 * 0.99))
+    expect(total).toBe(Math.round(listed * 1000 * 0.99))
     expect((await debtors(db())).map(r => Number(r.id))).toContain(client)
 
     // Платим частями: остаток должен уменьшаться, а не перескакивать в ноль.

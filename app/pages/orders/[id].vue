@@ -11,7 +11,6 @@ const canEdit = computed(() => user.value?.role === 'director' || user.value?.ro
 const canStepBack = computed(() => user.value?.role === 'director')
 const canSeeFinance = computed(() => user.value?.role === 'director' || user.value?.role === 'finance')
 
-// Вкладка «Финансы» скрыта от менеджера, но защищает его не это, а роль на роуте.
 const tab = ref<'items' | 'finance'>('items')
 const tabs = computed(() => [
   { key: 'items' as const, label: 'Состав' },
@@ -26,8 +25,7 @@ const error = ref('')
 const busy = ref(false)
 
 /** Соседние статусы берём из справочника: шаг задан таблицей, а не арифметикой. */
-const codes = computed(() => (statuses.value ?? []).map(s => s.code))
-const at = computed(() => codes.value.indexOf(order.value?.status ?? -1))
+const at = computed(() => (statuses.value ?? []).findIndex(s => s.code === order.value?.status))
 const next = computed(() => statuses.value?.[at.value + 1] ?? null)
 const prev = computed(() => statuses.value?.[at.value - 1] ?? null)
 
@@ -68,28 +66,46 @@ const saveItems = () =>
   act(() => $fetch<{ ok: boolean }>(`/api/orders/${route.params.id}/items`, {
     method: 'PUT', body: { items: toItemsPayload(rows.value) },
   }))
+
+/** Итоги справа: подписи, значения и то, какие строки выделены. */
+const totals = computed(() => {
+  const o = order.value
+  if (!o) return []
+  return [
+    { k: 'Сумма позиций', v: money(o.subtotal), strong: false, flag: false, rule: false },
+    { k: `Скидка ${percent(o.discount_percent)}`, v: `−${money(Number(o.subtotal) - Number(o.total))}`, strong: false, flag: false, rule: false },
+    { k: 'Сумма договора', v: money(o.total), strong: true, flag: false, rule: true },
+    { k: 'Поступило', v: money(o.paid), strong: false, flag: false, rule: false },
+    { k: 'Остаток к оплате', v: money(o.due), strong: true, flag: Number(o.due) > 0, rule: true },
+  ]
+})
 </script>
 
 <template>
-  <div v-if="order" class="max-w-5xl">
+  <div v-if="order">
     <div class="label mb-1">
       <NuxtLink to="/orders" class="hover:text-ink">Заказы</NuxtLink>
     </div>
-    <div class="mb-6 flex items-end justify-between gap-4">
-      <h1 class="num !text-left text-2xl font-medium">{{ order.number }}</h1>
-      <a :href="`/api/orders/${order.id}/receipt.pdf`" class="btn-ghost">Скачать чек</a>
-    </div>
 
-    <div class="card mb-6 flex flex-wrap items-center gap-8 px-6 py-5">
+    <!-- Полоса действий: всё, что делают с заказом, собрано в один ряд,
+         чтобы до кнопки этапа не приходилось прокручивать страницу. -->
+    <div class="card mb-4 flex flex-wrap items-center gap-7 px-6 py-4">
       <div>
-        <div class="label mb-2">Статус</div>
+        <div class="label">Заказ</div>
+        <div class="num !text-left mt-1 text-2xl font-medium">{{ order.number }}</div>
+      </div>
+
+      <div class="h-11 w-px bg-rule" />
+
+      <div>
+        <div class="label mb-1.5">Этап</div>
         <div class="flex items-center gap-3">
           <StatusStrip :milestone="order.milestone" large />
           <span class="text-lg">{{ order.status_name }}</span>
         </div>
       </div>
 
-      <div v-if="canEdit" class="flex gap-2 self-end">
+      <div v-if="canEdit" class="flex gap-2">
         <button v-if="prev && canStepBack" class="btn-ghost" :disabled="busy" @click="setStatus(prev.code)">
           ← {{ prev.name }}
         </button>
@@ -98,88 +114,91 @@ const saveItems = () =>
         </button>
       </div>
 
-      <div v-if="order.overdue" class="ml-auto self-center px-3 py-1 text-sm" style="color: var(--color-flag); box-shadow: inset 0 0 0 1px var(--color-flag)">
+      <div v-if="order.overdue" class="px-3 py-1.5 text-sm" style="color: var(--color-flag); box-shadow: inset 0 0 0 1px var(--color-flag); border-radius: 8px">
         Просрочен
       </div>
+
+      <a :href="`/api/orders/${order.id}/receipt.pdf`" class="btn-ghost ml-auto">Скачать чек</a>
     </div>
 
-    <div class="mb-6 grid grid-cols-3 gap-6">
-      <div class="card col-span-2 p-6">
-        <div class="grid grid-cols-2 gap-5">
-          <div>
-            <div class="label">Клиент</div>
-            <NuxtLink :to="`/clients/${order.client_id}`" class="mt-1 block underline decoration-rule underline-offset-4 hover:decoration-ink">
-              {{ order.client_name }}
-            </NuxtLink>
-          </div>
-          <div>
-            <div class="label">Менеджер</div>
-            <div class="mt-1">{{ order.manager_name || '—' }}</div>
-          </div>
-          <label class="block">
-            <span class="label">Срок готовности</span>
-            <input v-model="details.deadline" type="date" class="input mt-1" :disabled="!canEdit">
-          </label>
-          <div>
-            <div class="label">Создан</div>
-            <div class="num !text-left mt-1">{{ date(order.created_at) }}</div>
-          </div>
-          <label class="col-span-2 block">
-            <span class="label">Комментарий</span>
-            <input v-model="details.comment" class="input mt-1" :disabled="!canEdit">
-          </label>
+    <div class="grid gap-4" style="grid-template-columns: minmax(0, 1fr) 360px">
+      <div class="card overflow-hidden">
+        <div class="flex border-b border-rule">
+          <button
+            v-for="t in tabs"
+            :key="t.key"
+            class="label px-6 py-4 transition-colors"
+            :class="tab === t.key ? '!text-ink' : 'hover:text-ink'"
+            :style="tab === t.key ? { boxShadow: 'inset 0 -2px 0 var(--color-ink)' } : undefined"
+            @click="tab = t.key"
+          >{{ t.label }}</button>
         </div>
-        <button v-if="canEdit" class="btn-ghost mt-5" :disabled="busy" @click="saveDetails">
-          Сохранить срок и комментарий
-        </button>
+
+        <div class="p-6">
+          <template v-if="tab === 'items'">
+            <OrderItemsEditor v-model="rows" :price-items="priceItems ?? []" :disabled="!canEdit" />
+            <button v-if="canEdit" class="btn mt-5" :disabled="busy" @click="saveItems">
+              {{ busy ? 'Сохраняем…' : 'Сохранить состав' }}
+            </button>
+          </template>
+          <OrderFinance v-else :order-id="order.id" @changed="refresh" />
+        </div>
       </div>
 
-      <table class="card self-start text-sm">
-        <tbody>
-          <tr>
-            <td class="px-4 py-2 text-ink45">Сумма позиций</td>
-            <td class="num px-4 py-2">{{ money(order.subtotal) }}</td>
-          </tr>
-          <tr>
-            <td class="px-4 py-2 text-ink45">Скидка {{ percent(order.discount_percent) }}</td>
-            <td class="num px-4 py-2">−{{ money(Number(order.subtotal) - Number(order.total)) }}</td>
-          </tr>
-          <tr class="border-t border-ink">
-            <td class="px-4 py-2 font-medium">Сумма договора</td>
-            <td class="num px-4 py-2 font-medium">{{ money(order.total) }}</td>
-          </tr>
-          <tr>
-            <td class="px-4 py-2 text-ink45">Поступило</td>
-            <td class="num px-4 py-2">{{ money(order.paid) }}</td>
-          </tr>
-          <tr class="border-t border-rule">
-            <td class="px-4 py-2 font-medium">Остаток к оплате</td>
-            <td class="num px-4 py-2 font-medium">{{ money(order.due) }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="card">
-      <div class="flex border-b border-rule">
-        <button
-          v-for="t in tabs"
-          :key="t.key"
-          class="label px-6 py-4 transition-colors"
-          :class="tab === t.key ? '!text-ink' : 'hover:text-ink'"
-          :style="tab === t.key ? { boxShadow: 'inset 0 -2px 0 var(--color-ink)' } : undefined"
-          @click="tab = t.key"
-        >{{ t.label }}</button>
-      </div>
-
-      <div class="p-6">
-        <template v-if="tab === 'items'">
-          <OrderItemsEditor v-model="rows" :price-items="priceItems ?? []" :disabled="!canEdit" />
-          <button v-if="canEdit" class="btn mt-5" :disabled="busy" @click="saveItems">
-            {{ busy ? 'Сохраняем…' : 'Сохранить состав' }}
+      <div class="flex flex-col gap-4">
+        <div class="card p-5">
+          <div class="label mb-3.5">Сведения</div>
+          <div class="flex flex-col gap-3 text-sm">
+            <div class="flex items-baseline gap-3">
+              <span class="w-28 flex-none text-ink45">Клиент</span>
+              <NuxtLink :to="`/clients/${order.client_id}`" class="underline decoration-rule underline-offset-4 hover:decoration-ink">
+                {{ order.client_name }}
+              </NuxtLink>
+            </div>
+            <div class="flex items-baseline gap-3">
+              <span class="w-28 flex-none text-ink45">Менеджер</span>
+              <span>{{ order.manager_name || '—' }}</span>
+            </div>
+            <div class="flex items-baseline gap-3">
+              <span class="w-28 flex-none text-ink45">Создан</span>
+              <span class="num !text-left">{{ date(order.created_at) }}</span>
+            </div>
+            <label class="flex items-baseline gap-3">
+              <span class="w-28 flex-none text-ink45">Срок</span>
+              <input v-model="details.deadline" type="date" class="input !py-1.5" :disabled="!canEdit">
+            </label>
+            <label class="flex items-baseline gap-3">
+              <span class="w-28 flex-none text-ink45">Комментарий</span>
+              <input v-model="details.comment" class="input !py-1.5" :disabled="!canEdit" placeholder="—">
+            </label>
+          </div>
+          <button v-if="canEdit" class="btn-ghost mt-4 !py-1.5 text-sm" :disabled="busy" @click="saveDetails">
+            Сохранить
           </button>
-        </template>
-        <OrderFinance v-else :order-id="order.id" @changed="refresh" />
+        </div>
+
+        <div class="card overflow-hidden">
+          <div class="label px-5 pb-2 pt-4">Деньги по заказу</div>
+          <div
+            v-for="(t, i) in totals"
+            :key="i"
+            class="flex items-baseline gap-3 px-5 py-2.5"
+            :class="t.rule ? 'border-t border-rule' : ''"
+          >
+            <span class="text-sm" :class="t.strong ? 'font-medium' : 'text-ink45'">{{ t.k }}</span>
+            <span
+              class="num ml-auto text-sm"
+              :class="t.strong ? 'font-medium' : ''"
+              :style="t.flag ? { color: 'var(--color-flag)' } : undefined"
+            >{{ t.v }}</span>
+          </div>
+          <div class="p-4 pt-3">
+            <NuxtLink
+              v-if="canSeeFinance" class="btn block w-full text-center"
+              :to="`/orders/${order.id}`" @click="tab = 'finance'"
+            >Внести оплату</NuxtLink>
+          </div>
+        </div>
       </div>
     </div>
 

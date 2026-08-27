@@ -32,9 +32,10 @@ export async function replaceItems(db: PGlite, orderId: number, items: ItemInput
   let sort = 0
   for (const it of items) {
     // ponytail: запрос на строку. Позиций в заказе единицы, соединение всё равно одно.
+    // price_for сам выбирает подходящий тираж, а при их отсутствии — розницу.
     const { rows } = await db.query<{ name: string, unit: string, price: string }>(
-      'select name, unit, price from price_items where id = $1',
-      [it.priceItemId],
+      'select p.name, p.unit, price_for(p.id, $2) as price from price_items p where p.id = $1',
+      [it.priceItemId, it.qty],
     )
     const p = rows[0]
     if (!p) throw createError({ statusCode: 400, message: 'Позиция прайса не найдена' })

@@ -36,6 +36,8 @@ export default defineEventHandler(async (event) => {
     `update clients set
        name = $2, type = $3, phone = $4, inn = $5, bank_details = $6, lang = $7,
        note = $8, active = $9,
+       telegram = $13, referred_by = $14, birthday = nullif($15,'')::date,
+       contact_name = $16, contact_role = $17,
        start_amount    = coalesce($10, start_amount),
        manual_discount = case when $11 then $12 else manual_discount end
      where id = $1
@@ -53,6 +55,11 @@ export default defineEventHandler(async (event) => {
       startAmount,
       director,
       manualDiscount,
+      textOrNull(body?.telegram, 'Телеграм', { max: 64 }),
+      textOrNull(body?.referred_by, 'Кто привёл', { max: 200 }),
+      String(body?.birthday ?? '').trim(),
+      textOrNull(body?.contact_name, 'Ответственное лицо', { max: 200 }),
+      textOrNull(body?.contact_role, 'Роль', { max: 120 }),
     ],
   )
   if (!rows[0]) throw createError({ statusCode: 404, message: 'Клиент не найден' })

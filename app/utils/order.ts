@@ -44,3 +44,27 @@ export function statusMoveError(
   if (b < a && !canStepBack) return 'Вернуть заказ на шаг назад может только директор'
   return null
 }
+
+/**
+ * Цена прайса для этого количества — повторяет SQL-функцию price_for:
+ * самый большой подходящий тираж, иначе розница.
+ *
+ * Нужна форме состава: без неё метка отклонения сравнивала бы введённую цену
+ * с розницей и горела бы на позициях, взятых из прайса по тиражу.
+ * Источником правды остаётся сервер — он всё равно пишет свой снапшот.
+ */
+export function listPriceFor(
+  item: { price: unknown, tiers?: { min_qty: unknown, price: unknown }[] } | undefined,
+  qty: unknown,
+): number | null {
+  if (!item) return null
+  const q = Number(qty)
+  if (Number.isFinite(q)) {
+    const fit = (item.tiers ?? [])
+      .map(t => ({ min: Number(t.min_qty), price: Number(t.price) }))
+      .filter(t => Number.isFinite(t.min) && t.min <= q)
+      .sort((a, b) => b.min - a.min)[0]
+    if (fit) return fit.price
+  }
+  return Number(item.price)
+}

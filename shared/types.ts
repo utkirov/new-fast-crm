@@ -50,6 +50,12 @@ export interface Client {
   lang: Lang
   start_amount: Money
   manual_discount: number | null
+  telegram?: string | null
+  referred_by?: string | null
+  birthday?: string | null
+  /** ответственное лицо и его роль — заполняются у юрлица */
+  contact_name?: string | null
+  contact_role?: string | null
   note?: string | null
   active: boolean
   accumulated: Money
@@ -60,12 +66,28 @@ export interface Client {
   debt?: Money
 }
 
+export interface PriceGroup {
+  id: number
+  name: string
+  sort: number
+}
+
+/** «от такого количества — такая цена за единицу» */
+export interface PriceTier {
+  min_qty: Money
+  price: Money
+}
+
 export interface PriceItem {
   id: number
   name: string
   unit: string
   price: Money
   active: boolean
+  group_id: number | null
+  group_name?: string | null
+  /** пусто — в заказ идёт розничная price */
+  tiers?: PriceTier[]
 }
 
 export interface OrderItem {

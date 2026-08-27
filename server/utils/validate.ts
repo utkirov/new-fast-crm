@@ -9,6 +9,13 @@ const bad = (message: string) => createError({ statusCode: 400, message })
 
 interface TextOpts { max?: number, required?: boolean }
 
+/**
+ * Число из поля с маской: пробелы-разделители разрядов (в том числе неразрывные)
+ * приходят из интерфейса, запятая — с русской раскладки.
+ */
+const clean = (v: unknown) =>
+  String(v ?? '').replace(/[\s  ]/g, '').replace(',', '.').trim()
+
 export function text(v: unknown, field: string, opts: TextOpts = {}): string {
   const s = String(v ?? '').trim()
   if (!s) throw bad(`Заполните поле «${field}»`)
@@ -33,7 +40,7 @@ interface NumOpts { min?: number, max?: number }
 /** Деньги и проценты — целые. Формы шлют строки, поэтому приводим сами. */
 export function int(v: unknown, field: string, opts: NumOpts = {}): number {
   const { min = 0, max = 99_999_999_999_999 } = opts
-  const n = Number(String(v ?? '').replace(',', '.').trim())
+  const n = Number(clean(v))
   if (!Number.isFinite(n)) throw bad(`«${field}»: нужно число`)
   if (!Number.isInteger(n)) throw bad(`«${field}»: нужно целое число, без копеек`)
   if (n < min || n > max) throw bad(`«${field}»: допустимо от ${min} до ${max}`)
@@ -48,7 +55,7 @@ export function intOrNull(v: unknown, field: string, opts: NumOpts = {}): number
 /** Количество бывает дробным: широкоформат считается в м². */
 export function dec(v: unknown, field: string, opts: NumOpts = {}): number {
   const { min = 0, max = 999_999_999 } = opts
-  const n = Number(String(v ?? '').replace(',', '.').trim())
+  const n = Number(clean(v))
   if (!Number.isFinite(n)) throw bad(`«${field}»: нужно число`)
   if (n < min || n > max) throw bad(`«${field}»: допустимо от ${min} до ${max}`)
   return Math.round(n * 1000) / 1000
@@ -65,4 +72,10 @@ export function id(v: unknown, field = 'Идентификатор'): number {
   const n = Number(v)
   if (!Number.isInteger(n) || n <= 0) throw bad(`«${field}»: неверный идентификатор`)
   return n
+}
+
+/** Ссылка, которой может не быть: пустая строка и null — это «не выбрано». */
+export function idOrNull(v: unknown, field = 'Идентификатор'): number | null {
+  if (v === null || v === undefined || String(v).trim() === '') return null
+  return id(v, field)
 }

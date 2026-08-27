@@ -12,8 +12,9 @@ export default defineEventHandler(async (event) => {
   const db = await useDb()
   const { rows } = await db.query<{ id: string }>(
     `insert into clients (name, type, phone, inn, bank_details, lang,
-                          start_amount, manual_discount, note)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id`,
+                          start_amount, manual_discount, note,
+                          telegram, referred_by, birthday, contact_name, contact_role)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,nullif($12,'')::date,$13,$14) returning id`,
     [
       name,
       pick(body?.type, 'Тип', ['legal', 'person'] as const),
@@ -25,6 +26,11 @@ export default defineEventHandler(async (event) => {
       director ? int(body?.start_amount ?? 0, 'Оборот до системы') : 0,
       director ? intOrNull(body?.manual_discount, 'Индивидуальная скидка', { max: 100 }) : null,
       textOrNull(body?.note, 'Заметка', { max: 1000 }),
+      textOrNull(body?.telegram, 'Телеграм', { max: 64 }),
+      textOrNull(body?.referred_by, 'Кто привёл', { max: 200 }),
+      String(body?.birthday ?? '').trim(),
+      textOrNull(body?.contact_name, 'Ответственное лицо', { max: 200 }),
+      textOrNull(body?.contact_role, 'Роль', { max: 120 }),
     ],
   )
   const id = Number(rows[0]!.id)

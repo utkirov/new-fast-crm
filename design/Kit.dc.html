@@ -1,0 +1,227 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <style>
+    body { margin: 0; background: #f3f6f4; color: #171d1b;
+           font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 16px; }
+    a { color: #0b6b4f; } a:hover { color: #08503b; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .cap { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px;
+           letter-spacing: .08em; text-transform: uppercase; color: #6a7774; }
+    .panel { background: #fff; border: 1px solid #e3e9e6; border-radius: 12px; padding: 20px 22px; }
+    .spec { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; color: #6a7774; }
+  </style>
+</helmet>
+
+<div style="width: 1000px; min-height: 900px; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+
+  <div>
+    <div class="cap">Снято с приложения</div>
+    <div style="font-size: 24px; font-weight: 500; margin-top: 4px; letter-spacing: -.01em">Полка компонентов</div>
+    <div style="font-size: 14px; color: #46514e; margin-top: 6px; max-width: 62ch">
+      Значения не подобраны на глаз — они взяты из <span class="mono" style="font-size: 13px">app/assets/css/main.css</span>.
+      Новые экраны собираются из этого набора, чтобы не расходиться с тем, что уже работает.
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="cap" style="margin-bottom: 14px">Цвет</div>
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px">
+      <sc-for list="{{colors}}" as="c" hint-placeholder-count="10">
+        <div>
+          <div style="height: 52px; border-radius: 9px; background: {{c.hex}}; box-shadow: inset 0 0 0 1px rgba(23,29,27,.10)"></div>
+          <div style="font-size: 13px; margin-top: 7px">{{c.role}}</div>
+          <div class="spec">{{c.hex}}</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start">
+
+    <div class="panel">
+      <div class="cap" style="margin-bottom: 14px">Типографика</div>
+      <div style="display: flex; flex-direction: column; gap: 13px">
+        <div>
+          <div style="font-size: 26px; font-weight: 500; letter-spacing: -.01em">Заголовок экрана</div>
+          <div class="spec">Plex Sans 26 / 500</div>
+        </div>
+        <div>
+          <div style="font-size: 16px">Основной текст интерфейса</div>
+          <div class="spec">Plex Sans 16 / 400</div>
+        </div>
+        <div>
+          <div style="font-size: 14px; color: #46514e">Вторичный текст и подписи полей</div>
+          <div class="spec">Plex Sans 14 / 400 · #46514e</div>
+        </div>
+        <div>
+          <div class="cap">Метка над блоком</div>
+          <div class="spec">Plex Mono 11 / 500 · +0.08em · caps</div>
+        </div>
+        <div>
+          <div class="mono" style="font-size: 21px; font-weight: 500">6 336 000 сум</div>
+          <div class="spec">Plex Mono 21 / 500 · tabular-nums</div>
+        </div>
+        <div>
+          <div class="mono" style="font-size: 13px; font-weight: 500">INS-2026-0042</div>
+          <div class="spec">Plex Mono 13 / 500 · nowrap</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="cap" style="margin-bottom: 14px">Контролы</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+        <span style="background: #0b6b4f; color: #fff; border: 1px solid #0b6b4f; border-radius: 9px; padding: 9px 18px; font-size: 14px">Создать заказ</span>
+        <span style="background: #fff; color: #171d1b; border: 1px solid #e3e9e6; border-radius: 9px; padding: 9px 18px; font-size: 14px">Скачать чек</span>
+        <span style="background: #fff; color: #0b6b4f; border: 1px solid #0b6b4f; border-radius: 9px; padding: 9px 18px; font-size: 14px">Наведение</span>
+        <span style="background: #0b6b4f; color: #fff; border: 1px solid #0b6b4f; border-radius: 9px; padding: 9px 18px; font-size: 14px; opacity: .45">Занято</span>
+      </div>
+      <div class="spec" style="margin-top: 8px">радиус 9 · отступы 9/18 · 14px</div>
+
+      <div style="display: flex; gap: 10px; margin-top: 18px">
+        <div style="flex: 1">
+          <div class="cap" style="margin-bottom: 5px">Поле</div>
+          <div style="border: 1px solid #e3e9e6; border-radius: 9px; padding: 9px 12px; font-size: 14px; color: #6a7774; background: #fff">Номер или клиент</div>
+        </div>
+        <div style="flex: 1">
+          <div class="cap" style="margin-bottom: 5px">В фокусе</div>
+          <div style="border: 1px solid #0b6b4f; border-radius: 9px; padding: 9px 12px; font-size: 14px; background: #fff; box-shadow: 0 0 0 3px #e7f1ed">INS-2026-00</div>
+        </div>
+      </div>
+      <div class="spec" style="margin-top: 8px">радиус 9 · отступы 9/12 · кольцо 3px #e7f1ed</div>
+
+      <div class="cap" style="margin: 18px 0 8px">Сохранённые виды</div>
+      <div style="display: flex; gap: 8px">
+        <span style="border: 1px solid #171d1b; background: #171d1b; color: #fff; border-radius: 999px; padding: 7px 15px; font-size: 14px">Все <span class="mono" style="font-size: 12px; opacity: .7">8</span></span>
+        <span style="border: 1px solid #e3e9e6; background: #fff; color: #46514e; border-radius: 999px; padding: 7px 15px; font-size: 14px">Горит <span class="mono" style="font-size: 12px; opacity: .7">2</span></span>
+        <span style="border: 1px solid #e3e9e6; background: #fff; color: #46514e; border-radius: 999px; padding: 7px 15px; font-size: 14px">Мои <span class="mono" style="font-size: 12px; opacity: .7">3</span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="cap" style="margin-bottom: 6px">Два прибора для статуса — и где какой</div>
+    <div style="font-size: 14px; color: #46514e; margin-bottom: 16px; max-width: 76ch">
+      Шкала стоит там, где она крупная и одна: карточка заказа, шапка колонки на доске.
+      В строке списка — полоса с подписью: она не требует помнить, что значит цвет.
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px">
+      <div>
+        <div class="cap" style="margin-bottom: 10px">Контрольная шкала · знак</div>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <sc-for list="{{strips}}" as="s" hint-placeholder-count="4">
+            <div style="display: flex; align-items: center; gap: 12px">
+              <span style="display: inline-flex; gap: 1px">
+                <sc-for list="{{s.cells}}" as="c" hint-placeholder-count="4">
+                  <span style="width: 16px; height: 16px; display: block; background: {{c.bg}}; box-shadow: inset 0 0 0 1px {{c.line}}"></span>
+                </sc-for>
+              </span>
+              <span style="font-size: 14px">{{s.name}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      <div>
+        <div class="cap" style="margin-bottom: 10px">Полоса · ячейка списка</div>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <sc-for list="{{tracks}}" as="t" hint-placeholder-count="4">
+            <div style="display: flex; align-items: center; gap: 10px">
+              <span style="width: 68px; height: 7px; border-radius: 99px; background: #e7f1ed; overflow: hidden; flex: none">
+                <span style="display: block; height: 100%; border-radius: 99px; width: {{t.fill}}; background: {{t.color}}"></span>
+              </span>
+              <span style="font-size: 14px">{{t.name}}</span>
+              <span class="mono" style="font-size: 12px; color: #6a7774">{{t.step}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="cap" style="margin-bottom: 6px">Плотность строки</div>
+    <div style="font-size: 14px; color: #46514e; margin-bottom: 16px; max-width: 76ch">
+      Менеджер живёт в списке весь день, директор заходит посмотреть. Переключатель
+      снимает спор о том, чей режим правильный.
+    </div>
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px">
+      <sc-for list="{{densities}}" as="d" hint-placeholder-count="2">
+        <div>
+          <div class="cap" style="margin-bottom: 9px">{{d.title}}</div>
+          <div style="border: 1px solid #e3e9e6; border-radius: 10px; overflow: hidden">
+            <sc-for list="{{d.rows}}" as="r" hint-placeholder-count="3">
+              <div style="display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #e3e9e6; padding: {{d.pad}} 14px">
+                <span class="mono" style="font-size: 13px; font-weight: 500; width: 116px">{{r.n}}</span>
+                <span style="font-size: 14px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.client}}</span>
+                <span class="mono" style="font-size: 13px">{{r.sum}}</span>
+              </div>
+            </sc-for>
+          </div>
+          <div class="spec" style="margin-top: 7px">{{d.spec}}</div>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+
+<script data-dc-script data-props='{"$preview":{"width":1000,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const CMYK = ['#ffe000', '#009fe3', '#e6007e', '#171d1b'];
+    const STEPS = ['Новый', 'В работе', 'Готов', 'Выдан'];
+
+    const rows = [
+      { n: 'INS-2026-0042', client: 'ООО «Ташкент Медиа»', sum: '6 336 000' },
+      { n: 'INS-2026-0041', client: 'ЧП «Барака Принт»', sum: '3 366 000' },
+      { n: 'INS-2026-0040', client: 'Alisher Karimov', sum: '306 900' }
+    ];
+
+    return {
+      colors: [
+        { role: 'Текст', hex: '#171d1b' },
+        { role: 'Вторичный', hex: '#46514e' },
+        { role: 'Подписи', hex: '#6a7774' },
+        { role: 'Линии', hex: '#e3e9e6' },
+        { role: 'Фон', hex: '#f3f6f4' },
+        { role: 'Акцент', hex: '#0b6b4f' },
+        { role: 'Подложка', hex: '#e7f1ed' },
+        { role: 'Просрочка', hex: '#c8442c' },
+        { role: 'Карточка', hex: '#ffffff' },
+        { role: 'Шапка таблицы', hex: '#fafcfb' }
+      ],
+
+      strips: STEPS.map((name, s) => ({
+        name,
+        cells: CMYK.map((c, i) => ({
+          bg: i <= s ? c : 'transparent',
+          line: i <= s ? c : '#e3e9e6'
+        }))
+      })),
+
+      tracks: STEPS.map((name, s) => ({
+        name,
+        step: (s + 1) + '/4',
+        fill: ((s + 1) / 4 * 100) + '%',
+        color: s === 3 ? '#171d1b' : '#0b6b4f'
+      })),
+
+      densities: [
+        { title: 'Просторно', pad: '15px', spec: 'по вертикали 15px — режим по умолчанию', rows },
+        { title: 'Плотно', pad: '9px', spec: 'по вертикали 9px — на экран влезает вдвое больше', rows }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

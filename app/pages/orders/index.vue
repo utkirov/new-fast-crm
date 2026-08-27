@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Order, OrderStatus } from '~~/shared/types'
-import { money, date, percent } from '~~/shared/format'
+import { money, date, dateInput, percent } from '~~/shared/format'
 
 definePageMeta({ title: 'Заказы' })
 
@@ -24,13 +24,30 @@ const setView = (v: 'list' | 'board') =>
 // На доске колонки и есть статусы — фильтр по статусу оставил бы её однорукой.
 watch(board, on => { if (on) status.value = 0 })
 
-/** Итоги считаются по тому, что показано: фильтры на них влияют, и это честно. */
-const totals = computed(() => (orders.value ?? []).reduce((a, o) => ({
-  total: a.total + Number(o.total),
-  paid: a.paid + Number(o.paid),
-  due: a.due + Number(o.due),
-  overdue: a.overdue + (o.overdue ? 1 : 0),
-}), { total: 0, paid: 0, due: 0, overdue: 0 }))
+/**
+ * Плитки отвечают на вопрос про сроки, а не про деньги: список заказов
+ * открывают, чтобы понять, что горит и что сдавать, — суммы живут в «Сводке».
+ * «Сегодня» приходит с сервера (app_today), часы браузера тут не при делах.
+ */
+const { data: period } = await useFetch<{ from: string, to: string }>('/api/period')
+const today = computed(() => period.value?.to ?? '')
+const tomorrow = computed(() => {
+  if (!today.value) return ''
+  const d = new Date(today.value + 'T00:00:00Z')
+  d.setUTCDate(d.getUTCDate() + 1)
+  return d.toISOString().slice(0, 10)
+})
+
+const totals = computed(() => (orders.value ?? []).reduce((a, o) => {
+  const day = dateInput(o.deadline)
+  const open = o.status < 40
+  return {
+    today: a.today + (open && day === today.value ? 1 : 0),
+    tomorrow: a.tomorrow + (open && day === tomorrow.value ? 1 : 0),
+    overdue: a.overdue + (o.overdue ? 1 : 0),
+    ready: a.ready + (o.status === 30 ? 1 : 0),
+  }
+}, { today: 0, tomorrow: 0, overdue: 0, ready: 0 }))
 
 const { data: statuses } = await useFetch<OrderStatus[]>('/api/statuses')
 const { data: orders, status: loading, refresh } = await useFetch<Order[]>('/api/orders', {
@@ -80,20 +97,20 @@ const { data: orders, status: loading, refresh } = await useFetch<Order[]>('/api
 
     <div v-if="orders?.length" class="tiles mb-5">
       <div class="tile">
-        <span>Сумма договоров</span>
-        <strong>{{ money(totals.total) }}</strong>
+        <span>Сдаём сегодня</span>
+        <strong>{{ totals.today }}</strong>
       </div>
       <div class="tile">
-        <span>Поступило</span>
-        <strong>{{ money(totals.paid) }}</strong>
-      </div>
-      <div class="tile">
-        <span>Остаток к оплате</span>
-        <strong :class="{ flag: totals.due > 0 }">{{ money(totals.due) }}</strong>
+        <span>Сдаём завтра</span>
+        <strong>{{ totals.tomorrow }}</strong>
       </div>
       <div class="tile">
         <span>Просрочено</span>
         <strong :class="{ flag: totals.overdue > 0 }">{{ totals.overdue }}</strong>
+      </div>
+      <div class="tile">
+        <span>Ждёт выдачи</span>
+        <strong>{{ totals.ready }}</strong>
       </div>
     </div>
 

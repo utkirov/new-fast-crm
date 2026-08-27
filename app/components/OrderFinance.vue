@@ -117,7 +117,10 @@ const marginText = computed(() =>
       </label>
       <label style="width: 170px">
         <span class="label">Сумма</span>
-        <input v-model="payment.amount" class="input num mt-1" inputmode="numeric" required>
+        <input
+          class="input num mt-1" inputmode="numeric" required
+          :value="payment.amount" @input="payment.amount = maskMoney(($event.target as HTMLInputElement).value)"
+        >
       </label>
       <button type="submit" class="btn" :disabled="busy">Внести оплату</button>
     </form>
@@ -162,7 +165,10 @@ const marginText = computed(() =>
       </label>
       <label style="width: 170px">
         <span class="label">Сумма</span>
-        <input v-model="expense.amount" class="input num mt-1" inputmode="numeric" required>
+        <input
+          class="input num mt-1" inputmode="numeric" required
+          :value="expense.amount" @input="expense.amount = maskMoney(($event.target as HTMLInputElement).value)"
+        >
       </label>
       <button type="submit" class="btn" :disabled="busy">Добавить расход</button>
     </form>

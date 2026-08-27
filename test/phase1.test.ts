@@ -57,9 +57,12 @@ describe('Фаза 1, сценарии 4–11: клиент, скидка, со�
     const { id } = await newOrder(db(), client, '2026-12-31', [
       { priceItemId: cards, qty: 1000, price: 420 },
     ])
+    // Цена прайса для этого количества берётся из price_for: у визиток есть
+    // тиражи, и на 1000 штук прайсовой будет цена тиража, а не розница.
+    const listed = Number((await one(db(), 'select price_for($1, 1000) p', [cards])).p)
     const item = await one(db(), 'select * from order_items where order_id = $1', [id])
     expect(item.price_changed).toBe(true)
-    expect(Number(item.list_price)).toBe(500)
+    expect(Number(item.list_price)).toBe(listed)
     expect(Number(item.price)).toBe(420)
     expect(Number(item.sum)).toBe(420_000)
     expect(item.name_snapshot).toBe('Визитки 90×50, 4+4')

@@ -11,18 +11,36 @@ const byId = computed(() => new Map(props.priceItems.map(p => [p.id, p])))
 const add = () => rows.value.push({ priceItemId: null, qty: '1', price: '' })
 const remove = (i: number) => rows.value.splice(i, 1)
 
-/** Цена прайса подставляется как значение по умолчанию и остаётся редактируемой. */
+/** Цена прайса для выбранного количества — с учётом тиражей. */
+const listPrice = (r: ItemRow) =>
+  listPriceFor(byId.value.get(Number(r.priceItemId)), r.qty)
+
+/** Цена подставляется как значение по умолчанию и остаётся редактируемой. */
 function pick(i: number) {
-  const p = byId.value.get(Number(rows.value[i]!.priceItemId))
-  if (p) rows.value[i]!.price = String(p.price)
+  const r = rows.value[i]!
+  const p = listPrice(r)
+  if (p !== null) r.price = String(p)
 }
 
 const unit = (r: ItemRow) => byId.value.get(Number(r.priceItemId))?.unit ?? ''
 
+/**
+ * Количество меняет тираж, а тираж — цену. Пока менеджер не правил цену руками,
+ * держим её равной прайсовой; тронул — больше не трогаем.
+ */
+function onQty(i: number, raw: string) {
+  const r = rows.value[i]!
+  const before = listPrice(r)
+  r.qty = maskQty(raw)
+  const after = listPrice(r)
+  const untouched = before === null || Number(String(r.price).replace(/\s/g, '')) === before
+  if (untouched && after !== null) r.price = String(after)
+}
+
 /** Отклонение от прайса не запрещаем — только показываем. */
 const changed = (r: ItemRow) => {
-  const p = byId.value.get(Number(r.priceItemId))
-  return !!p && r.price !== '' && Number(r.price) !== Number(p.price)
+  const p = listPrice(r)
+  return p !== null && r.price !== '' && Number(String(r.price).replace(/\s/g, '')) !== p
 }
 </script>
 
@@ -47,10 +65,18 @@ const changed = (r: ItemRow) => {
               <option v-for="p in priceItems" :key="p.id" :value="p.id">{{ p.name }}</option>
             </select>
           </td>
-          <td><input v-model="r.qty" class="input num" inputmode="decimal" :disabled="disabled"></td>
+          <td>
+            <input
+              class="input num" inputmode="decimal" :disabled="disabled"
+              :value="r.qty" @input="onQty(i, ($event.target as HTMLInputElement).value)"
+            >
+          </td>
           <td class="text-ink45">{{ unit(r) || '—' }}</td>
           <td>
-            <input v-model="r.price" class="input num" inputmode="numeric" :disabled="disabled">
+            <input
+              class="input num" inputmode="numeric" :disabled="disabled"
+              :value="r.price" @input="r.price = maskMoney(($event.target as HTMLInputElement).value)"
+            >
             <div v-if="changed(r)" class="label mt-1 text-right" style="color: var(--color-m)">
               цена изменена
             </div>

@@ -19,12 +19,13 @@ describe('Фаза 4: тексты уведомлений', () => {
       { priceItemId: cards, qty: 1000, price: null },
     ])
 
+    const total = Number((await one(db(), 'select total from order_finance where id = $1', [id])).total)
     const text = (await orderCreatedMessage(db(), id))!
     expect(text).toContain(number)
     expect(text).toContain('ООО «Ромашка»')
     // Сравниваем через money(): Intl разделяет разряды неразрывным пробелом,
     // и литерал с обычным пробелом здесь не совпал бы.
-    expect(text).toContain(money(495_000))   // 500 000 минус 1%
+    expect(text).toContain(money(total))
     expect(text).toContain('Позиций: 1')
   })
 

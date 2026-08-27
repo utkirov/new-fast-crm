@@ -37,23 +37,44 @@ export async function seed(db: PGlite) {
     )
   }
 
-  const price = [
-    ['Визитки 90×50, 4+4',        'шт',  500],
-    ['Листовка A5, 4+4',          'шт',  900],
-    ['Буклет A4 два фальца, 4+4', 'шт', 2600],
-    ['Каталог A4, 16 полос',      'шт', 18000],
-    ['Блокнот A5, 50 листов',     'шт', 12000],
-    ['Широкоформат, баннер',      'м²', 87500],
-    ['Наклейка круглая 50 мм',    'шт',  700],
-    ['Папка A4 с карманом',       'шт',  9500],
-    ['Тиснение фольгой',          'шт',  1500],
-    ['Переплёт на пружину',       'шт',  4000],
-  ] as const
-  for (const [name, unit, p] of price) {
+  const groups = ['Полиграфия', 'Широкоформат', 'Постпечать'] as const
+  for (const [i, name] of groups.entries()) {
     await db.query(
-      `insert into price_items (name, unit, price) select $1,$2,$3
-       where not exists (select 1 from price_items where name = $1)`,
-      [name, unit, p],
+      `insert into price_groups (name, sort) select $1,$2
+       where not exists (select 1 from price_groups where name = $1)`,
+      [name, i],
     )
+  }
+
+  // Тиражи: чем больше заказ, тем дешевле единица. Пусто — идёт розница.
+  const price = [
+    ['Визитки 90×50, 4+4',        'шт',   500, 'Полиграфия',   [[100, 500], [500, 420], [1000, 360]]],
+    ['Листовка A5, 4+4',          'шт',   900, 'Полиграфия',   [[100, 900], [1000, 700]]],
+    ['Буклет A4 два фальца, 4+4', 'шт',  2600, 'Полиграфия',   []],
+    ['Каталог A4, 16 полос',      'шт', 18000, 'Полиграфия',   [[50, 18000], [200, 15500]]],
+    ['Блокнот A5, 50 листов',     'шт', 12000, 'Полиграфия',   []],
+    ['Широкоформат, баннер',      'м²', 87500, 'Широкоформат', [[10, 87500], [50, 79000]]],
+    ['Наклейка круглая 50 мм',    'шт',   700, 'Широкоформат', []],
+    ['Папка A4 с карманом',       'шт',  9500, 'Полиграфия',   []],
+    ['Тиснение фольгой',          'шт',  1500, 'Постпечать',   []],
+    ['Переплёт на пружину',       'шт',  4000, 'Постпечать',   []],
+  ] as const
+
+  for (const [name, unit, p, group, tiers] of price) {
+    await db.query(
+      `insert into price_items (name, unit, price, group_id)
+       select $1,$2,$3,(select id from price_groups where name = $4)
+       where not exists (select 1 from price_items where name = $1)`,
+      [name, unit, p, group],
+    )
+    for (const [minQty, tierPrice] of tiers) {
+      await db.query(
+        `insert into price_tiers (price_item_id, min_qty, price)
+         select i.id, $2, $3 from price_items i where i.name = $1
+           and not exists (select 1 from price_tiers t
+                            where t.price_item_id = i.id and t.min_qty = $2)`,
+        [name, minQty, tierPrice],
+      )
+    }
   }
 }

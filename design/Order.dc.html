@@ -1,0 +1,262 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <style>
+    body { margin: 0; background: #f3f6f4; color: #171d1b;
+           font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 16px; }
+    a { color: #0b6b4f; } a:hover { color: #08503b; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .cap { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px;
+           letter-spacing: .08em; text-transform: uppercase; color: #6a7774; }
+    table { width: 100%; border-collapse: separate; border-spacing: 0; }
+    th { text-align: left; white-space: nowrap; background: #fafcfb;
+         border-bottom: 1px solid #e3e9e6; padding: 12px 16px; }
+    td { border-bottom: 1px solid #e3e9e6; padding: 13px 16px; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .btn { background: #0b6b4f; color: #fff; border: 1px solid #0b6b4f;
+           border-radius: 9px; padding: 9px 18px; font: inherit; font-size: 14px; cursor: pointer; }
+    .ghost { background: #fff; color: #171d1b; border: 1px solid #e3e9e6;
+             border-radius: 9px; padding: 9px 18px; font: inherit; font-size: 14px; cursor: pointer; }
+    .ghost:hover { border-color: #0b6b4f; color: #0b6b4f; }
+  </style>
+</helmet>
+
+<div style="width: 1400px; min-height: 900px; display: flex; flex-direction: column">
+
+  <div style="height: 56px; background: #171d1b; display: flex; align-items: center; gap: 32px; padding: 0 24px; flex: none">
+    <span class="mono" style="color: #fff; font-size: 14px; font-weight: 600; letter-spacing: .12em">INSAFF</span>
+    <div style="display: flex; gap: 4px">
+      <span style="background: rgba(255,255,255,.15); color: #fff; border-radius: 6px; padding: 6px 12px; font-size: 14px">Заказы</span>
+      <span style="color: rgba(255,255,255,.7); padding: 6px 12px; font-size: 14px">Клиенты</span>
+      <span style="color: rgba(255,255,255,.7); padding: 6px 12px; font-size: 14px">Прайс</span>
+      <span style="color: rgba(255,255,255,.7); padding: 6px 12px; font-size: 14px">Сводка</span>
+    </div>
+    <div style="margin-left: auto; color: rgba(255,255,255,.7); font-size: 14px">Демо-директор</div>
+  </div>
+
+  <div style="padding: 24px 24px 32px; display: flex; flex-direction: column; gap: 16px">
+
+    <!-- Полоса действий: всё, что делают с заказом, собрано в один ряд -->
+    <div style="background: #fff; border: 1px solid #e3e9e6; border-radius: 12px; padding: 18px 22px; display: flex; align-items: center; gap: 26px">
+      <div>
+        <div class="cap" style="margin-bottom: 5px">Заказ</div>
+        <div class="mono" style="font-size: 24px; font-weight: 500; letter-spacing: -.01em">INS-2026-0042</div>
+      </div>
+
+      <div style="width: 1px; height: 46px; background: #e3e9e6"></div>
+
+      <div>
+        <div class="cap" style="margin-bottom: 7px">Этап</div>
+        <div style="display: flex; align-items: center; gap: 12px">
+          <span style="display: inline-flex; gap: 1px">
+            <sc-for list="{{cells}}" as="c" hint-placeholder-count="4">
+              <span style="width: 20px; height: 20px; display: block; background: {{c.bg}}; box-shadow: inset 0 0 0 1px {{c.line}}"></span>
+            </sc-for>
+          </span>
+          <span style="font-size: 18px">{{stageName}}</span>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 8px; margin-left: 4px">
+        <button class="ghost" onClick="{{back}}" style="display: {{backShow}}">← {{prevName}}</button>
+        <button class="btn" onClick="{{fwd}}" style="display: {{fwdShow}}">{{nextName}} →</button>
+      </div>
+
+      <sc-if value="{{late}}" hint-placeholder-val="{{true}}">
+        <div style="color: #c8442c; font-size: 14px; padding: 6px 12px; border-radius: 8px; box-shadow: inset 0 0 0 1px #c8442c">Просрочен на 3 дня</div>
+      </sc-if>
+
+      <div style="margin-left: auto; display: flex; gap: 8px">
+        <button class="ghost">Скачать чек</button>
+        <button class="ghost">Отправить клиенту</button>
+      </div>
+    </div>
+
+    <!-- Две колонки: работа слева, сведения справа. Без прокрутки. -->
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start">
+
+      <div style="background: #fff; border: 1px solid #e3e9e6; border-radius: 12px; overflow: hidden">
+        <div style="display: flex; border-bottom: 1px solid #e3e9e6">
+          <sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+            <div class="cap" style="padding: 15px 24px; cursor: pointer; color: {{t.fg}}; box-shadow: {{t.line}}" onClick="{{t.pick}}">{{t.label}}</div>
+          </sc-for>
+        </div>
+
+        <sc-if value="{{isItems}}" hint-placeholder-val="{{true}}">
+          <div>
+            <table>
+              <thead>
+                <tr>
+                  <th class="cap">Позиция</th>
+                  <th class="cap" style="width: 110px; text-align: right">Кол-во</th>
+                  <th class="cap" style="width: 130px; text-align: right">Цена</th>
+                  <th class="cap" style="width: 140px; text-align: right">Сумма</th>
+                </tr>
+              </thead>
+              <tbody>
+                <sc-for list="{{items}}" as="i" hint-placeholder-count="3">
+                  <tr>
+                    <td>
+                      <div style="font-size: 15px">{{i.name}}</div>
+                      <div style="font-size: 12px; color: #c8442c; margin-top: 3px; display: {{i.markShow}}">цена изменена, в прайсе {{i.list}}</div>
+                    </td>
+                    <td class="mono" style="text-align: right; font-size: 14px">{{i.qty}}</td>
+                    <td class="mono" style="text-align: right; font-size: 14px">{{i.price}}</td>
+                    <td class="mono" style="text-align: right; font-size: 14px">{{i.sum}}</td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+            <div style="padding: 14px 20px; border-top: 1px solid #e3e9e6; display: flex; align-items: center">
+              <button class="ghost" style="padding: 7px 14px; font-size: 13px">Добавить позицию</button>
+              <span class="cap" style="margin-left: auto">Сумма позиций</span>
+              <span class="mono" style="margin-left: 14px; font-size: 16px">6 400 000 сум</span>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{isMoney}}" hint-placeholder-val="{{true}}">
+          <div style="padding: 20px">
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px">
+              <div style="border: 1px solid #e3e9e6; border-radius: 10px; padding: 13px 15px">
+                <div style="font-size: 13px; color: #6a7774">Расходы</div>
+                <div class="mono" style="font-size: 19px; margin-top: 3px">1 900 000 сум</div>
+              </div>
+              <div style="border: 1px solid #e3e9e6; border-radius: 10px; padding: 13px 15px">
+                <div style="font-size: 13px; color: #6a7774">Прибыль</div>
+                <div class="mono" style="font-size: 19px; margin-top: 3px; color: #0b6b4f">4 436 000 сум</div>
+              </div>
+              <div style="border: 1px solid #e3e9e6; border-radius: 10px; padding: 13px 15px">
+                <div style="font-size: 13px; color: #6a7774">Маржа</div>
+                <div class="mono" style="font-size: 19px; margin-top: 3px">70,0%</div>
+              </div>
+            </div>
+            <div class="cap" style="margin-bottom: 10px">Оплаты и расходы</div>
+            <table style="border: 1px solid #e3e9e6; border-radius: 10px; overflow: hidden">
+              <tbody>
+                <sc-for list="{{ledger}}" as="l" hint-placeholder-count="3">
+                  <tr>
+                    <td class="mono" style="width: 110px; font-size: 13px; color: #6a7774">{{l.date}}</td>
+                    <td style="font-size: 14px">{{l.what}}</td>
+                    <td class="mono" style="text-align: right; width: 160px; font-size: 14px; color: {{l.color}}">{{l.amount}}</td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+        </sc-if>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <div style="background: #fff; border: 1px solid #e3e9e6; border-radius: 12px; padding: 20px">
+          <div class="cap" style="margin-bottom: 14px">Сведения</div>
+          <div style="display: flex; flex-direction: column; gap: 13px">
+            <sc-for list="{{facts}}" as="f" hint-placeholder-count="4">
+              <div style="display: flex; align-items: baseline; gap: 12px">
+                <span style="font-size: 14px; color: #6a7774; width: 108px; flex: none">{{f.k}}</span>
+                <span style="font-size: 15px">{{f.v}}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+
+        <div style="background: #fff; border: 1px solid #e3e9e6; border-radius: 12px; overflow: hidden">
+          <div style="padding: 16px 20px 12px">
+            <div class="cap">Деньги по заказу</div>
+          </div>
+          <div style="display: flex; flex-direction: column">
+            <sc-for list="{{totals}}" as="t" hint-placeholder-count="5">
+              <div style="display: flex; align-items: baseline; gap: 12px; padding: 10px 20px; border-top: {{t.rule}}">
+                <span style="font-size: 14px; color: {{t.keyColor}}; font-weight: {{t.weight}}">{{t.k}}</span>
+                <span class="mono" style="margin-left: auto; font-size: 15px; font-weight: {{t.weight}}; color: {{t.valColor}}">{{t.v}}</span>
+              </div>
+            </sc-for>
+          </div>
+          <div style="padding: 14px 20px 18px">
+            <button class="btn" style="width: 100%">Внести оплату</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</x-dc>
+
+<script data-dc-script data-props='{"$preview":{"width":1400,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { step: 2, tab: 'items' };
+  }
+
+  renderVals() {
+    const STEPS = ['Новый', 'В работе', 'Готов', 'Выдан'];
+    const CMYK = ['#ffe000', '#009fe3', '#e6007e', '#171d1b'];
+    const step = this.state.step;
+
+    const tab = (id, label) => ({
+      label,
+      pick: () => this.setState({ tab: id }),
+      fg: this.state.tab === id ? '#171d1b' : '#6a7774',
+      line: this.state.tab === id ? 'inset 0 -2px 0 #171d1b' : 'none'
+    });
+
+    return {
+      cells: CMYK.map((c, i) => ({
+        bg: i < step ? c : 'transparent',
+        line: i < step ? c : '#e3e9e6'
+      })),
+      stageName: STEPS[step - 1],
+      prevName: STEPS[step - 2] || '',
+      nextName: STEPS[step] || '',
+      backShow: step > 1 ? 'inline-block' : 'none',
+      fwdShow: step < 4 ? 'inline-block' : 'none',
+      back: () => this.setState({ step: Math.max(1, step - 1) }),
+      fwd: () => this.setState({ step: Math.min(4, step + 1) }),
+      late: step < 4,
+
+      tabs: [tab('items', 'Состав'), tab('money', 'Финансы')],
+      isItems: this.state.tab === 'items',
+      isMoney: this.state.tab === 'money',
+
+      items: [
+        { name: 'Каталог A4, 16 полос', qty: '120', price: '18 000', sum: '2 160 000', markShow: 'none', list: '' },
+        { name: 'Визитки 90×50, 4+4', qty: '2 000', price: '420', sum: '840 000', markShow: 'block', list: '500 сум' },
+        { name: 'Широкоформат, баннер', qty: '39,2 м²', price: '87 500', sum: '3 400 000', markShow: 'none', list: '' }
+      ],
+
+      ledger: [
+        { date: '24.08.2026', what: 'Предоплата, перечисление', amount: '+900 000', color: '#0b6b4f' },
+        { date: '24.08.2026', what: 'Бумага — мелованная 300 г', amount: '−1 780 000', color: '#c8442c' },
+        { date: '23.08.2026', what: 'Краска / тонер', amount: '−120 000', color: '#c8442c' }
+      ],
+
+      facts: [
+        { k: 'Клиент', v: 'ООО «Ташкент Медиа»' },
+        { k: 'Телефон', v: '+998 90 123-45-67' },
+        { k: 'Срок готовности', v: '25.08.2026' },
+        { k: 'Менеджер', v: 'Демо-менеджер' },
+        { k: 'Создан', v: '24.08.2026' }
+      ],
+
+      totals: [
+        { k: 'Сумма позиций', v: '6 400 000 сум', rule: 'none', weight: '400', keyColor: '#6a7774', valColor: '#171d1b' },
+        { k: 'Скидка 1%', v: '−64 000 сум', rule: 'none', weight: '400', keyColor: '#6a7774', valColor: '#171d1b' },
+        { k: 'Сумма договора', v: '6 336 000 сум', rule: '1px solid #171d1b', weight: '600', keyColor: '#171d1b', valColor: '#171d1b' },
+        { k: 'Поступило', v: '900 000 сум', rule: 'none', weight: '400', keyColor: '#6a7774', valColor: '#171d1b' },
+        { k: 'Остаток к оплате', v: '5 436 000 сум', rule: '1px solid #e3e9e6', weight: '600', keyColor: '#171d1b', valColor: '#c8442c' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

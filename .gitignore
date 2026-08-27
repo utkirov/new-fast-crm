@@ -7,3 +7,7 @@ dist
 .env
 .DS_Store
 .claude/launch.json
+
+# Собранный холст дизайна — генерируется из design/*.dc.html
+design/*.html
+!design/*.dc.html
