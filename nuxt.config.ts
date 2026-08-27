@@ -7,7 +7,7 @@ export default defineNuxtConfig({
   // а SPA снимает возню с пробросом cookie-сессии в серверные запросы.
   ssr: false,
   devtools: { enabled: true },
-  modules: ['@pinia/nuxt', 'nuxt-auth-utils'],
+  modules: ['@vueuse/nuxt', 'nuxt-auth-utils'],
   css: ['~/assets/css/main.css'],
   vite: {
     plugins: [tailwindcss()],
@@ -16,6 +16,20 @@ export default defineNuxtConfig({
     // PGlite тянет .wasm и .data рядом с собой — бандлить его нельзя
     externals: { external: ['@electric-sql/pglite', 'pdfmake', 'exceljs'] },
     experimental: { tasks: true },
+    routeRules: {
+      // Минимум, который имеет смысл для системы в локальной сети.
+      // CSP и защита от ботов здесь охраняли бы от того, чего в ней нет.
+      '/**': {
+        headers: {
+          'x-content-type-options': 'nosniff',
+          'x-frame-options': 'DENY',
+          'referrer-policy': 'no-referrer',
+        },
+      },
+      // Чек и выгрузки не должны оседать в кэше браузера: в них суммы,
+      // клиенты и остатки. Общий компьютер в офисе — обычное дело.
+      '/api/**': { headers: { 'cache-control': 'no-store' } },
+    },
     // Крон считается по времени сервера, а сервер в UTC: 04:00 UTC — это 09:00
     // в Ташкенте. При переносе на сервер с местным временем поправить здесь.
     scheduledTasks: { '0 4 * * *': ['notify:daily'] },

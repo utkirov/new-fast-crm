@@ -10,6 +10,9 @@ const canEdit = computed(() => user.value?.role === 'director' || user.value?.ro
 // Со «Сводки» приходят по ссылке /orders?overdue=1 — фильтр должен подхватиться.
 const route = useRoute()
 const q = ref('')
+// Поиск бил запросом на каждое нажатие клавиши. База локальная и отвечает
+// мгновенно, но соединение у PGlite одно — очередь из запросов ей ни к чему.
+const search = refDebounced(q, 250)
 const status = ref(0)
 const overdue = ref(route.query.overdue === '1')
 
@@ -52,7 +55,7 @@ const totals = computed(() => (orders.value ?? []).reduce((a, o) => {
 const { data: statuses } = await useFetch<OrderStatus[]>('/api/statuses')
 const { data: orders, status: loading, refresh } = await useFetch<Order[]>('/api/orders', {
   query: {
-    q,
+    q: search,
     status,
     overdue: computed(() => (overdue.value ? '1' : '')),
   },

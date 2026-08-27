@@ -8,9 +8,12 @@ const { user } = useUserSession()
 const canEdit = computed(() => user.value?.role === 'director' || user.value?.role === 'manager')
 
 const q = ref('')
+// Поиск бил запросом на каждое нажатие клавиши. База локальная и отвечает
+// мгновенно, но соединение у PGlite одно — очередь из запросов ей ни к чему.
+const search = refDebounced(q, 250)
 const debtors = ref(false)
 const { data: clients, status } = await useFetch<Client[]>('/api/clients', {
-  query: { q, debtors: computed(() => (debtors.value ? '1' : '')) },
+  query: { q: search, debtors: computed(() => (debtors.value ? '1' : '')) },
 })
 
 /** Итоги по показанному списку — фильтр «только должники» их сужает. */
