@@ -53,7 +53,7 @@ async function create() {
     </div>
     <h1 class="mb-6 text-2xl font-medium">Новый заказ</h1>
 
-    <div class="card mb-6 p-6">
+    <div class="p-card-plain mb-6 p-6">
       <div class="grid grid-cols-3 gap-5">
         <label class="block">
           <span class="label">Клиент</span>
@@ -81,7 +81,7 @@ async function create() {
       </div>
     </div>
 
-    <div class="card p-6">
+    <div class="p-card-plain p-6">
       <div class="label mb-4">Состав</div>
       <OrderItemsEditor v-model="rows" :price-items="priceItems ?? []" />
     </div>
@@ -95,7 +95,7 @@ async function create() {
         </div>
       </div>
 
-      <table class="card text-sm" style="width: 320px">
+      <table class="p-card-plain text-sm" style="border-collapse: separate; border-spacing: 0; overflow: hidden; width: 320px">
         <tbody>
           <tr>
             <td class="px-4 py-2 text-ink45">Сумма позиций</td>

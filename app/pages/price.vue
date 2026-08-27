@@ -197,7 +197,7 @@ const dropTier = (row: PriceItem, i: number) => row.tiers!.splice(i, 1)
     <Message v-if="error" severity="error" variant="simple" size="small" class="mt-4">{{ error }}</Message>
 
     <div v-if="canEdit" class="mt-8 grid grid-cols-3 gap-5">
-      <form class="card col-span-2 p-5" @submit.prevent="addItem">
+      <form class="p-card-plain col-span-2 p-5" @submit.prevent="addItem">
         <div class="label mb-3">Новая услуга</div>
         <div class="flex items-end gap-3">
           <label class="flex-1">
@@ -228,7 +228,7 @@ const dropTier = (row: PriceItem, i: number) => row.tiers!.splice(i, 1)
         <p class="mt-3 text-xs text-ink45">Тиражи задаются потом, в строке услуги.</p>
       </form>
 
-      <form class="card p-5" @submit.prevent="addGroup">
+      <form class="p-card-plain p-5" @submit.prevent="addGroup">
         <div class="label mb-3">Новая группа</div>
         <div class="flex items-end gap-3">
           <label class="flex-1">

@@ -23,7 +23,7 @@ async function submit() {
 </script>
 
 <template>
-  <form class="card w-full max-w-80 p-8" @submit.prevent="submit">
+  <form class="p-card-plain w-full max-w-80 p-8" @submit.prevent="submit">
     <div class="label mb-1">Типография</div>
     <h1 class="mb-8 font-mono text-xl font-medium tracking-[0.12em]">INSAFF</h1>
 

@@ -36,10 +36,11 @@ watch(order, o => {
   if (!o) return
   details.deadline = fromIsoDate(o.deadline)
   details.comment = o.comment ?? ''
-  rows.value = (o.items ?? []).map(i => ({
+  rows.value = (o.items ?? []).map((i, n) => ({
     priceItemId: i.price_item_id,
     qty: String(Number(i.qty)),
     price: String(i.price),
+    __i: n,
   }))
 }, { immediate: true })
 
@@ -92,7 +93,7 @@ const totals = computed(() => {
 
     <!-- Полоса действий: всё, что делают с заказом, собрано в один ряд,
          чтобы до кнопки этапа не приходилось прокручивать страницу. -->
-    <div class="card mb-4 flex flex-wrap items-center gap-7 px-6 py-4">
+    <div class="p-card-plain mb-4 flex flex-wrap items-center gap-7 px-6 py-4">
       <div>
         <div class="label">Заказ</div>
         <div class="num !text-left mt-1 text-2xl font-medium">{{ order.number }}</div>
@@ -103,8 +104,7 @@ const totals = computed(() => {
       <div>
         <div class="label mb-1.5">Этап</div>
         <div class="flex items-center gap-3">
-          <StatusStrip :milestone="order.milestone" large />
-          <span class="text-lg">{{ order.status_name }}</span>
+          <OrderStage :milestone="order.milestone" :name="order.status_name" large />
         </div>
       </div>
 
@@ -127,7 +127,7 @@ const totals = computed(() => {
     </div>
 
     <div class="grid gap-4" style="grid-template-columns: minmax(0, 1fr) 360px">
-      <div class="card overflow-hidden">
+      <div class="p-card-plain overflow-hidden">
         <div class="flex border-b border-rule">
           <button
             v-for="t in tabs"
@@ -152,7 +152,7 @@ const totals = computed(() => {
       </div>
 
       <div class="flex flex-col gap-4">
-        <div class="card p-5">
+        <div class="p-card-plain p-5">
           <div class="label mb-3.5">Сведения</div>
           <div class="flex flex-col gap-3 text-sm">
             <div class="flex items-baseline gap-3">
@@ -184,7 +184,7 @@ const totals = computed(() => {
           />
         </div>
 
-        <div class="card overflow-hidden">
+        <div class="p-card-plain overflow-hidden">
           <div class="label px-5 pb-2 pt-4">Деньги по заказу</div>
           <div
             v-for="(t, i) in totals"

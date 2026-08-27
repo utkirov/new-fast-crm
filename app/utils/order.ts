@@ -11,7 +11,13 @@ export interface ItemRow {
   priceItemId: number | null
   qty: string
   price: string
+  /** Ключ строки для DataTable: у новой позиции id ещё нет. */
+  __i?: number
 }
+
+let seq = 0
+export const newItemRow = (): ItemRow =>
+  ({ priceItemId: null, qty: '1', price: '', __i: ++seq })
 
 export const itemsSubtotal = (rows: ItemRow[]) =>
   rows.reduce((s, r) => s + rowSum(r.qty, r.price), 0)

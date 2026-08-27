@@ -114,22 +114,30 @@ const { data: orders, status: loading, refresh } = await useFetch<Order[]>('/api
     </div>
 
     <div v-if="orders?.length" class="tiles mb-5">
-      <div class="tile">
-        <span>Сдаём сегодня</span>
-        <strong>{{ totals.today }}</strong>
-      </div>
-      <div class="tile">
-        <span>Сдаём завтра</span>
-        <strong>{{ totals.tomorrow }}</strong>
-      </div>
-      <div class="tile">
-        <span>Просрочено</span>
-        <strong :class="{ flag: totals.overdue > 0 }">{{ totals.overdue }}</strong>
-      </div>
-      <div class="tile">
-        <span>Ждёт выдачи</span>
-        <strong>{{ totals.ready }}</strong>
-      </div>
+      <Card class="tile-card">
+        <template #content>
+          <div class="text-[0.8125rem] text-ink45">Сдаём сегодня</div>
+          <div class="num !text-left mt-1 text-[1.3125rem] font-medium">{{ totals.today }}</div>
+        </template>
+      </Card>
+      <Card class="tile-card">
+        <template #content>
+          <div class="text-[0.8125rem] text-ink45">Сдаём завтра</div>
+          <div class="num !text-left mt-1 text-[1.3125rem] font-medium">{{ totals.tomorrow }}</div>
+        </template>
+      </Card>
+      <Card class="tile-card">
+        <template #content>
+          <div class="text-[0.8125rem] text-ink45">Просрочено</div>
+          <div class="num !text-left mt-1 text-[1.3125rem] font-medium" :class="{ flag: totals.overdue >0 }">{{ totals.overdue }}</div>
+        </template>
+      </Card>
+      <Card class="tile-card">
+        <template #content>
+          <div class="text-[0.8125rem] text-ink45">Ждёт выдачи</div>
+          <div class="num !text-left mt-1 text-[1.3125rem] font-medium">{{ totals.ready }}</div>
+        </template>
+      </Card>
     </div>
 
     <OrderBoard
@@ -182,7 +190,7 @@ const { data: orders, status: loading, refresh } = await useFetch<Order[]>('/api
 
       <Column field="status" header="Статус" sortable style="width: 210px">
         <template #body="{ data }">
-          <StatusBar :milestone="data.milestone" :name="data.status_name" />
+          <OrderStage :milestone="data.milestone" :name="data.status_name" />
         </template>
       </Column>
 

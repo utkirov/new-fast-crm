@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   type OrderFinance, type ExpenseCategory,
+  type PaymentKind, type PaymentMethod,
   PAYMENT_KINDS, PAYMENT_METHODS,
 } from '~~/shared/types'
 import { money, date, num, toIsoDate } from '~~/shared/format'
@@ -84,27 +85,25 @@ const marginText = computed(() =>
     </div>
 
     <div class="label mb-3">Оплаты</div>
-    <table class="tbl">
-      <thead>
-        <tr>
-          <th style="width: 130px">Дата</th>
-          <th style="width: 150px">Тип</th>
-          <th>Способ</th>
-          <th class="num" style="width: 180px">Сумма</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="p in fin.payments" :key="p.id">
-          <td class="num !text-left">{{ date(p.date) }}</td>
-          <td>{{ PAYMENT_KINDS[p.kind] }}</td>
-          <td class="text-ink70">{{ PAYMENT_METHODS[p.method] }}</td>
-          <td class="num">{{ money(p.amount) }}</td>
-        </tr>
-        <tr v-if="!fin.payments.length">
-          <td colspan="4" class="text-ink70">Оплат ещё не было. Внесите первую — остаток пересчитается сам.</td>
-        </tr>
-      </tbody>
-    </table>
+    <DataTable :value="fin.payments" data-key="id">
+      <template #empty>
+        <span class="text-ink70">Оплат ещё не было. Внесите первую — остаток пересчитается сам.</span>
+      </template>
+      <Column header="Дата" style="width: 140px">
+        <template #body="{ data: p }"><span class="num !text-left">{{ date(p.date) }}</span></template>
+      </Column>
+      <Column header="Тип" style="width: 160px">
+        <template #body="{ data: p }">{{ PAYMENT_KINDS[p.kind as PaymentKind] }}</template>
+      </Column>
+      <Column header="Способ">
+        <template #body="{ data: p }">
+          <span class="text-ink70">{{ PAYMENT_METHODS[p.method as PaymentMethod] }}</span>
+        </template>
+      </Column>
+      <Column header="Сумма" style="width: 190px">
+        <template #body="{ data: p }"><span class="num block">{{ money(p.amount) }}</span></template>
+      </Column>
+    </DataTable>
 
     <form class="mt-3 flex items-end gap-3" @submit.prevent="addPayment">
       <label style="width: 150px">
@@ -130,27 +129,25 @@ const marginText = computed(() =>
     </form>
 
     <div class="label mb-3 mt-10">Расходы</div>
-    <table class="tbl">
-      <thead>
-        <tr>
-          <th style="width: 130px">Дата</th>
-          <th style="width: 190px">Категория</th>
-          <th>Комментарий</th>
-          <th class="num" style="width: 180px">Сумма</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="e in fin.expenses" :key="e.id">
-          <td class="num !text-left">{{ date(e.date) }}</td>
-          <td>{{ e.category_name }}</td>
-          <td class="text-ink70">{{ e.note || '—' }}</td>
-          <td class="num">{{ money(e.amount) }}</td>
-        </tr>
-        <tr v-if="!fin.expenses.length">
-          <td colspan="4" class="text-ink70">Расходов по заказу нет. Добавьте бумагу, краску или аутсорс — прибыль пересчитается.</td>
-        </tr>
-      </tbody>
-    </table>
+    <DataTable :value="fin.expenses" data-key="id">
+      <template #empty>
+        <span class="text-ink70">
+          Расходов по заказу нет. Добавьте бумагу, краску или аутсорс — прибыль пересчитается.
+        </span>
+      </template>
+      <Column header="Дата" style="width: 140px">
+        <template #body="{ data: e }"><span class="num !text-left">{{ date(e.date) }}</span></template>
+      </Column>
+      <Column header="Категория" style="width: 200px">
+        <template #body="{ data: e }">{{ e.category_name }}</template>
+      </Column>
+      <Column header="Комментарий">
+        <template #body="{ data: e }"><span class="text-ink70">{{ e.note || '—' }}</span></template>
+      </Column>
+      <Column header="Сумма" style="width: 190px">
+        <template #body="{ data: e }"><span class="num block">{{ money(e.amount) }}</span></template>
+      </Column>
+    </DataTable>
 
     <form class="mt-3 flex items-end gap-3" @submit.prevent="addExpense">
       <label style="width: 150px">

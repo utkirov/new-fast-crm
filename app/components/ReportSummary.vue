@@ -16,7 +16,7 @@ const marginText = computed(() =>
 
 <template>
   <div v-if="data" class="grid grid-cols-3 gap-6">
-    <div class="card p-6">
+    <div class="p-card-plain p-6">
       <div class="label mb-4">Заказы за период</div>
       <p class="mb-4 text-xs text-ink45">Считаются по дате создания заказа.</p>
       <dl class="space-y-3 text-sm">
@@ -49,7 +49,7 @@ const marginText = computed(() =>
       </dl>
     </div>
 
-    <div class="card p-6">
+    <div class="p-card-plain p-6">
       <div class="label mb-4">Движение денег за период</div>
       <p class="mb-4 text-xs text-ink45">
         По датам оплат и расходов. С заказами за период не совпадает: заказ мая
@@ -77,7 +77,7 @@ const marginText = computed(() =>
       </div>
     </div>
 
-    <div class="card self-start p-6">
+    <div class="p-card-plain self-start p-6">
       <div class="label mb-4">На сегодня</div>
       <p class="mb-4 text-xs text-ink45">Состояние дел прямо сейчас, период не влияет.</p>
       <dl class="space-y-3 text-sm">

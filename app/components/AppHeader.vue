@@ -2,8 +2,16 @@
 import { navFor, ROLE_NAMES, type SessionUser } from '~~/shared/types'
 
 const { user, clear } = useUserSession()
-const route = useRoute()
-const items = computed(() => (user.value ? navFor((user.value as SessionUser).role) : []))
+const router = useRouter()
+
+/** Menubar ждёт свой формат: label + command, а не готовые ссылки. */
+const items = computed(() =>
+  (user.value ? navFor((user.value as SessionUser).role) : []).map(i => ({
+    label: i.label,
+    route: i.path,
+    command: () => router.push(i.path),
+  })),
+)
 
 async function logout() {
   await $fetch('/api/auth/logout', { method: 'POST' })
@@ -13,35 +21,62 @@ async function logout() {
 </script>
 
 <template>
-  <header class="bg-ink text-white">
-    <div class="mx-auto flex h-14 max-w-[1400px] items-center gap-8 px-6">
-      <NuxtLink to="/" class="font-mono text-sm font-medium tracking-[0.12em]">
+  <Menubar :model="items" class="app-nav" breakpoint="720px">
+    <template #start>
+      <NuxtLink to="/" class="mr-7 font-mono text-sm font-medium tracking-[0.12em] text-white">
         INSAFF
       </NuxtLink>
+    </template>
 
-      <nav class="flex items-center gap-1">
-        <NuxtLink
-          v-for="item in items"
-          :key="item.path"
-          :to="item.path"
-          class="rounded px-3 py-1.5 text-sm transition-colors"
-          :class="route.path.startsWith(item.path)
-            ? 'bg-white/15 text-white'
-            : 'text-white/70 hover:bg-white/10 hover:text-white'"
-        >
-          {{ item.label }}
-        </NuxtLink>
-      </nav>
+    <template #item="{ item, props }">
+      <NuxtLink :to="item.route" class="p-menubar-item-link" v-bind="props.action">
+        <span>{{ item.label }}</span>
+      </NuxtLink>
+    </template>
 
-      <div v-if="user" class="ml-auto flex items-center gap-4 text-sm">
+    <template #end>
+      <div v-if="user" class="flex items-center gap-4 text-sm">
         <span class="text-white/70">
           {{ user.name }}
           <span class="text-white/40">· {{ ROLE_NAMES[(user as SessionUser).role] }}</span>
         </span>
-        <button class="text-white/70 transition-colors hover:text-white" @click="logout">
-          Выйти
-        </button>
+        <Button label="Выйти" text size="small" class="logout" @click="logout" />
       </div>
-    </div>
-  </header>
+    </template>
+  </Menubar>
 </template>
+
+<style>
+/* Menubar даёт поведение — раскладку по ширине, клавиатуру, мобильное меню, —
+   а цвета остаются проектными: шапка приложения тёмная, ink. */
+.app-nav {
+  border: 0;
+  border-radius: 0;
+  background: var(--color-ink);
+  padding: 0 2rem;
+  height: 3.5rem;
+  gap: 0;
+}
+.app-nav .p-menubar-root-list { gap: 0.25rem; }
+
+.app-nav .p-menubar-item-link {
+  color: rgb(255 255 255 / 0.7);
+  border-radius: 6px;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  /* Переход по разделам — десятки раз в день. Красим только цвет,
+     без движения: на таком частом действии оно бы мешало. */
+  transition: color 120ms var(--ease-out), background-color 120ms var(--ease-out);
+}
+.app-nav .p-menubar-item-link:hover,
+.app-nav .p-menubar-item.router-link-active .p-menubar-item-link {
+  color: #fff;
+  background: rgb(255 255 255 / 0.12);
+}
+.app-nav .p-menubar-item-link:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+
+.app-nav .logout { color: rgb(255 255 255 / 0.7); }
+.app-nav .logout:hover { color: #fff; background: rgb(255 255 255 / 0.12); }
+
+.app-nav .p-menubar-button { color: rgb(255 255 255 / 0.7); }
+</style>

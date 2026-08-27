@@ -11,3 +11,9 @@ dist
 # Собранный холст дизайна — генерируется из design/*.dc.html
 design/*.html
 !design/*.dc.html
+
+# Набор скиллов, поставленный через npx skills add — инструмент разработчика,
+# а не часть CRM. Ставится командой: npx skills add emilkowalski/skill
+.agents/
+.claude/skills/
+skills-lock.json

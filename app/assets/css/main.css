@@ -37,6 +37,12 @@
 
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* Кривые движения. Встроенные ease-* слишком вялые для интерфейса;
+     эти взяты из набора, а не подобраны на глаз. ease-in не используем
+     нигде: он тормозит ровно в тот момент, когда пользователь смотрит. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 html, body, #__nuxt { height: 100%; }
@@ -70,14 +76,15 @@ body {
 
 .sheet { background: var(--color-sheet); }
 
-/* Скруглённая карточка — основная форма в этом оформлении. */
-.card {
+/* Card кита без внутренних отступов — их задаёт сама страница.
+   Свой .card удалён: пара в ките есть. */
+.p-card-plain {
   background: var(--color-sheet);
   border: 1px solid var(--color-rule);
   border-radius: 12px;
 }
-/* Карточка-таблица: без separate скругление не срежет углы ячеек. */
-table.card { border-collapse: separate; border-spacing: 0; overflow: hidden; }
+.tile-card .p-card-body { padding: 0.875rem 1rem; }
+.tile-card .p-card-content { padding: 0; }
 
 /* Поля, кнопки и таблицы теперь даёт PrimeVue — свои классы удалены.
    Осталось только то, чему в ките нет пары: карточка, плитки, метки,
@@ -93,64 +100,14 @@ table.card { border-collapse: separate; border-spacing: 0; overflow: hidden; }
   gap: 0.75rem;
 }
 
-.tile {
-  background: var(--color-sheet);
-  border: 1px solid var(--color-rule);
-  border-radius: 12px;
-  padding: 0.875rem 1rem;
-}
-.tile > span { font-size: 0.8125rem; color: var(--color-ink45); }
-.tile > strong {
-  display: block;
-  margin-top: 0.25rem;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 1.3125rem;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-}
-.tile > strong.flag { color: var(--color-flag); }
+.flag { color: var(--color-flag); }
 
-/* ── Таблицы ────────────────────────────────────────────────── */
-
-/* border-collapse: separate — иначе скругления не срезают углы. */
-.tbl {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  background: var(--color-sheet);
-  border: 1px solid var(--color-rule);
-  border-radius: 12px;
-  overflow: hidden;
+/* Полоса этапа: размеры прежнего трека, движение — как было. */
+.order-stage-bar { width: 4.25rem; height: 0.4375rem; flex: none; }
+.order-stage-bar .p-progressbar-value {
+  transition: width 220ms var(--ease-out);
 }
-.tbl th {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  font-weight: 500;
-  color: var(--color-ink45);
-  text-align: left;
-  white-space: nowrap;
-  padding: 0.8125rem 1rem;
-  background: #fafcfb;
-  border-bottom: 1px solid var(--color-rule);
-}
-.tbl td {
-  padding: 0.875rem 1rem;
-  border-bottom: 1px solid var(--color-rule);
-  vertical-align: middle;
-}
-.tbl tbody tr:last-child td { border-bottom: 0; }
-.tbl th:first-child, .tbl td:first-child { padding-left: 1.25rem; }
-.tbl th:last-child,  .tbl td:last-child  { padding-right: 1.25rem; }
-.tbl tbody tr:hover td { background: #fafcfb; }
-.tbl th.num { text-align: right; }
-.tbl tfoot td { border-top: 1px solid var(--color-rule); border-bottom: 0; }
-
-/* Просрочка: красная полоса слева в строке — и в своей таблице, и в DataTable. */
-.tbl tr.overdue td:first-child,
-tr.overdue > td:first-child { box-shadow: inset 3px 0 0 var(--color-flag); }
+.order-stage-full { --p-stepper-step-number-size: 1.6rem; }
 
 /* ── Статус полосой: «прошли 2 из 4 этапов» ─────────────────── */
 
@@ -162,7 +119,12 @@ tr.overdue > td:first-child { box-shadow: inset 3px 0 0 var(--color-flag); }
   overflow: hidden;
   flex: none;
 }
-.track > i { display: block; height: 100%; border-radius: 99px; background: var(--color-spot); }
+.track > i {
+  display: block; height: 100%; border-radius: 99px; background: var(--color-spot);
+  /* Смена этапа — состояние, которое надо заметить. Полоса доезжает,
+     а не перескакивает. Переход, а не кейфреймы: этап можно щёлкнуть дважды. */
+  transition: width 220ms var(--ease-out), background-color 220ms var(--ease-out);
+}
 .track.done > i { background: var(--color-ink); }
 
 /* ── Доска заказов ──────────────────────────────────────────── */
@@ -177,23 +139,13 @@ tr.overdue > td:first-child { box-shadow: inset 3px 0 0 var(--color-flag); }
   gap: 0.75rem;
 }
 
-.board-col {
-  background: var(--color-sheet);
-  border: 1px solid var(--color-rule);
-  border-radius: 12px;
-  display: flex;
-  flex-direction: column;
-  min-height: 26rem;
-  overflow: hidden;
-}
+/* Panel кита в роли колонки: свои рамка и фон у него уже есть,
+   задаём только высоту и раскладку. */
+.board-col { min-height: 26rem; }
+.board-col .p-panel-header { padding: 0.875rem 1rem; background: #fafcfb; }
+.board-col .p-panel-content { padding: 0; }
 /* Подсветка колонки, над которой держат карточку. */
 .board-col.over { border-color: var(--color-spot); background: var(--color-spot-soft); }
-
-.board-col-head {
-  background: #fafcfb;
-  border-bottom: 1px solid var(--color-rule);
-  padding: 0.875rem 1rem;
-}
 
 .board-col-body {
   display: flex;
@@ -250,4 +202,41 @@ tr.overdue > td:first-child { box-shadow: inset 3px 0 0 var(--color-flag); }
   font-size: 0.8125rem;
   padding: 0.5625rem 1.125rem;
   border-radius: 9px;
+}
+
+/* ── Движение ───────────────────────────────────────────────────
+
+   Гейт частоты пройден по каждому случаю: то, что делают десятки раз
+   в день (переход по разделам, наведение на строку), не двигается —
+   только цвет. Двигается редкое и осмысленное: смена этапа, перенос
+   карточки, появление сообщения, раскрытие тиражей.                */
+
+/* Карточка под курсором при перетаскивании. Подсветка колонки — это
+   состояние «сюда попадёт», её видно и без движения. */
+.board-col { transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out); }
+.board-card { transition: opacity 120ms var(--ease-out), transform 120ms var(--ease-out); }
+.board-card.dragging { transform: scale(0.98); }
+
+/* Сообщение о переносе: входит снизу и уходит туда же — путь симметричный,
+   поэтому появление читается как «оттуда же и исчезнет». */
+.board-note-enter-active,
+.board-note-leave-active { transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
+.board-note-enter-from,
+.board-note-leave-to { opacity: 0; transform: translateY(8px); }
+
+/* Ошибка формы. Появляется редко, задача — обратная связь. */
+.msg-enter-active, .msg-leave-active { transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
+.msg-enter-from, .msg-leave-to { opacity: 0; transform: translateY(-4px); }
+
+/* Раскрытие тиражей в прайсе. Единственное место, где анимируем height:
+   у аккордеона нет эквивалента через transform. */
+.p-datatable-row-expansion > td { overflow: hidden; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* Меньше и мягче, а не «ноль»: переходы, которые помогают понять
+     происходящее, остаются — уходит перемещение. */
+  .board-card.dragging { transform: none; }
+  .board-note-enter-from, .board-note-leave-to,
+  .msg-enter-from, .msg-leave-to { transform: none; }
+  .track > i { transition-duration: 120ms; }
 }

@@ -81,7 +81,7 @@ async function save() {
     </div>
     <h1 class="mb-6 text-2xl font-medium">{{ isNew ? 'Новый клиент' : form.name }}</h1>
 
-    <div v-if="client" class="card mb-6 flex gap-10 px-5 py-4">
+    <div v-if="client" class="p-card-plain mb-6 flex gap-10 px-5 py-4">
       <div>
         <div class="label">Накоплено за всё время</div>
         <div class="num mt-1 text-lg">{{ money(client.accumulated) }}</div>
@@ -96,7 +96,7 @@ async function save() {
       </p>
     </div>
 
-    <form class="card p-6" @submit.prevent="save">
+    <form class="p-card-plain p-6" @submit.prevent="save">
       <label class="mb-5 block max-w-56">
         <span class="label">Тип клиента</span>
         <Select

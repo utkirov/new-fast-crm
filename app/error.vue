@@ -18,7 +18,7 @@ const backLabel = computed(() => (props.error.statusCode === 401 ? 'Ко вхо�
 
 <template>
   <div class="flex min-h-full items-center justify-center px-6">
-    <div class="card max-w-md p-8 text-center">
+    <div class="p-card-plain max-w-md p-8 text-center">
       <div class="label mb-2">Ошибка</div>
       <div class="num !text-center text-4xl font-medium">{{ error.statusCode }}</div>
       <p class="mt-4 text-ink70">{{ explain }}</p>

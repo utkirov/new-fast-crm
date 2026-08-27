@@ -71,7 +71,7 @@ function drop(code: number) {
          а не вся страница: горизонтальная прокрутка body ломает шапку. -->
     <div class="board-scroll">
       <div class="board">
-      <div
+      <Panel
         v-for="s in statuses"
         :key="s.code"
         class="board-col"
@@ -79,14 +79,15 @@ function drop(code: number) {
         @dragover.prevent="hover = s.code"
         @drop.prevent="drop(s.code)"
       >
-        <div class="board-col-head">
-          <div class="flex items-center gap-2">
-            <StatusStrip :milestone="s.milestone" />
-            <span class="font-medium">{{ s.name }}</span>
-            <span class="num ml-auto text-sm text-ink45">{{ inColumn(s.code).length }}</span>
+        <template #header>
+          <div class="w-full">
+            <div class="flex items-center gap-2">
+              <OrderStage :milestone="s.milestone" :name="s.name" />
+              <span class="num ml-auto text-sm text-ink45">{{ inColumn(s.code).length }}</span>
+            </div>
+            <div class="num !text-left mt-1 text-xs text-ink45">{{ money(columnSum(s.code)) }}</div>
           </div>
-          <div class="num !text-left mt-1 text-xs text-ink45">{{ money(columnSum(s.code)) }}</div>
-        </div>
+        </template>
 
         <div class="board-col-body">
           <article
@@ -136,14 +137,16 @@ function drop(code: number) {
           <p v-if="!inColumn(s.code).length" class="px-1 py-1 text-xs text-ink45">
             {{ canMove ? 'Пусто. Перетащите сюда карточку.' : 'Пусто.' }}
           </p>
-          </div>
         </div>
+      </Panel>
       </div>
     </div>
 
-    <Message
-      v-if="note" severity="contrast" :closable="false"
-      class="board-toast-wrap mx-auto mt-4 w-fit"
-    >{{ note }}</Message>
+    <Transition name="board-note">
+      <Message
+        v-if="note" severity="contrast" :closable="false"
+        class="mx-auto mt-4 w-fit"
+      >{{ note }}</Message>
+    </Transition>
   </div>
 </template>

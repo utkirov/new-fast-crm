@@ -51,22 +51,30 @@ const totals = computed(() => (clients.value ?? []).reduce((a, c) => ({
     </div>
 
     <div v-if="clients?.length" class="tiles mb-5">
-      <div class="tile">
-        <span>Клиентов</span>
-        <strong>{{ clients.length }}</strong>
-      </div>
-      <div class="tile">
-        <span>Накоплено за всё время</span>
-        <strong>{{ money(totals.accumulated) }}</strong>
-      </div>
-      <div class="tile">
-        <span>Дебиторка</span>
-        <strong :class="{ flag: totals.debt > 0 }">{{ money(totals.debt) }}</strong>
-      </div>
-      <div class="tile">
-        <span>Должников</span>
-        <strong :class="{ flag: totals.debtors > 0 }">{{ totals.debtors }}</strong>
-      </div>
+      <Card class="tile-card">
+        <template #content>
+          <div class="text-[0.8125rem] text-ink45">Клиентов</div>
+          <div class="num !text-left mt-1 text-[1.3125rem] font-medium">{{ clients.length }}</div>
+        </template>
+      </Card>
+      <Card class="tile-card">
+        <template #content>
+          <div class="text-[0.8125rem] text-ink45">Накоплено за всё время</div>
+          <div class="num !text-left mt-1 text-[1.3125rem] font-medium">{{ money(totals.accumulated) }}</div>
+        </template>
+      </Card>
+      <Card class="tile-card">
+        <template #content>
+          <div class="text-[0.8125rem] text-ink45">Дебиторка</div>
+          <div class="num !text-left mt-1 text-[1.3125rem] font-medium" :class="{ flag: totals.debt >0 }">{{ money(totals.debt) }}</div>
+        </template>
+      </Card>
+      <Card class="tile-card">
+        <template #content>
+          <div class="text-[0.8125rem] text-ink45">Должников</div>
+          <div class="num !text-left mt-1 text-[1.3125rem] font-medium" :class="{ flag: totals.debtors >0 }">{{ totals.debtors }}</div>
+        </template>
+      </Card>
     </div>
 
     <DataTable

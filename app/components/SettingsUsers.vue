@@ -47,49 +47,48 @@ const save = (u: ManagedUser) => act(async () => {
       иначе в системе не останется никого, кто сможет это починить.
     </p>
 
-    <table class="tbl">
-      <thead>
-        <tr>
-          <th style="width: 140px">Логин</th>
-          <th>Имя</th>
-          <th style="width: 160px">Роль</th>
-          <th style="width: 130px">Работает</th>
-          <th style="width: 200px">Новый пароль</th>
-          <th style="width: 130px" />
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="u in users" :key="u.id">
-          <td class="num !text-left">{{ u.login }}</td>
-          <td><InputText v-model="u.name" fluid /></td>
-          <td>
-            <Select
-              v-model="u.role" :options="roleOptions" option-label="label" option-value="value"
-              :disabled="u.id === me?.id" fluid
-            />
-          </td>
-          <td>
-            <div class="flex items-center gap-2 text-sm">
-              <Checkbox v-model="u.active" binary :disabled="u.id === me?.id" />
-              <span>{{ u.active ? 'да' : 'нет' }}</span>
-            </div>
-          </td>
-          <td>
-            <Password
-              v-model="passwords[u.id]" :feedback="false" toggle-mask fluid
-              placeholder="не менять" autocomplete="new-password"
-            />
-          </td>
-          <td>
-            <Button label="Сохранить" size="small" severity="secondary" outlined :loading="busy" @click="save(u)" />
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <DataTable :value="users ?? []" data-key="id">
+      <Column field="login" header="Логин" style="width: 150px">
+        <template #body="{ data: u }"><span class="num !text-left">{{ u.login }}</span></template>
+      </Column>
+      <Column header="Имя">
+        <template #body="{ data: u }"><InputText v-model="u.name" fluid /></template>
+      </Column>
+      <Column header="Роль" style="width: 180px">
+        <template #body="{ data: u }">
+          <Select
+            v-model="u.role" :options="roleOptions" option-label="label" option-value="value"
+            :disabled="u.id === me?.id" fluid
+          />
+        </template>
+      </Column>
+      <Column header="Работает" style="width: 130px">
+        <template #body="{ data: u }">
+          <div class="flex items-center gap-2 text-sm">
+            <Checkbox v-model="u.active" binary :disabled="u.id === me?.id" />
+            <span>{{ u.active ? 'да' : 'нет' }}</span>
+          </div>
+        </template>
+      </Column>
+      <Column header="Новый пароль" style="width: 210px">
+        <template #body="{ data: u }">
+          <Password
+            v-model="passwords[u.id]" :feedback="false" toggle-mask fluid
+            placeholder="не менять" autocomplete="new-password"
+          />
+        </template>
+      </Column>
+      <Column style="width: 140px">
+        <template #body="{ data: u }">
+          <Button label="Сохранить" size="small" severity="secondary" outlined
+                  :loading="busy" @click="save(u)" />
+        </template>
+      </Column>
+    </DataTable>
 
     <Message v-if="error" severity="error" variant="simple" size="small" class="mt-4">{{ error }}</Message>
 
-    <form class="card mt-8 p-5" @submit.prevent="add">
+    <form class="p-card-plain mt-8 p-5" @submit.prevent="add">
       <div class="label mb-3">Новый пользователь</div>
       <div class="flex items-end gap-3">
         <label style="width: 160px">
