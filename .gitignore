@@ -20,3 +20,7 @@ skills-lock.json
 
 # макет прайса: содержит закупочные цены подрядчика, в репозиторий не идёт
 public/price-variants.html
+
+# Переменные для загрузки в Netlify: секреты, в репозиторий не идут
+netlify-env.txt
+admin-password.txt
