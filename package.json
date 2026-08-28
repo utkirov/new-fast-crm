@@ -8,12 +8,13 @@
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "typecheck": "nuxt typecheck",
-    "db:migrate": "tsx server/db/cli/migrate.ts",
-    "db:seed": "tsx server/db/cli/seed.ts",
-    "db:reset": "tsx server/db/cli/reset.ts",
+    "db:migrate": "tsx --env-file-if-exists=.env server/db/cli/migrate.ts",
+    "db:seed": "tsx --env-file-if-exists=.env server/db/cli/seed.ts",
+    "db:reset": "tsx --env-file-if-exists=.env server/db/cli/reset.ts",
     "test": "vitest run",
     "test:smoke": "bash scripts/smoke.sh",
-    "db:import-price": "tsx server/db/cli/import-price.ts"
+    "db:import-price": "tsx --env-file-if-exists=.env server/db/cli/import-price.ts",
+    "db:admin": "tsx --env-file-if-exists=.env server/db/cli/admin.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.5.7",

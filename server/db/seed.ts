@@ -2,9 +2,12 @@ import { hash } from '@node-rs/argon2'
 import type { Db } from './types'
 
 /**
- * Справочники и демо-данные. Идемпотентно: повторный запуск ничего не дублирует.
+ * Справочники: статусы, категории расходов, уровень скидки.
+ *
+ * Без них приложение не работает вовсе, и ничего секретного в них нет —
+ * такие данные нужны любой установке, включая боевую. Идемпотентно.
  */
-export async function seed(db: Db) {
+export async function seedReference(db: Db) {
   await db.exec(`
     insert into order_statuses (code, name, milestone, is_final) values
       (10,'Новый',      1, false),
@@ -22,7 +25,17 @@ export async function seed(db: Db) {
     insert into discount_tiers (min_amount, percent) values (0, 1)
     on conflict (min_amount) do nothing;
   `)
+}
 
+/**
+ * Демо-данные: три учётки с паролем, равным логину, показательный прайс
+ * и клиенты. Только для разработки.
+ *
+ * В боевую базу они не попадают никогда: учётка director с паролем
+ * «director» в базе, смотрящей в интернет, — это открытая дверь.
+ * Первого настоящего директора заводит `pnpm run db:admin`.
+ */
+export async function seedDemo(db: Db) {
   const users = [
     { login: 'director', name: 'Демо-директор',  role: 'director' },
     { login: 'finance',  name: 'Демо-финансист', role: 'finance'  },
@@ -77,4 +90,10 @@ export async function seed(db: Db) {
       )
     }
   }
+}
+
+/** Всё сразу: справочники и демо. Так заводится база разработки и тестов. */
+export async function seed(db: Db) {
+  await seedReference(db)
+  await seedDemo(db)
 }
