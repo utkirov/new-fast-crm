@@ -1,5 +1,5 @@
 import { createError } from 'h3'
-import type { PGlite } from '@electric-sql/pglite'
+import type { Db } from '../db/types'
 import { dec, int } from './validate'
 
 export interface TierInput { min_qty: number, price: number }
@@ -28,7 +28,7 @@ export function parseTiers(raw: unknown): TierInput[] {
  * подрядчика, а не из формы прайса. Без переноса правка названия услуги
  * обнуляла бы расход по аутсорсу, и заказ показывал бы стопроцентную прибыль.
  */
-export async function replaceTiers(db: PGlite, itemId: number, tiers: TierInput[]) {
+export async function replaceTiers(db: Db, itemId: number, tiers: TierInput[]) {
   const before = await db.query<{ min_qty: string, cost: string | null }>(
     'select min_qty, cost from price_tiers where price_item_id = $1', [itemId],
   )

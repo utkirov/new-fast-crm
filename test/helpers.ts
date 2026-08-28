@@ -1,18 +1,23 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { PGlite } from '@electric-sql/pglite'
+import type { Db } from '../server/db/types'
+import { createPgliteDb } from '../server/db/driver-pglite'
 import { migrate } from '../server/db/migrate'
 import { migrationsFromDisk } from '../server/db/migrations-fs'
 import { seed } from '../server/db/seed'
 import { replaceItems, type ItemInput } from '../server/utils/order-items'
 
-/** Чистая база в временном каталоге: миграции + справочники. */
+/**
+ * Чистая база в временном каталоге: миграции + справочники.
+ *
+ * standalone: false — база не занимает каталог блокировкой и не вешает
+ * обработчик сигнала: тестовых баз в процессе десятки, и каждая добавляла
+ * бы своего слушателя.
+ */
 export async function freshDb() {
   const dir = mkdtempSync(join(tmpdir(), 'insaff-test-'))
-  const db = new PGlite(dir)
-  await db.waitReady
-  await db.exec("set timezone = 'Asia/Tashkent';")
+  const db = await createPgliteDb(dir, { standalone: false })
   await migrate(db, migrationsFromDisk())
   await seed(db)
   return {
@@ -24,14 +29,14 @@ export async function freshDb() {
   }
 }
 
-export const rows = async (db: PGlite, sql: string, params: unknown[] = []) =>
+export const rows = async (db: Db, sql: string, params: unknown[] = []) =>
   (await db.query(sql, params)).rows as any[]
 
-export const one = async (db: PGlite, sql: string, params: unknown[] = []) =>
+export const one = async (db: Db, sql: string, params: unknown[] = []) =>
   (await rows(db, sql, params))[0]
 
 /** Клиент со значениями по умолчанию — большинству тестов нужно только имя. */
-export async function newClient(db: PGlite, over: Record<string, unknown> = {}) {
+export async function newClient(db: Db, over: Record<string, unknown> = {}) {
   const c = { name: 'ООО «Пример»', type: 'legal', lang: 'ru', start_amount: 0, manual_discount: null, phone: null, ...over }
   const { rows } = await db.query<{ id: string }>(
     `insert into clients (name, type, lang, start_amount, manual_discount, phone)
@@ -43,7 +48,7 @@ export async function newClient(db: PGlite, over: Record<string, unknown> = {}) 
 
 /** Заказ вместе с составом — через тот же код, что и роут создания. */
 export async function newOrder(
-  db: PGlite,
+  db: Db,
   clientId: number,
   deadline: string,
   items: ItemInput[] = [],
@@ -58,5 +63,5 @@ export async function newOrder(
 }
 
 /** id позиции прайса по названию — сиды кладут десяток известных строк. */
-export const priceId = async (db: PGlite, name: string) =>
+export const priceId = async (db: Db, name: string) =>
   Number((await one(db, 'select id from price_items where name = $1', [name])).id)

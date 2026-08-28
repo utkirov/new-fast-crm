@@ -1,4 +1,4 @@
-import type { PGlite } from '@electric-sql/pglite'
+import type { Db } from '../db/types'
 import type { ReceiptData } from './receipt'
 
 /**
@@ -6,7 +6,7 @@ import type { ReceiptData } from './receipt'
  * расходов, прибыли и маржи в этом представлении нет, так что попасть
  * в документ им неоткуда.
  */
-export async function receiptData(db: PGlite, orderId: number): Promise<ReceiptData | null> {
+export async function receiptData(db: Db, orderId: number): Promise<ReceiptData | null> {
   const { rows } = await db.query<any>(
     `select o.number, o.created_at, o.deadline, o.discount_percent,
             c.name as client_name, c.phone as client_phone, c.lang,

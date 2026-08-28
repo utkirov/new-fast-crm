@@ -1,5 +1,5 @@
 import ExcelJS from 'exceljs'
-import type { PGlite } from '@electric-sql/pglite'
+import type { Db } from './types'
 
 /**
  * Загрузка прайса подрядчика из Excel.
@@ -87,7 +87,7 @@ export async function parseCatalog(file: string): Promise<ParsedGroup[]> {
 }
 
 export async function importCatalog(
-  db: PGlite,
+  db: Db,
   groups: ParsedGroup[],
   markup = MARKUP,
 ): Promise<ImportReport> {

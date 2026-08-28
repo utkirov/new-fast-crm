@@ -1,10 +1,10 @@
 import { hash } from '@node-rs/argon2'
-import type { PGlite } from '@electric-sql/pglite'
+import type { Db } from './types'
 
 /**
  * Справочники и демо-данные. Идемпотентно: повторный запуск ничего не дублирует.
  */
-export async function seed(db: PGlite) {
+export async function seed(db: Db) {
   await db.exec(`
     insert into order_statuses (code, name, milestone, is_final) values
       (10,'Новый',      1, false),

@@ -1,4 +1,4 @@
-import type { PGlite } from '@electric-sql/pglite'
+import type { Db } from '../db/types'
 import type { SessionUser } from '../../shared/types'
 
 export type AuditAction = 'create' | 'update' | 'delete'
@@ -9,7 +9,7 @@ export type AuditAction = 'create' | 'update' | 'delete'
  * поэтому ошибка только логируется.
  */
 export async function audit(
-  db: PGlite,
+  db: Db,
   user: SessionUser,
   action: AuditAction,
   entity: string,

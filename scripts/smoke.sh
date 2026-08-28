@@ -154,13 +154,17 @@ if body -b /tmp/insaff-dir.jar "$B/api/audit" | grep -q '"entity"'; then
 # и что сотрудник не войдёт в кабинет.
 echo "Кабинет клиента"
 
-pclient=$(body -b /tmp/insaff-dir.jar -X POST "$B/api/clients" -H 'content-type: application/json'   -d '{"name":"Smoke Portal","type":"person","lang":"ru","phone":"+998 91 555-44-33"}' | id_of)
+# Номер уникален на прогон: один телефон не может открывать кабинет двум
+# клиентам, и повторный запуск смоука упирался бы в этот самый индекс.
+pphone="9989$(date +%d%H%M%S)"
+
+pclient=$(body -b /tmp/insaff-dir.jar -X POST "$B/api/clients" -H 'content-type: application/json'   -d "{\"name\":\"Smoke Portal\",\"type\":\"person\",\"lang\":\"ru\",\"phone\":\"+$pphone\"}" | id_of)
 
 check "директор: выдал доступ в кабинет" 200 "$(code -b /tmp/insaff-dir.jar -X POST "$B/api/clients/$pclient/portal"   -H 'content-type: application/json' -d '{"password":"smoke-portal"}')"
 check "менеджер: доступ выдать не может"  403 "$(code -b /tmp/insaff-mgr.jar -X POST "$B/api/clients/$pclient/portal"   -H 'content-type: application/json' -d '{"password":"smoke-portal"}')"
 
-check "клиент: вход по телефону"          200 "$(code -c /tmp/insaff-portal.jar -X POST "$B/api/portal/login"   -H 'content-type: application/json' -d '{"phone":"998915554433","password":"smoke-portal"}')"
-check "клиент: неверный пароль отклонён"  401 "$(code -X POST "$B/api/portal/login"   -H 'content-type: application/json' -d '{"phone":"998915554433","password":"nope"}')"
+check "клиент: вход по телефону"          200 "$(code -c /tmp/insaff-portal.jar -X POST "$B/api/portal/login"   -H 'content-type: application/json' -d "{\"phone\":\"$pphone\",\"password\":\"smoke-portal\"}")"
+check "клиент: неверный пароль отклонён"  401 "$(code -X POST "$B/api/portal/login"   -H 'content-type: application/json' -d "{\"phone\":\"$pphone\",\"password\":\"nope\"}")"
 
 check "клиент: свои заказы открыты"       200 "$(code -b /tmp/insaff-portal.jar "$B/api/portal/orders")"
 check "клиент: свой профиль открыт"       200 "$(code -b /tmp/insaff-portal.jar "$B/api/portal/me")"

@@ -1,4 +1,4 @@
-import type { PGlite } from '@electric-sql/pglite'
+import type { Db } from '../db/types'
 import { escapeHtml } from '../utils/telegram'
 import { money, date } from '../../shared/format'
 import { PAYMENT_KINDS, PAYMENT_METHODS, type PaymentKind, type PaymentMethod } from '../../shared/types'
@@ -14,7 +14,7 @@ import { PAYMENT_KINDS, PAYMENT_METHODS, type PaymentKind, type PaymentMethod } 
  * не шлём.
  */
 
-export async function orderCreatedMessage(db: PGlite, orderId: number): Promise<string | null> {
+export async function orderCreatedMessage(db: Db, orderId: number): Promise<string | null> {
   const { rows } = await db.query<any>(
     `select o.number, o.deadline, c.name as client_name, u.name as manager_name,
             f.total, (select count(*)::int from order_items i where i.order_id = o.id) as items
@@ -38,7 +38,7 @@ export async function orderCreatedMessage(db: PGlite, orderId: number): Promise<
   ].filter(Boolean).join('\n')
 }
 
-export async function paymentMessage(db: PGlite, paymentId: number): Promise<string | null> {
+export async function paymentMessage(db: Db, paymentId: number): Promise<string | null> {
   const { rows } = await db.query<any>(
     `select p.amount, p.kind, p.method, o.number, c.name as client_name, f.due
        from payments p
@@ -67,7 +67,7 @@ export async function paymentMessage(db: PGlite, paymentId: number): Promise<str
  * а не двумя, — чтобы утро не начиналось с двух почти одинаковых уведомлений.
  * «Завтра» и «просрочено» считаются от app_today(), то есть по Ташкенту.
  */
-export async function dailyMessage(db: PGlite): Promise<string | null> {
+export async function dailyMessage(db: Db): Promise<string | null> {
   const tomorrow = (await db.query<any>(
     `select o.number, c.name as client_name, f.due
        from orders o

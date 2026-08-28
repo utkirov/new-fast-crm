@@ -1,5 +1,5 @@
 import ExcelJS from 'exceljs'
-import type { PGlite } from '@electric-sql/pglite'
+import type { Db } from '../db/types'
 import { summaryReport, clientsReport, deviationsReport } from './queries'
 
 export type ReportKind = 'summary' | 'clients' | 'deviations'
@@ -22,7 +22,7 @@ function header(sheet: ExcelJS.Worksheet, titles: string[], widths: number[]) {
  * иначе директор не сможет сложить колонку прямо в Excel.
  */
 export async function buildWorkbook(
-  db: PGlite, report: ReportKind, from: string, to: string,
+  db: Db, report: ReportKind, from: string, to: string,
 ): Promise<Buffer> {
   const wb = new ExcelJS.Workbook()
   wb.creator = 'INSAFF CRM'

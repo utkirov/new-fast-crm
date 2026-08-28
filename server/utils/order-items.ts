@@ -1,14 +1,14 @@
 import { createError } from 'h3'
-import type { PGlite, Transaction } from '@electric-sql/pglite'
+import type { Queryable } from '../db/types'
 import { id as parseId, dec, intOrNull } from './validate'
 
 /**
  * Соединение или открытая транзакция — снаружи разницы нет, обеим нужен
  * только query(). Роуты, которые пишут состав, зовут это внутри
- * db.transaction(): у PGlite одно соединение на процесс, и голые
- * begin/commit двух одновременных запросов перепутались бы между собой.
+ * db.transaction(): голые begin/commit не резервируют соединение, между
+ * ними стоит await, и второй запрос успевает влезть внутрь.
  */
-export type Db = PGlite | Transaction
+export type Db = Queryable
 
 export interface ItemInput {
   priceItemId: number

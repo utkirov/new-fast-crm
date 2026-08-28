@@ -1,4 +1,4 @@
-import type { PGlite } from '@electric-sql/pglite'
+import type { Db } from '../db/types'
 
 /**
  * Отчёты живут отдельно от роутов: одни и те же цифры отдаются и в JSON,
@@ -7,7 +7,7 @@ import type { PGlite } from '@electric-sql/pglite'
  * Период по умолчанию — с первого числа текущего месяца по сегодня, причём
  * «сегодня» берётся из app_today(), а не из часов браузера.
  */
-export async function resolvePeriod(db: PGlite, query: Record<string, unknown>) {
+export async function resolvePeriod(db: Db, query: Record<string, unknown>) {
   const today = String((await db.query<{ d: string }>('select app_today()::text d')).rows[0]!.d)
   const iso = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? '')) ? String(v) : null)
   return {
@@ -21,7 +21,7 @@ export async function resolvePeriod(db: PGlite, query: Record<string, unknown>) 
  * Это разные вещи, и сводить их в одну строку нельзя: заказ мая может быть
  * оплачен в июле.
  */
-export async function summaryReport(db: PGlite, from: string, to: string) {
+export async function summaryReport(db: Db, from: string, to: string) {
   const one = async (sql: string, params: unknown[] = []) =>
     (await db.query<any>(sql, params)).rows[0]
 
@@ -75,7 +75,7 @@ export async function summaryReport(db: PGlite, from: string, to: string) {
  * Отчёт по клиентам. Заказы и суммы — за период, накопление и действующая
  * скидка — за всё время: накопление по определению не имеет периода.
  */
-export async function clientsReport(db: PGlite, from: string, to: string) {
+export async function clientsReport(db: Db, from: string, to: string) {
   const { rows } = await db.query<any>(
     `select c.id, c.name,
             count(o.id)::int             as orders_count,
@@ -102,7 +102,7 @@ export async function clientsReport(db: PGlite, from: string, to: string) {
  * Отклонения цены от прайса. Отклонение не запрещено — его показывают,
  * чтобы директор видел, где и на сколько менеджеры правят цену под тираж.
  */
-export async function deviationsReport(db: PGlite, from: string, to: string) {
+export async function deviationsReport(db: Db, from: string, to: string) {
   const { rows } = await db.query<any>(
     `select i.id, o.id as order_id, o.number, o.created_at, c.name as client_name,
             i.name_snapshot, i.unit, i.qty, i.list_price, i.price, i.sum,

@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { PGlite } from '@electric-sql/pglite'
+import { createPgliteDb } from '../server/db/driver-pglite'
 import { freshDb, rows, one } from './helpers'
 import { migrate } from '../server/db/migrate'
 import { migrationsFromDisk } from '../server/db/migrations-fs'
@@ -49,14 +49,14 @@ describe('Фаза 0, сценарий 1: база создаётся с нул�
     // Postgres пишет значения последовательности в WAL блоками по 32. Если база
     // закрылась нечисто, при следующем старте она поднимает последовательность
     // до записанной границы — и номер заказа прыгает: INS-2026-0034 →
-    // INS-2026-0067. Поэтому server/db/client.ts обязан звать close() при
-    // остановке процесса; тест закрепляет, что чистого закрытия достаточно.
+    // INS-2026-0067. Поэтому драйвер встроенной базы обязан звать close()
+    // при остановке процесса; тест закрепляет, что чистого закрытия хватает.
+    //
+    // На настоящем Postgres этой беды нет вовсе — тест про встроенный движок.
     const dir = mkdtempSync(join(tmpdir(), 'insaff-seq-'))
     const numbers: number[] = []
     for (let i = 0; i < 3; i++) {
-      const db = new PGlite(dir)
-      await db.waitReady
-      await db.exec("set timezone = 'Asia/Tashkent';")
+      const db = await createPgliteDb(dir, { standalone: false })
       if (i === 0) await migrate(db, migrationsFromDisk())
       numbers.push(Number((await db.query<{ n: string }>(
         "select nextval('order_number_seq') n")).rows[0]!.n))
