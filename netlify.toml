@@ -1,0 +1,29 @@
+# Сборка и развёртывание на Netlify.
+#
+# Nuxt сам подставляет пресет Nitro для Netlify, когда видит окружение
+# площадки, — задавать его руками не нужно и вредно: пресеты меняются
+# вместе с версией Nitro.
+
+[build]
+  command = "pnpm run build"
+  # Nitro для Netlify складывает статику сюда, а функции — в .netlify
+  publish = "dist"
+
+[build.environment]
+  # Сборка Nuxt 4 на ноде 20 не идёт: используется transformWithOxc
+  NODE_VERSION = "22"
+  # Флаги pnpm из .npmrc площадка читает сама, но раскладку задаём явно:
+  # Nuxt резолвит @nuxt/vite-builder из корневого node_modules
+  PNPM_FLAGS = "--shamefully-hoist"
+
+[functions]
+  # Встроенная база на площадке не нужна: приложение работает с Postgres,
+  # и driver-pglite подгружается только когда DATABASE_URL пуст. Тридцать
+  # мегабайт WASM в функции — это половина лимита в 50 МБ, потраченная
+  # на код, который там никогда не выполнится.
+  #
+  # Если когда-нибудь понадобится встроенная база в облаке — убрать строку.
+  included_files = ["!node_modules/@electric-sql/**"]
+
+# Расписание утренней сводки объявлено в самой функции
+# (netlify/functions/daily-notify.mts, export const config).

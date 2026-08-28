@@ -1,10 +1,9 @@
-import { useDb } from '../../db/client'
-import { dailyMessage } from '../../notify/messages'
-import { sendTelegram } from '../../utils/telegram'
+import { runDailyNotify } from '../../notify/daily-run'
 
 /**
- * Утренняя сводка по срокам. Расписание задано в nuxt.config, запустить руками
- * можно из Nitro DevTools или через /_nitro/tasks в разработке.
+ * Утренняя сводка по срокам. Расписание задано в nuxt.config и работает
+ * там, где есть долгоживущий процесс. На serverless его нет — там ту же
+ * работу запускает POST /api/tasks/daily по расписанию площадки.
  */
 export default defineTask({
   meta: {
@@ -12,9 +11,6 @@ export default defineTask({
     description: 'Сроки на завтра и просрочка — в Telegram',
   },
   async run() {
-    const text = await dailyMessage(await useDb())
-    if (!text) return { result: 'сроков и просрочек нет, сообщение не отправлено' }
-    const sent = await sendTelegram(text)
-    return { result: sent ? 'сводка отправлена' : 'Telegram не настроен или недоступен' }
+    return { result: await runDailyNotify() }
   },
 })

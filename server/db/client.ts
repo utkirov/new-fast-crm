@@ -30,6 +30,15 @@ export function useDb(): Promise<Db> {
   if (!ready) {
     ready = (async () => {
       const dsn = url()
+      if (!dsn && process.env.NETLIFY) {
+        // На площадке встроенной базы нет физически: она исключена из
+        // бандла. Пустой DATABASE_URL здесь — не «работаем локально»,
+        // а забытая переменная окружения, и молчать об этом нельзя.
+        throw new Error(
+          'DATABASE_URL не задан. В облаке приложение работает только с внешним '
+          + 'Postgres — добавьте строку подключения в переменные окружения.',
+        )
+      }
       const db = dsn
         ? (await import('./driver-pg')).createPgDb(dsn)
         : await (await import('./driver-pglite')).createPgliteDb(DATA_DIR)

@@ -33,6 +33,7 @@
     "vue-router": "^4.6.3"
   },
   "devDependencies": {
+    "@netlify/functions": "^6.0.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^22",
     "@types/pdfmake": "^0.3.3",
