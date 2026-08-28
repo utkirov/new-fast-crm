@@ -1,0 +1,214 @@
+<script setup lang="ts">
+import type { PriceItem, PriceGroup } from '~~/shared/types'
+import { money } from '~~/shared/format'
+
+/**
+ * Одна услуга целиком: розница, закупка, наценка и сетка тиражей.
+ *
+ * Прайс правят раз в месяц, а смотрят каждый день, поэтому на экране одна
+ * карточка, а не 52 формы разом: так видно всё об услуге и нечего перепутать
+ * с соседней строкой.
+ *
+ * Черновик правится на месте — карточка меняет поля переданного объекта,
+ * а сохраняет его страница: она же знает, создание это или правка.
+ */
+const props = defineProps<{
+  item: PriceItem
+  groups: PriceGroup[]
+  canEdit: boolean
+  /** Закупку и наценку видят только директор и финансист. */
+  canSeeCost: boolean
+  busy: boolean
+  isNew: boolean
+}>()
+defineEmits<{ save: [], cancel: [] }>()
+
+const groupOptions = computed(() => [
+  { id: null as number | null, name: 'Без группы' },
+  ...props.groups,
+])
+
+const times = (k: number | null) => (k ? '×' + k.toFixed(2).replace('.', ',') : '—')
+const markupOf = (price: unknown, cost: unknown) => {
+  const c = unmask(cost)
+  return c ? unmask(price) / c : null
+}
+
+const itemMarkup = computed(() => markupOf(props.item.price, props.item.cost))
+const outsourced = computed(() => props.item.cost !== null && props.item.cost !== undefined)
+const tiers = computed(() => props.item.tiers ?? [])
+
+/**
+ * Цена, растущая с тиражом, — почти всегда опечатка в файле подрядчика.
+ * Не запрещаем, показываем: запретить значит спорить с бумагой заказчика.
+ */
+const risesAt = (i: number) =>
+  i > 0 && unmask(tiers.value[i]!.price) > unmask(tiers.value[i - 1]!.price)
+
+let key = 0
+const addTier = () => props.item.tiers!.push({ min_qty: '', price: '', cost: null, __k: --key })
+const dropTier = (i: number) => props.item.tiers!.splice(i, 1)
+
+/**
+ * Наценка на всю сетку разом. Закупку не трогаем — она из файла подрядчика;
+ * пересчитывается только то, что мы берём с клиента. Ступени без закупки
+ * пропускаются: печатаем сами, наценке не от чего считаться.
+ */
+function applyMarkup(k = 1.5) {
+  const it = props.item
+  if (it.cost) it.price = maskMoney(String(Math.round(unmask(it.cost) * k)))
+  for (const t of it.tiers ?? []) {
+    if (t.cost) t.price = maskMoney(String(Math.round(unmask(t.cost) * k)))
+  }
+}
+</script>
+
+<template>
+  <Card class="p-card-plain">
+    <template #content>
+      <div class="flex items-start gap-4">
+        <div class="min-w-0 flex-1">
+          <InputText
+            v-if="canEdit" v-model="item.name" fluid
+            class="!text-lg !font-medium" placeholder="Печать баннера"
+          />
+          <h2 v-else class="truncate text-xl font-medium">{{ item.name }}</h2>
+        </div>
+        <label v-if="canEdit" class="flex shrink-0 items-center gap-2 pt-2.5 text-sm">
+          <Checkbox v-model="item.active" binary /> В работе
+        </label>
+      </div>
+
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        <Tag v-if="canSeeCost && outsourced" value="подрядчик" severity="success" />
+        <Tag v-else-if="canSeeCost && !isNew" value="печатаем сами" severity="secondary" />
+        <Tag v-if="!item.active" value="выключена" severity="danger" />
+      </div>
+
+      <div class="mt-5 grid grid-cols-2 gap-5">
+        <label class="block">
+          <span class="label">Группа</span>
+          <Select
+            v-model="item.group_id" :options="groupOptions" option-label="name"
+            option-value="id" :disabled="!canEdit" fluid class="mt-1"
+          />
+        </label>
+        <label class="block">
+          <span class="label">Единица</span>
+          <InputText v-model="item.unit" :disabled="!canEdit" fluid class="mt-1" placeholder="шт, м²" />
+        </label>
+      </div>
+
+      <!-- Три числа, из которых складывается цена. Закупка и наценка только
+           для тех, кто видит финансы: это тот же класс данных, что прибыль. -->
+      <div class="mt-5 grid gap-4" :class="canSeeCost ? 'grid-cols-3' : 'grid-cols-1'">
+        <div class="rounded-xl border border-rule px-4 py-3">
+          <div class="label">Розница</div>
+          <InputText
+            v-if="canEdit" class="num mt-1" inputmode="numeric" fluid
+            :model-value="String(item.price)"
+            @update:model-value="item.price = maskMoney(String($event ?? ''))"
+          />
+          <div v-else class="num mt-1 text-xl font-medium">{{ money(item.price) }}</div>
+        </div>
+        <template v-if="canSeeCost">
+          <div class="rounded-xl border border-rule px-4 py-3">
+            <div class="label">Закупка</div>
+            <div class="num mt-1 text-xl font-medium">
+              {{ outsourced ? money(item.cost!) : '—' }}
+            </div>
+          </div>
+          <div class="rounded-xl border border-rule px-4 py-3">
+            <div class="label">Наценка</div>
+            <div class="num mt-1 text-xl font-medium" :style="itemMarkup ? { color: 'var(--color-spot)' } : undefined">
+              {{ times(itemMarkup) }}
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <div class="label mb-2 mt-7">Тиражи · «от количества — цена за единицу»</div>
+
+      <DataTable :value="tiers" data-key="__k">
+        <template #empty>
+          <span v-if="unmask(item.price)" class="text-ink70">
+            Тиражей нет — в заказ пойдёт розничная цена {{ money(item.price) }}, сколько бы ни
+            заказали. Добавьте ступень, если у подрядчика есть скидка за объём.
+          </span>
+          <span v-else class="text-ink70">
+            Укажите розничную цену — она пойдёт в заказ при любом количестве. Ступени
+            нужны, только если у подрядчика есть скидка за объём.
+          </span>
+        </template>
+
+        <Column header="Тираж" style="width: 190px">
+          <template #body="{ index }">
+            <div class="flex items-center gap-2">
+              <span class="text-sm text-ink45">от</span>
+              <InputText
+                class="num" style="width: 96px" inputmode="decimal" :disabled="!canEdit"
+                :model-value="String(tiers[index]!.min_qty)"
+                :aria-label="`Тираж, строка ${index + 1}`"
+                @update:model-value="tiers[index]!.min_qty = maskQty(String($event ?? ''))"
+              />
+              <span class="text-sm text-ink45">{{ item.unit }}</span>
+            </div>
+          </template>
+        </Column>
+
+        <Column v-if="canSeeCost" header="Закупка" style="width: 150px">
+          <template #body="{ data }">
+            <span class="num block text-ink70">{{ data.cost === null ? '—' : money(data.cost) }}</span>
+          </template>
+        </Column>
+
+        <Column header="Продажа" style="width: 170px">
+          <template #body="{ index }">
+            <InputText
+              class="num" inputmode="numeric" fluid :disabled="!canEdit"
+              :model-value="String(tiers[index]!.price)"
+              :aria-label="`Цена, строка ${index + 1}`"
+              @update:model-value="tiers[index]!.price = maskMoney(String($event ?? ''))"
+            />
+          </template>
+        </Column>
+
+        <Column v-if="canSeeCost" header="Наценка" style="width: 110px">
+          <template #body="{ data }">
+            <span class="num block" :style="data.cost ? { color: 'var(--color-spot)' } : undefined">
+              {{ times(markupOf(data.price, data.cost)) }}
+            </span>
+          </template>
+        </Column>
+
+        <Column style="width: 130px">
+          <template #body="{ index }">
+            <div class="flex items-center justify-end gap-1">
+              <Tag v-if="risesAt(index)" value="дороже" severity="danger"
+                   v-tooltip.left="'Цена выше предыдущей ступени — проверьте прайс подрядчика'" />
+              <Button
+                v-if="canEdit" severity="danger" text rounded size="small"
+                :aria-label="`Убрать тираж, строка ${index + 1}`"
+                v-tooltip.top="'Убрать тираж'" @click="dropTier(index)"
+              >✕</Button>
+            </div>
+          </template>
+        </Column>
+      </DataTable>
+
+      <div v-if="canEdit" class="mt-5 flex flex-wrap items-center gap-2 border-t border-rule pt-5">
+        <Button :label="isNew ? 'Создать услугу' : 'Сохранить'" :loading="busy" @click="$emit('save')" />
+        <Button v-if="isNew" label="Отмена" severity="secondary" text @click="$emit('cancel')" />
+        <Button label="Добавить тираж" severity="secondary" outlined @click="addTier" />
+        <Button
+          v-if="canSeeCost && outsourced" label="Наценка ×1,5 на все ступени"
+          severity="secondary" outlined @click="applyMarkup()"
+        />
+        <p v-if="canSeeCost && outsourced" class="ml-auto max-w-xs text-right text-xs text-ink45">
+          Закупка приходит из файла подрядчика и правится его повторной загрузкой,
+          а не здесь.
+        </p>
+      </div>
+    </template>
+  </Card>
+</template>

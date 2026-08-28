@@ -17,7 +17,8 @@ describe('Фаза 0, сценарий 1: база создаётся с нул�
     const applied = await rows(ctx.db, 'select name from _migrations order by name')
     expect(applied.map(r => r.name)).toEqual(
       ['0001_init.sql', '0002_order_item_price_ref.sql', '0003_audit_log.sql',
-       '0004_clients_and_price_groups.sql'])
+       '0004_clients_and_price_groups.sql', '0005_price_cost.sql',
+       '0006_checklist_and_payment_note.sql', '0007_client_portal.sql'])
   })
 
   it('справочники заполнены', async () => {

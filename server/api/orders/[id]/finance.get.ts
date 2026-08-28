@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
   if (!rows[0]) throw createError({ statusCode: 404, message: 'Заказ не найден' })
 
   const payments = await db.query(
-    `select id, date, amount, kind, method from payments
+    `select id, date, amount, kind, method, note from payments
       where order_id = $1 order by date desc, id desc`,
     [orderId],
   )

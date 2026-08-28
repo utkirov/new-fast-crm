@@ -7,8 +7,15 @@ export default defineEventHandler(async (event) => {
   const clientId = parseId(getRouterParam(event, 'id'), 'Клиент')
   const db = await useDb()
 
+  // Колонки поимённо, а не c.*: с появлением кабинета в таблице лежит
+  // password_hash, и звёздочка вынесла бы его в ответ всем ролям.
+  // Наружу идёт только признак «доступ выдан».
   const { rows } = await db.query(
-    `select c.*, s.accumulated, client_discount(c.id) as discount
+    `select c.id, c.name, c.type, c.phone, c.telegram, c.referred_by, c.birthday,
+            c.contact_name, c.contact_role, c.inn, c.bank_details, c.lang,
+            c.start_amount, c.manual_discount, c.note, c.active, c.created_at,
+            (c.password_hash is not null) as portal,
+            s.accumulated, client_discount(c.id) as discount
        from clients c join client_stats s on s.id = c.id
       where c.id = $1`,
     [clientId],

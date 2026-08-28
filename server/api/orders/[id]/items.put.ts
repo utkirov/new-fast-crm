@@ -13,14 +13,9 @@ export default defineEventHandler(async (event) => {
   const exists = (await db.query('select 1 from orders where id = $1', [orderId])).rows[0]
   if (!exists) throw createError({ statusCode: 404, message: 'Заказ не найден' })
 
-  await db.exec('begin;')
-  try {
-    await replaceItems(db, orderId, items)
-    await db.exec('commit;')
-  } catch (e) {
-    await db.exec('rollback;')
-    throw e
-  }
+  // Транзакция кита, а не exec('begin'): см. пояснение в orders/index.post.ts.
+  await db.transaction(tx => replaceItems(tx, orderId, items))
+
   await audit(db, user, 'update', 'order', orderId, `Изменён состав, позиций: ${items.length}`)
   return { ok: true }
 })

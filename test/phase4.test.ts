@@ -58,7 +58,7 @@ describe('Фаза 4: тексты уведомлений', () => {
       [id])).id)
     const first = (await paymentMessage(db(), part))!
     expect(first).toContain(money(200_000))
-    expect(first).toContain('предоплата, наличные')
+    expect(first).toContain('аванс, наличные')
     expect(first).toContain(`Остаток к оплате: ${money(total - 200_000)}`)
 
     const rest = Number((await one(db(),

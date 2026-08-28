@@ -95,6 +95,12 @@ check "через ступень нельзя никому"   400 "$(code -b /tm
 
 echo "Фаза 2 — деньги закрыты от менеджера"
 check "менеджер: финансы заказа закрыты"  403 "$(code -b /tmp/insaff-mgr.jar "$B/api/orders/$order/finance")"
+
+# Чек-лист двигают те же, кто двигает статус. Позиция взята несуществующая
+# намеренно: роль проверяется до поиска строки, поэтому у допущенного ответ
+# 404 «позиции нет», а у недопущенного — 403. Так видно именно границу прав.
+check "менеджер: чек-лист открыт"       404 "$(code -b /tmp/insaff-mgr.jar -X PATCH "$B/api/orders/$order/checklist"   -H 'content-type: application/json' -d '{"itemId":999999,"done":true}')"
+check "финансист: чек-лист закрыт"      403 "$(code -b /tmp/insaff-fin.jar -X PATCH "$B/api/orders/$order/checklist"   -H 'content-type: application/json' -d '{"itemId":999999,"done":true}')"
 check "менеджер: категории расходов закрыты" 403 "$(code -b /tmp/insaff-mgr.jar "$B/api/expense-categories")"
 check "менеджер: внести оплату нельзя"    403 "$(code -b /tmp/insaff-mgr.jar -X POST "$B/api/orders/$order/payments"   -H 'content-type: application/json' -d '{"amount":1000,"kind":"prepay","method":"cash"}')"
 check "менеджер: добавить расход нельзя"  403 "$(code -b /tmp/insaff-mgr.jar -X POST "$B/api/orders/$order/expenses"   -H 'content-type: application/json' -d '{"category":"paper","amount":1000}')"
@@ -140,6 +146,36 @@ check "директор не снимает с себя роль"   400 "$(code 
 # Журнал должен был записать действия, которые смоук совершил выше.
 if body -b /tmp/insaff-dir.jar "$B/api/audit" | grep -q '"entity"'; then
   echo "  ok      журнал пишется  — действия смоука попали в audit_log"
+
+# ── Кабинет клиента ─────────────────────────────────────────────────────
+# Сессия клиента и сессия сотрудника не пересекаются: у клиента в сессии нет
+# ключа `user`, поэтому requireUserSession отбивает его на каждом служебном
+# роуте сам. Проверяем обе стороны — и что клиент не войдёт внутрь системы,
+# и что сотрудник не войдёт в кабинет.
+echo "Кабинет клиента"
+
+pclient=$(body -b /tmp/insaff-dir.jar -X POST "$B/api/clients" -H 'content-type: application/json'   -d '{"name":"Smoke Portal","type":"person","lang":"ru","phone":"+998 91 555-44-33"}' | id_of)
+
+check "директор: выдал доступ в кабинет" 200 "$(code -b /tmp/insaff-dir.jar -X POST "$B/api/clients/$pclient/portal"   -H 'content-type: application/json' -d '{"password":"smoke-portal"}')"
+check "менеджер: доступ выдать не может"  403 "$(code -b /tmp/insaff-mgr.jar -X POST "$B/api/clients/$pclient/portal"   -H 'content-type: application/json' -d '{"password":"smoke-portal"}')"
+
+check "клиент: вход по телефону"          200 "$(code -c /tmp/insaff-portal.jar -X POST "$B/api/portal/login"   -H 'content-type: application/json' -d '{"phone":"998915554433","password":"smoke-portal"}')"
+check "клиент: неверный пароль отклонён"  401 "$(code -X POST "$B/api/portal/login"   -H 'content-type: application/json' -d '{"phone":"998915554433","password":"nope"}')"
+
+check "клиент: свои заказы открыты"       200 "$(code -b /tmp/insaff-portal.jar "$B/api/portal/orders")"
+check "клиент: свой профиль открыт"       200 "$(code -b /tmp/insaff-portal.jar "$B/api/portal/me")"
+
+check "клиент: общий список заказов закрыт" 401 "$(code -b /tmp/insaff-portal.jar "$B/api/orders")"
+check "клиент: клиенты закрыты"             401 "$(code -b /tmp/insaff-portal.jar "$B/api/clients")"
+check "клиент: прайс закрыт"                401 "$(code -b /tmp/insaff-portal.jar "$B/api/price")"
+check "клиент: сводка закрыта"              401 "$(code -b /tmp/insaff-portal.jar "$B/api/reports/summary")"
+check "клиент: финансы заказа закрыты"      401 "$(code -b /tmp/insaff-portal.jar "$B/api/orders/$order/finance")"
+check "клиент: чужой заказ не открывается"  404 "$(code -b /tmp/insaff-portal.jar "$B/api/portal/orders/$order")"
+check "клиент: чужой чек не скачивается"    404 "$(code -b /tmp/insaff-portal.jar "$B/api/portal/orders/$order/receipt.pdf")"
+
+check "сотрудник: кабинет закрыт"           401 "$(code -b /tmp/insaff-dir.jar "$B/api/portal/me")"
+check "гость: кабинет закрыт"               401 "$(code "$B/api/portal/me")"
+
 else
   echo "  ПРОВАЛ  журнал пуст, хотя выше были создания и правки"
   fail=1

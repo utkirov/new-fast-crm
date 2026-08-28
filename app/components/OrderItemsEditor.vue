@@ -1,10 +1,49 @@
 <script setup lang="ts">
-import type { PriceItem } from '~~/shared/types'
+import type { PriceItem, PriceGroup } from '~~/shared/types'
 import type { ItemRow } from '~/utils/order'
 import { money, num } from '~~/shared/format'
 
 const rows = defineModel<ItemRow[]>({ required: true })
 const props = defineProps<{ priceItems: PriceItem[], disabled?: boolean }>()
+const emit = defineEmits<{ priceAdded: [id: number] }>()
+
+/**
+ * Услуги нет в прайсе — заводим не выходя из заказа.
+ *
+ * Прайс правит только директор: цена услуги — это деньги компании, и решение
+ * о ней не принимается на бегу при наборе заказа. Менеджеру видна подсказка,
+ * а не кнопка, которая ответит 403.
+ */
+const { user } = useUserSession()
+const canAddToPrice = computed(() => user.value?.role === 'director')
+
+const { data: groups } = await useFetch<PriceGroup[]>('/api/price-groups')
+const groupOptions = computed(() => [
+  { id: null as number | null, name: 'Без группы' },
+  ...(groups.value ?? []),
+])
+
+const freshOpen = ref(false)
+const freshBusy = ref(false)
+const freshError = ref('')
+const fresh = reactive({ name: '', unit: 'шт', price: '', group_id: null as number | null })
+
+async function createPriceItem() {
+  freshError.value = ''
+  freshBusy.value = true
+  try {
+    const { id } = await $fetch<{ id: number }>('/api/price', { method: 'POST', body: { ...fresh } })
+    emit('priceAdded', id)
+    // Строку заводим сразу: услугу добавляли ради этого заказа, а не впрок.
+    rows.value.push({ ...newItemRow(), priceItemId: id, price: fresh.price })
+    freshOpen.value = false
+    Object.assign(fresh, { name: '', unit: 'шт', price: '', group_id: null })
+  } catch (e) {
+    freshError.value = apiError(e)
+  } finally {
+    freshBusy.value = false
+  }
+}
 
 const byId = computed(() => new Map(props.priceItems.map(p => [p.id, p])))
 
@@ -105,13 +144,64 @@ const changed = (r: ItemRow) => {
       </Column>
     </DataTable>
 
-    <div class="mt-4 flex items-center justify-between">
-      <Button v-if="!disabled" label="Добавить позицию" severity="secondary" outlined @click="add" />
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+      <div v-if="!disabled" class="flex flex-wrap items-center gap-2">
+        <Button label="Добавить позицию" severity="secondary" outlined @click="add" />
+        <Button
+          v-if="canAddToPrice" label="Новая услуга в прайсе" severity="secondary" text
+          v-tooltip.top="'Завести услугу и сразу поставить её в заказ'"
+          @click="freshOpen = true"
+        />
+        <span v-else class="text-xs text-ink45">Нужной услуги нет? Её заводит директор.</span>
+      </div>
       <div v-else />
       <div class="text-sm">
         <span class="label">Сумма позиций</span>
         <span class="num ml-3 text-base">{{ money(itemsSubtotal(rows)) }}</span>
       </div>
     </div>
+
+    <Dialog v-model:visible="freshOpen" modal header="Новая услуга в прайсе" style="width: 30rem">
+      <p class="mb-5 text-sm text-ink70">
+        Услуга попадёт в общий прайс и сразу встанет строкой в этот заказ.
+        Сетку тиражей можно задать потом, на странице прайса.
+      </p>
+      <div class="grid grid-cols-2 gap-4">
+        <label class="col-span-2 block">
+          <span class="label">Наименование</span>
+          <InputText v-model="fresh.name" placeholder="Печать баннера" fluid class="mt-1" />
+        </label>
+        <label class="block">
+          <span class="label">Группа</span>
+          <Select
+            v-model="fresh.group_id" :options="groupOptions" option-label="name"
+            option-value="id" fluid class="mt-1"
+          />
+        </label>
+        <label class="block">
+          <span class="label">Единица</span>
+          <InputText v-model="fresh.unit" placeholder="шт, м²" fluid class="mt-1" />
+        </label>
+        <label class="col-span-2 block">
+          <span class="label">Цена за единицу</span>
+          <InputText
+            class="num mt-1" inputmode="numeric" fluid
+            :model-value="fresh.price"
+            @update:model-value="fresh.price = maskMoney(String($event ?? ''))"
+          />
+        </label>
+      </div>
+      <Message v-if="freshError" severity="error" variant="simple" size="small" class="mt-4">
+        {{ freshError }}
+      </Message>
+      <template #footer>
+        <Button label="Отмена" severity="secondary" outlined @click="freshOpen = false" />
+        <Button
+          label="Завести и добавить" :loading="freshBusy"
+          :disabled="!fresh.name.trim() || !fresh.price"
+          @click="createPriceItem"
+        />
+      </template>
+    </Dialog>
   </div>
 </template>

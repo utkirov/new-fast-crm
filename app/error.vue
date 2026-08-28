@@ -7,7 +7,11 @@ const props = defineProps<{ error: { statusCode: number, message?: string } }>()
 
 const explain = computed(() => {
   if (props.error.statusCode === 404) return 'Такой страницы нет. Проверьте адрес.'
-  if (props.error.statusCode === 403) return 'У вашей роли нет доступа к этому разделу.'
+  // У 403 текст свой и всегда наш — его пишут requireRole и проверка раздела
+  // в middleware. Для остальных кодов сообщение техническое, его не показываем.
+  if (props.error.statusCode === 403) {
+    return props.error.message || 'У вашей роли нет доступа к этому разделу.'
+  }
   if (props.error.statusCode === 401) return 'Сессия закончилась. Войдите заново.'
   return 'Что-то сломалось. Попробуйте ещё раз, а если повторится — скажите директору.'
 })

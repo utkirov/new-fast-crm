@@ -95,4 +95,36 @@ describe('Фаза 1, сценарии 12–14: чек', () => {
     }
     expect(missing).toEqual([])
   })
+
+  /**
+   * Цвет в чеке работает, а не украшает: зелёным помечен итог, красным —
+   * непогашенный остаток. Проверяем оба, потому что перепутанные местами
+   * они врут клиенту ровно наоборот.
+   */
+  it('итог зелёный, а остаток красный только когда он есть', () => {
+    const base: ReceiptData = {
+      number: 'INS-2026-0001', date: '2026-05-14', deadline: '2026-05-20',
+      clientName: 'ООО «Пример»', lang: 'ru',
+      items: [{ name: 'Визитки', unit: 'шт', qty: 100, price: 500, sum: 50000 }],
+      subtotal: 50000, discountPercent: 1, total: 49500, paid: 0, due: 49500,
+    }
+    const colors = (d: unknown, out: string[] = []): string[] => {
+      if (Array.isArray(d)) d.forEach(n => colors(n, out))
+      else if (d && typeof d === 'object') {
+        const o = d as Record<string, unknown>
+        if (typeof o.color === 'string') out.push(o.color)
+        if (typeof o.fillColor === 'string') out.push(o.fillColor)
+        Object.values(o).forEach(n => colors(n, out))
+      }
+      return out
+    }
+
+    const withDebt = colors(receiptDoc(base))
+    expect(withDebt).toContain('#088666')   // зелёный акцент есть
+    expect(withDebt).toContain('#c9431c')   // остаток горит
+
+    const settled = colors(receiptDoc({ ...base, paid: 49500, due: 0 }))
+    expect(settled).toContain('#088666')
+    expect(settled).not.toContain('#c9431c') // долга нет — и красного нет
+  })
 })

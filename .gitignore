@@ -17,3 +17,6 @@ design/*.html
 .agents/
 .claude/skills/
 skills-lock.json
+
+# макет прайса: содержит закупочные цены подрядчика, в репозиторий не идёт
+public/price-variants.html

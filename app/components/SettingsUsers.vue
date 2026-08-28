@@ -73,6 +73,7 @@ const save = (u: ManagedUser) => act(async () => {
       <Column header="Новый пароль" style="width: 210px">
         <template #body="{ data: u }">
           <Password
+            prompt-label="Введите пароль"
             v-model="passwords[u.id]" :feedback="false" toggle-mask fluid
             placeholder="не менять" autocomplete="new-password"
           />
@@ -106,6 +107,7 @@ const save = (u: ManagedUser) => act(async () => {
         <label style="width: 200px">
           <span class="label">Пароль</span>
           <Password
+            prompt-label="Введите пароль"
             v-model="fresh.password" :feedback="false" toggle-mask fluid
             required autocomplete="new-password" input-class="mt-1"
           />

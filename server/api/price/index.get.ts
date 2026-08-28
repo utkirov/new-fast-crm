@@ -1,20 +1,28 @@
-import { requireUser } from '../../utils/auth'
+import { requireUser, canSeeFinance } from '../../utils/auth'
 import { useDb } from '../../db/client'
 
 /**
  * Прайс видят все роли. Позиция приходит вместе с группой и сеткой тиражей —
  * страница прайса и форма состава показывают одно и то же, без второго запроса.
+ *
+ * Закупочная цена аутсорса — тот же класс данных, что spent и profit:
+ * менеджеру она не приходит вовсе. Не скрыта в интерфейсе, а вырезана
+ * запросом, как в order_finance_public.
  */
 export default defineEventHandler(async (event) => {
-  await requireUser(event)
+  const user = await requireUser(event)
   const db = await useDb()
   const all = String(getQuery(event).all ?? '') === '1'
+  const withCost = canSeeFinance(user.role)
 
   const { rows } = await db.query(
     `select i.id, i.name, i.unit, i.price, i.active, i.group_id,
+            case when $2 then i.cost end as cost,
             g.name as group_name,
             coalesce(
-              (select json_agg(json_build_object('min_qty', t.min_qty, 'price', t.price)
+              (select json_agg(json_build_object(
+                                 'min_qty', t.min_qty, 'price', t.price,
+                                 'cost', case when $2 then t.cost end)
                                order by t.min_qty)
                  from price_tiers t where t.price_item_id = i.id),
               '[]'::json) as tiers
@@ -22,7 +30,7 @@ export default defineEventHandler(async (event) => {
        left join price_groups g on g.id = i.group_id
       where ($1 or i.active)
       order by g.sort nulls last, g.name nulls last, i.active desc, i.name`,
-    [all],
+    [all, withCost],
   )
   return rows
 })

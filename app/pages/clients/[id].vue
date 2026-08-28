@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { type Client, CLIENT_TYPES, LANGS } from '~~/shared/types'
-import { money, percent, toIsoDate, fromIsoDate } from '~~/shared/format'
+import { type Client, type Order, CLIENT_TYPES, LANGS } from '~~/shared/types'
+import { money, date, percent, toIsoDate, fromIsoDate } from '~~/shared/format'
 
 definePageMeta({ title: 'Клиент' })
 
@@ -19,6 +19,8 @@ const blank = {
 }
 const form = reactive({ ...blank })
 const client = ref<Client | null>(null)
+/** Есть ли у клиента доступ в кабинет — приходит из роута карточки. */
+const portal = ref(false)
 
 /** Физлицо и юрлицо различаются набором полей, а не отдельной сущностью. */
 const legal = computed(() => form.type === 'legal')
@@ -32,6 +34,7 @@ if (!isNew.value) {
   client.value = data.value ?? null
   const c = data.value as Record<string, any> | null
   if (c) {
+    portal.value = !!c.portal
     Object.assign(form, {
       ...blank,
       name: c.name, type: c.type, lang: c.lang, active: c.active,
@@ -45,8 +48,45 @@ if (!isNew.value) {
   }
 }
 
+/**
+ * Заказы клиента. Отдельного маршрута не нужно: список заказов давно умеет
+ * фильтр по клиенту, к нему просто никто не обращался.
+ */
+const { data: orders } = isNew.value
+  ? { data: ref<Order[]>([]) }
+  : await useFetch<Order[]>('/api/orders', { query: { clientId: route.params.id } })
+
 const error = ref('')
 const busy = ref(false)
+
+/**
+ * Доступ клиента в кабинет. Выдаёт и отзывает только директор: логин —
+ * телефон клиента, пароль директор передаёт ему сам. Самостоятельной
+ * регистрации нет намеренно.
+ */
+const portalPassword = ref('')
+const portalNote = ref('')
+const portalBusy = ref(false)
+
+async function portalAct(body: Record<string, unknown>) {
+  portalNote.value = ''
+  error.value = ''
+  portalBusy.value = true
+  try {
+    const r = await $fetch<{ portal: boolean }>(`/api/clients/${route.params.id}/portal`, {
+      method: 'POST', body,
+    })
+    portal.value = r.portal
+    portalPassword.value = ''
+    portalNote.value = r.portal
+      ? 'Пароль сохранён. Передайте его клиенту — входить он будет по своему телефону.'
+      : 'Доступ отозван.'
+  } catch (e) {
+    error.value = apiError(e)
+  } finally {
+    portalBusy.value = false
+  }
+}
 
 async function save() {
   error.value = ''
@@ -217,6 +257,39 @@ async function save() {
         </label>
       </div>
 
+      <div v-if="isDirector && !isNew" class="mt-6 border-t border-rule pt-5">
+        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <span class="label">Кабинет клиента</span>
+          <Tag v-if="portal" value="доступ выдан" severity="success" />
+          <Tag v-else value="доступа нет" severity="secondary" />
+        </div>
+        <p class="mt-1.5 max-w-prose text-xs text-ink45">
+          Клиент входит на <span class="num">/portal</span> по своему телефону и этому паролю.
+          Видит только свои заказы, накопление и остаток к оплате — расходов и прибыли
+          в кабинете нет. Без телефона доступ выдать нельзя: входить будет нечем.
+        </p>
+        <div class="mt-3 flex flex-wrap items-end gap-3">
+          <label class="block" style="width: 230px">
+            <span class="label">{{ portal ? 'Новый пароль' : 'Пароль' }}</span>
+            <Password
+              prompt-label="Введите пароль"
+              v-model="portalPassword" :feedback="false" toggle-mask fluid class="mt-1"
+              input-class="w-full" autocomplete="new-password"
+            />
+          </label>
+          <Button
+            :label="portal ? 'Сменить пароль' : 'Выдать доступ'" severity="secondary" outlined
+            :loading="portalBusy" :disabled="!portalPassword"
+            @click="portalAct({ password: portalPassword })"
+          />
+          <Button
+            v-if="portal" label="Отозвать" severity="danger" text :loading="portalBusy"
+            @click="portalAct({ revoke: true })"
+          />
+        </div>
+        <p v-if="portalNote" class="mt-2 text-xs" style="color: var(--color-spot)">{{ portalNote }}</p>
+      </div>
+
       <div v-if="!isNew" class="mt-5 flex items-center gap-2">
         <Checkbox v-model="form.active" input-id="client-active" binary />
         <label for="client-active" class="cursor-pointer text-sm">Клиент работает с нами</label>
@@ -232,5 +305,61 @@ async function save() {
         <Button label="Отмена" severity="secondary" outlined as="router-link" to="/clients" />
       </div>
     </form>
+
+    <!-- Заказы клиента. Раньше карточка показывала только реквизиты, и чтобы
+         увидеть, что человек у нас заказывал, приходилось идти в общий список
+         и искать по имени. -->
+    <section v-if="!isNew" class="mt-6">
+      <div class="mb-3 flex items-end justify-between gap-4">
+        <h2 class="text-lg font-medium">Заказы клиента</h2>
+        <Button
+          label="Создать заказ" size="small" severity="secondary" outlined
+          as="router-link" :to="`/orders/new?clientId=${route.params.id}`"
+        />
+      </div>
+
+      <div class="p-card-plain overflow-hidden">
+        <DataTable :value="orders ?? []" data-key="id" sort-field="deadline" :sort-order="-1" removable-sort>
+          <template #empty>
+            <span class="text-ink70">Заказов у этого клиента ещё не было.</span>
+          </template>
+
+          <Column field="number" header="Номер" sortable style="width: 160px">
+            <template #body="{ data }">
+              <NuxtLink
+                :to="`/orders/${data.id}`"
+                class="num !text-left font-medium underline decoration-rule underline-offset-4 hover:decoration-ink"
+              >{{ data.number }}</NuxtLink>
+            </template>
+          </Column>
+
+          <Column field="deadline" header="Срок" sortable style="width: 120px">
+            <template #body="{ data }">
+              <span class="num !text-left" :style="data.overdue ? { color: 'var(--color-flag)' } : undefined">
+                {{ date(data.deadline) }}
+              </span>
+            </template>
+          </Column>
+
+          <Column field="status" header="Статус" sortable style="width: 190px">
+            <template #body="{ data }">
+              <OrderStage :milestone="data.milestone" :name="data.status_name" />
+            </template>
+          </Column>
+
+          <Column field="total" header="Сумма договора" sortable style="width: 160px">
+            <template #body="{ data }"><span class="num block">{{ money(data.total) }}</span></template>
+          </Column>
+
+          <Column field="due" header="Остаток" sortable style="width: 150px">
+            <template #body="{ data }">
+              <span class="num block" :style="Number(data.due) > 0 ? { color: 'var(--color-flag)' } : undefined">
+                {{ money(data.due) }}
+              </span>
+            </template>
+          </Column>
+        </DataTable>
+      </div>
+    </section>
   </div>
 </template>

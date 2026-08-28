@@ -5,15 +5,31 @@ import { money, percent, toIsoDate } from '~~/shared/format'
 
 definePageMeta({ title: 'Новый заказ' })
 
+const route = useRoute()
 const { data: clients } = await useFetch<Client[]>('/api/clients')
 const { data: priceItems } = await useFetch<PriceItem[]>('/api/price')
+// «Сегодня» с сервера: по этой же дате считается просрочка.
+const { data: period } = await useFetch<{ from: string, to: string }>('/api/period')
 
-const clientId = ref<number | null>(null)
+/** Отключённого клиента в новый заказ не предлагаем — за этим его и отключают. */
+const activeClients = computed(() => (clients.value ?? []).filter(c => c.active))
+
+// С карточки клиента приходят по ссылке /orders/new?clientId=7.
+const clientId = ref<number | null>(Number(route.query.clientId) || null)
 const deadline = ref<Date | null>(null)
 const comment = ref('')
 const rows = ref<ItemRow[]>([{ priceItemId: null, qty: '1', price: '' }])
 
 const client = computed(() => clients.value?.find(c => c.id === clientId.value) ?? null)
+
+/**
+ * Срок в прошлом не запрещаем — задним числом заводят настоящие заказы, —
+ * но говорим вслух: иначе заказ молча создаётся сразу просроченным.
+ */
+const deadlinePast = computed(() => {
+  const d = toIsoDate(deadline.value)
+  return !!d && !!period.value && d < period.value.to
+})
 
 // Скидку не отправляем: её ставит триггер по клиенту. Здесь только предпросмотр.
 const subtotal = computed(() => itemsSubtotal(rows.value))
@@ -58,7 +74,7 @@ async function create() {
         <label class="block">
           <span class="label">Клиент</span>
           <Select
-            v-model="clientId" :options="clients ?? []" option-label="name" option-value="id"
+            v-model="clientId" :options="activeClients" option-label="name" option-value="id"
             placeholder="Выберите клиента" filter fluid class="mt-1"
           />
           <span v-if="client" class="mt-1 block text-xs text-ink45">
@@ -72,6 +88,9 @@ async function create() {
         <label class="block">
           <span class="label">Срок готовности</span>
           <DatePicker v-model="deadline" date-format="dd.mm.yy" show-icon fluid class="mt-1" />
+          <span v-if="deadlinePast" class="mt-1 block text-xs" style="color: var(--color-flag)">
+            Срок в прошлом — заказ сразу попадёт в просроченные.
+          </span>
         </label>
 
         <label class="block">

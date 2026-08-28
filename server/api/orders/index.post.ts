@@ -20,25 +20,31 @@ export default defineEventHandler(async (event) => {
   const items = parseItems(body?.items)
 
   const db = await useDb()
-  await db.exec('begin;')
-  try {
-    const { rows } = await db.query<{ id: string, number: string }>(
+
+  // db.transaction, а не exec('begin'): соединение у PGlite одно на процесс,
+  // и голые begin/commit двух одновременных запросов складываются в одну
+  // транзакцию — откат первого унёс бы записи второго. transaction() берёт
+  // на себя эксклюзивную блокировку соединения.
+  const order = await db.transaction(async (tx) => {
+    const { rows } = await tx.query<{ id: string, number: string }>(
       `insert into orders (client_id, manager_id, deadline, comment)
        values ($1,$2,$3,$4) returning id, number`,
       [clientId, user.id, deadline, comment],
     )
-    const order = rows[0]!
-    await replaceItems(db, Number(order.id), items)
-    await db.exec('commit;')
-    await audit(db, user, 'create', 'order', Number(order.id),
-      `Заказ ${order.number}, позиций: ${items.length}`)
+    const created = rows[0]!
+    await replaceItems(tx, Number(created.id), items)
+    return created
+  })
 
+  await audit(db, user, 'create', 'order', Number(order.id),
+    `Заказ ${order.number}, позиций: ${items.length}`)
+
+  // Заказ без состава — черновик: сумма нулевая, и уведомление «Сумма
+  // договора: 0 сум» только сбивает с толку. Уйдёт, когда появятся позиции.
+  if (items.length) {
     const message = await orderCreatedMessage(db, Number(order.id))
     if (message) sendInBackground(message)
-
-    return { id: Number(order.id), number: order.number }
-  } catch (e) {
-    await db.exec('rollback;')
-    throw e
   }
+
+  return { id: Number(order.id), number: order.number }
 })

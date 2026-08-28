@@ -15,6 +15,9 @@ export default defineEventHandler(async (event) => {
   const status = Number(query.status ?? 0) || 0
   const clientId = Number(query.clientId ?? 0) || 0
   const overdue = String(query.overdue ?? '') === '1'
+  // mine=1 вместо managerId: «мои заказы» не должно зависеть от того,
+  // знает ли интерфейс свой собственный id.
+  const managerId = String(query.mine ?? '') === '1' ? user.id : 0
 
   const view = financeView(user.role)
   const money = canSeeFinance(user.role)
@@ -24,19 +27,24 @@ export default defineEventHandler(async (event) => {
   const { rows } = await db.query(
     `select o.id, o.number, o.created_at, o.deadline, o.status, o.discount_percent, o.comment,
             c.id as client_id, c.name as client_name,
+            o.manager_id, u.name as manager_name,
             st.name as status_name, st.milestone,
             (o.deadline < app_today() and o.status < 40) as overdue,
+            pr.items as items_total, pr.done as items_done, pr.ratio as progress,
             ${money}
        from orders o
        join clients c        on c.id = o.client_id
        join order_statuses st on st.code = o.status
        join ${view} f         on f.id = o.id
+       join order_progress pr  on pr.id = o.id
+       left join users u      on u.id = o.manager_id
       where ($1 = '' or o.number ilike '%' || $1 || '%' or c.name ilike '%' || $1 || '%')
         and ($2 = 0 or o.status = $2)
         and ($3 = 0 or c.id = $3)
         and (not $4 or (o.deadline < app_today() and o.status < 40))
+        and ($5 = 0 or o.manager_id = $5)
       order by o.created_at desc, o.id desc`,
-    [q, status, clientId, overdue],
+    [q, status, clientId, overdue, managerId],
   )
   return rows
 })

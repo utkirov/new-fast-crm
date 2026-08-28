@@ -76,6 +76,10 @@ export interface PriceGroup {
 export interface PriceTier {
   min_qty: Money
   price: Money
+  /** Ключ строки для DataTable: у тиража нет собственного id в форме. */
+  __k?: number
+  /** закупочная цена подрядчика; null — печатаем сами. Менеджеру не приходит */
+  cost?: Money | null
 }
 
 export interface PriceItem {
@@ -83,6 +87,8 @@ export interface PriceItem {
   name: string
   unit: string
   price: Money
+  /** закупочная цена подрядчика; null — печатаем сами. Менеджеру не приходит */
+  cost?: Money | null
   active: boolean
   group_id: number | null
   group_name?: string | null
@@ -102,6 +108,9 @@ export interface OrderItem {
   price: Money
   sum: Money
   price_changed: boolean
+  /** Чек-лист: позиция сделана и заметка цеха по ней. */
+  done: boolean
+  note?: string | null
 }
 
 export interface OrderStatus {
@@ -121,12 +130,22 @@ export interface Order {
   milestone: number
   is_final?: boolean
   overdue: boolean
+  /** Готовность по чек-листу состава: сколько позиций из скольких. */
+  items_total?: number
+  items_done?: number
+  /** Доля готовых позиций, 0…1. null — позиций нет, заказ ещё черновик. */
+  progress?: string | number | null
   discount_percent: number
   comment: string | null
   client_id: number
   client_name: string
   client_phone?: string | null
   client_lang?: Lang
+  /** Контакты клиента для окна «Клиент» в карточке заказа. */
+  client_type?: ClientType
+  client_telegram?: string | null
+  client_contact_name?: string | null
+  client_contact_role?: string | null
   manager_name?: string | null
   subtotal: Money
   total: Money
@@ -143,12 +162,13 @@ export type PaymentKind = 'prepay' | 'postpay'
 export type PaymentMethod = 'cash' | 'transfer' | 'card'
 
 /**
- * Разделение prepay/postpay менеджер ставит руками — автоматического правила
- * заказчик пока не дал. Подписи объясняют, что имеется в виду.
+ * Тип оплаты выводится, а не выбирается: первая оплата по заказу — аванс,
+ * все следующие — просто оплата. Правило заказчика; руками его не ставят,
+ * иначе три менеджера заполнят поле тремя способами.
  */
 export const PAYMENT_KINDS: Record<PaymentKind, string> = {
-  prepay: 'Предоплата',
-  postpay: 'Постоплата',
+  prepay: 'Аванс',
+  postpay: 'Оплата',
 }
 
 export const PAYMENT_METHODS: Record<PaymentMethod, string> = {
@@ -163,6 +183,7 @@ export interface Payment {
   amount: Money
   kind: PaymentKind
   method: PaymentMethod
+  note?: string | null
 }
 
 export interface Expense {

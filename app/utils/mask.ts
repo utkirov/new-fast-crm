@@ -34,6 +34,14 @@ export function maskMoney(v: string): string {
 export const maskQty = (v: string) =>
   String(v).replace(/[^\d.,]/g, '').replace(',', '.').replace(/(\..*)\./g, '$1')
 
+/**
+ * Обратная маске: снимает пробелы разрядов и запятую, чтобы посчитать на
+ * клиенте. Повторяет clean() из server/utils/validate.ts — разряды ставит
+ * Intl, а он разделяет неразрывным пробелом, и Number() на нём спотыкается.
+ */
+export const unmask = (v: unknown) =>
+  Number(String(v ?? '').replace(/[\s\u00A0]/g, '').replace(',', '.')) || 0
+
 /** Процент 0–100 без ведущих нулей. */
 export function maskPercent(v: string): string {
   const d = String(v).replace(/\D/g, '').slice(0, 3)

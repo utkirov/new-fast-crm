@@ -21,13 +21,24 @@ export function parseTiers(raw: unknown): TierInput[] {
   return list
 }
 
-/** Сетка переписывается целиком — строк единицы, сверять по id дороже. */
+/**
+ * Сетка переписывается целиком — строк единицы, сверять по id дороже.
+ *
+ * Закупочная цена при этом переносится по тиражу: она приходит из файла
+ * подрядчика, а не из формы прайса. Без переноса правка названия услуги
+ * обнуляла бы расход по аутсорсу, и заказ показывал бы стопроцентную прибыль.
+ */
 export async function replaceTiers(db: PGlite, itemId: number, tiers: TierInput[]) {
+  const before = await db.query<{ min_qty: string, cost: string | null }>(
+    'select min_qty, cost from price_tiers where price_item_id = $1', [itemId],
+  )
+  const cost = new Map(before.rows.map(r => [Number(r.min_qty), r.cost]))
+
   await db.query('delete from price_tiers where price_item_id = $1', [itemId])
   for (const t of tiers) {
     await db.query(
-      'insert into price_tiers (price_item_id, min_qty, price) values ($1,$2,$3)',
-      [itemId, t.min_qty, t.price],
+      'insert into price_tiers (price_item_id, min_qty, price, cost) values ($1,$2,$3,$4)',
+      [itemId, t.min_qty, t.price, cost.get(t.min_qty) ?? null],
     )
   }
 }

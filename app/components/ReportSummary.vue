@@ -15,7 +15,33 @@ const marginText = computed(() =>
 </script>
 
 <template>
-  <div v-if="data" class="grid grid-cols-3 gap-6">
+  <div v-if="data">
+    <!-- Верхняя строка — то, ради чего сводку открывают: выручка, прибыль,
+         маржа, долг. Шкалы держат доли от выручки, а не выдуманный ряд. -->
+    <div class="tiles mb-6">
+      <StatTile
+        icon="money" label="Сумма договоров" :value="money(data.revenue)"
+        hint="заказы за период, по дате создания"
+      />
+      <StatTile
+        icon="check" label="Прибыль" :value="money(data.profit)"
+        hint="сумма договоров минус расходы"
+        :share="Number(data.revenue) > 0 ? Number(data.profit) / Number(data.revenue) : 0"
+        :alarm="Number(data.profit) < 0"
+      />
+      <StatTile
+        icon="box" label="Маржа" :value="marginText"
+        hint="доля прибыли в сумме договоров"
+        :share="data.margin ?? 0" tone="info"
+      />
+      <StatTile
+        icon="alert" label="Дебиторка" :value="money(data.debt)"
+        :hint="`просрочено заказов: ${num(data.overdue_count)}`"
+        tone="flag" :alarm="Number(data.debt) > 0"
+      />
+    </div>
+
+    <div class="grid grid-cols-3 gap-6">
     <div class="p-card-plain p-6">
       <div class="label mb-4">Заказы за период</div>
       <p class="mb-4 text-xs text-ink45">Считаются по дате создания заказа.</p>
@@ -98,6 +124,7 @@ const marginText = computed(() =>
         class="mt-6" fluid severity="secondary" outlined
         label="Показать просроченные" as="router-link" to="/orders?overdue=1"
       />
+    </div>
     </div>
   </div>
 </template>

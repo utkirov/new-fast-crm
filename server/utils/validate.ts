@@ -68,6 +68,16 @@ export function isoDate(v: unknown, field: string): string {
   return s
 }
 
+/**
+ * То же, но пустое значение допустимо: null означает «поставь значение
+ * по умолчанию» — для оплат и расходов это app_today() в самом запросе.
+ * Пустую строку в ::date отдавать нельзя, Postgres ответит стектрейсом.
+ */
+export function isoDateOrNull(v: unknown, field: string): string | null {
+  const s = String(v ?? '').trim()
+  return s === '' ? null : isoDate(s, field)
+}
+
 export function id(v: unknown, field = 'Идентификатор'): number {
   const n = Number(v)
   if (!Number.isInteger(n) || n <= 0) throw bad(`«${field}»: неверный идентификатор`)

@@ -5,47 +5,58 @@
 @import "tailwindcss";
 @import "tailwindcss-primeui";
 
-@import "@fontsource/ibm-plex-sans/400.css";
-@import "@fontsource/ibm-plex-sans/500.css";
-@import "@fontsource/ibm-plex-sans/600.css";
-@import "@fontsource/ibm-plex-mono/400.css";
-@import "@fontsource/ibm-plex-mono/500.css";
+/* Inter Variable: один файл на все начертания, включая 500 и 600.
+   IBM Plex убран из интерфейса — в PDF-чеке он остался, там свои .woff
+   в server/pdf/fonts и от npm-пакета они не зависят. */
+@import "@fontsource-variable/inter";
 
-/* Оформление «Разворот»: светлое и просторное.
-   Меняются палитра, отбивки и форма — типографика остаётся прежней,
-   IBM Plex. Она держит и интерфейс, и PDF-чек, и менять её ради
-   палитры значило бы разъехаться с документом. */
+/* Оформление «Bloom»: светло-серый лист, белая оболочка, три акцента.
+   Палитра снята с референса — зелёный несёт «идёт хорошо», оранжевый
+   «просрочено и должен», синий отвечает за третью, нейтральную величину. */
 @theme {
-  --color-ink:   #171d1b;   /* основной текст, шапка */
-  --color-ink70: #46514e;   /* вторичный текст */
-  --color-ink45: #6a7774;   /* подписи, метки */
-  --color-rule:  #e3e9e6;   /* линии, границы */
-  --color-paper: #f3f6f4;   /* фон приложения */
-  --color-sheet: #ffffff;   /* карточки, таблицы */
+  --color-ink:   #0e0f10;   /* основной текст, крупные числа */
+  --color-ink70: #595d5b;   /* вторичный текст — 6.7:1 */
+  /* Серый подписей у референса #8f928d даёт на белом 3.15:1 — для текста
+     это ниже AA. Притемнён до 4.69:1: оттенок тот же, читается всегда. */
+  --color-ink45: #71756f;   /* подписи, метки, шапка таблицы */
+  --color-rule:  #e7e8e6;   /* линии и рамки карточек */
+  --color-paper: #efefef;   /* фон страницы под оболочкой */
+  --color-sheet: #ffffff;   /* оболочка, карточки, таблицы */
+  --color-sage:  #bdcac6;   /* незаполненная часть шкал и полос */
 
-  /* Акцент один: печатная зелень. Всё, что зовёт нажать, — этого цвета. */
-  --color-spot:      #0b6b4f;
-  --color-spot-soft: #e7f1ed;
+  /* Зелёный — основной акцент: primary-кнопка, выполненные этапы, рост. */
+  --color-spot:      #088666;
+  --color-spot-soft: #e6f2ee;
 
-  --color-flag: #c8442c;    /* просрочка, долг */
+  /* Оранжевый — просрочка, долг, падение.
+     Два оттенка, и это не украшательство: оранжевый референса #e55329 даёт
+     на белом 3.75:1 — хватает для заливки (порог нефункционального
+     элемента 3:1), но не для текста (4.5:1). Суммы и даты просрочки
+     выводятся притемнённым, 4.88:1; полосы и подложки — исходным. */
+  --color-flag:      #c9431c;
+  --color-flag-fill: #e55329;
 
-  /* Контрольная шкала печатного листа. Порядок и цвета не менять. */
-  --color-c: #009fe3;
-  --color-m: #e6007e;
-  --color-y: #ffe000;
-  --color-k: #171d1b;
+  /* Синий — третья категория там, где двух цветов мало. */
+  --color-info:      #0946f2;
 
-  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
 
-  /* Кривые движения. Встроенные ease-* слишком вялые для интерфейса;
-     эти взяты из набора, а не подобраны на глаз. ease-in не используем
-     нигде: он тормозит ровно в тот момент, когда пользователь смотрит. */
+  /* Кривые движения. ease-in не используем нигде: он тормозит ровно
+     в тот момент, когда пользователь смотрит. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* Форма. Карточка крупнее поля — так в референсе. */
+  --radius-card: 16px;
+  --radius-field: 10px;
 }
 
 html, body, #__nuxt { height: 100%; }
+
+/* Поле вокруг оболочки — отступом контейнера, а не полем самой оболочки:
+   верхнее поле схлопнулось бы с полем body и добавило странице лишние
+   20px прокрутки. box-sizing: border-box стоит глобально из preflight. */
+#__nuxt { padding: 1.25rem; }
 
 body {
   background: var(--color-paper);
@@ -54,97 +65,250 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Все числа — моноширинные, с табличными цифрами.
-   Иначе колонки сумм не выстраиваются по разрядам. */
-.num {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  /* Номер заказа и сумма не переносятся: «INS-2026-» на одной строке
-     и «0007» на другой читаются как два разных числа. */
-  white-space: nowrap;
+:focus-visible { outline: 2px solid var(--color-spot); outline-offset: 2px; }
+
+/* ── Оболочка приложения ────────────────────────────────────────
+
+   Референс кладёт весь интерфейс на один белый лист со скруглением,
+   а серым остаётся только поле вокруг. Поэтому прокручивается
+   рабочая область, а не страница: боковое меню и хлебные крошки
+   стоят на месте.                                                 */
+
+.shell {
+  display: flex;
+  height: 100%;
+  background: var(--color-sheet);
+  border: 1px solid var(--color-rule);
+  border-radius: 20px;
+  overflow: hidden;
 }
 
-/* Надзаголовок-метка над полем или блоком */
-.label {
-  font-family: var(--font-mono);
+.shell-side {
+  width: 15.5rem;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--color-rule);
+}
+
+.shell-work {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.shell-scroll { flex: 1; overflow: auto; padding: 1.5rem 1.75rem 2rem; }
+
+/* Хлебные крошки. Липкие внутри рабочей области, а не на странице. */
+.shell-top {
+  flex: none;
+  height: 3.5rem;
+  padding: 0 1.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+/* Знак приложения: цветной квадрат со скруглением — та же форма,
+   что у иконок карточек, только крупнее и в акценте. */
+.brand-mark {
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--color-spot);
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* ── Боковое меню ───────────────────────────────────────────────
+
+   Переход по разделам — десятки раз в день, поэтому движения нет:
+   меняется только цвет, 120 мс.                                    */
+
+.side-nav { padding: 0.5rem 0.75rem; display: flex; flex-direction: column; gap: 0.125rem; }
+
+.side-group {
+  padding: 1rem 0.75rem 0.375rem;
   font-size: 0.6875rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0.04em;
   color: var(--color-ink45);
 }
 
-.sheet { background: var(--color-sheet); }
+.side-link {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-field);
+  font-size: 0.875rem;
+  color: var(--color-ink70);
+  transition: color 120ms var(--ease-out), background-color 120ms var(--ease-out);
+}
+.side-link:hover { color: var(--color-ink); background: #f5f6f5; }
+.side-link.router-link-active {
+  color: var(--color-ink);
+  background: var(--color-spot-soft);
+  font-weight: 500;
+}
+.side-link.router-link-active svg { color: var(--color-spot); }
+.side-link svg { flex: none; color: var(--color-ink45); }
 
-/* Card кита без внутренних отступов — их задаёт сама страница.
-   Свой .card удалён: пара в ките есть. */
+/* Карточка пользователя внизу меню. */
+.side-user {
+  margin-top: auto;
+  padding: 0.875rem;
+  border-top: 1px solid var(--color-rule);
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+.side-avatar {
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+/* ── Карточка ───────────────────────────────────────────────────
+
+   Белая, с рамкой и без тени — теней в референсе нет ни одной,
+   границы делают всю работу.                                      */
+
 .p-card-plain {
   background: var(--color-sheet);
   border: 1px solid var(--color-rule);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
 }
-.tile-card .p-card-body { padding: 0.875rem 1rem; }
-.tile-card .p-card-content { padding: 0; }
 
-/* Поля, кнопки и таблицы теперь даёт PrimeVue — свои классы удалены.
-   Осталось только то, чему в ките нет пары: карточка, плитки, метки,
-   моноширинные числа, статус-полоса и доска. */
-
-:focus-visible { outline: 2px solid var(--color-spot); outline-offset: 2px; }
-
-/* ── Плитки с итогами ───────────────────────────────────────── */
-
-.tiles {
+/* Иконка в шапке карточки: квадрат со скруглением, как в референсе. */
+.card-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: none;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 0.75rem;
+  place-items: center;
+  border-radius: 8px;
+  border: 1px solid var(--color-rule);
+  color: var(--color-ink70);
+}
+
+/* Надзаголовок-метка над блоком или полем. */
+.label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-ink45);
+}
+
+/* Числа набираются тем же Inter, но с табличными цифрами и плотнее:
+   иначе колонки сумм не выстраиваются по разрядам. */
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: -0.01em;
+  text-align: right;
+  /* «INS-2026-» на одной строке и «0007» на другой читаются
+     как два разных числа. */
+  white-space: nowrap;
 }
 
 .flag { color: var(--color-flag); }
 
-/* Полоса этапа: размеры прежнего трека, движение — как было. */
-.order-stage-bar { width: 4.25rem; height: 0.4375rem; flex: none; }
-.order-stage-bar .p-progressbar-value {
-  transition: width 220ms var(--ease-out);
-}
-.order-stage-full { --p-stepper-step-number-size: 1.6rem; }
+/* ── Плитки метрик ──────────────────────────────────────────────
 
-/* ── Статус полосой: «прошли 2 из 4 этапов» ─────────────────── */
+   Крупное число, рядом дельта пилюлей, снизу полосковая шкала —
+   ровно та сборка, что в референсе.                               */
 
-.track {
-  width: 4.25rem;
-  height: 0.4375rem;
-  border-radius: 99px;
-  background: var(--color-spot-soft);
-  overflow: hidden;
-  flex: none;
-}
-.track > i {
-  display: block; height: 100%; border-radius: 99px; background: var(--color-spot);
-  /* Смена этапа — состояние, которое надо заметить. Полоса доезжает,
-     а не перескакивает. Переход, а не кейфреймы: этап можно щёлкнуть дважды. */
-  transition: width 220ms var(--ease-out), background-color 220ms var(--ease-out);
-}
-.track.done > i { background: var(--color-ink); }
-
-/* ── Доска заказов ──────────────────────────────────────────── */
-
-/* Прокрутка живёт здесь, а не на body: иначе вбок уезжает и шапка. */
-.board-scroll { overflow-x: auto; padding-bottom: 0.25rem; }
-
-.board {
+/* Четыре плитки в ряд на офисном мониторе. Порог 175px подобран так,
+   чтобы ряд ломался сразу на две пары, а не на «три и одну»: одинокая
+   плитка во второй строке читается как что-то отдельное. */
+.tiles {
   display: grid;
-  min-width: 62rem;
-  grid-template-columns: repeat(4, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
   gap: 0.75rem;
 }
 
-/* Panel кита в роли колонки: свои рамка и фон у него уже есть,
-   задаём только высоту и раскладку. */
-.board-col { min-height: 26rem; }
-.board-col .p-panel-header { padding: 0.875rem 1rem; background: #fafcfb; }
+.stat-value {
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+/* Полосковая шкала: заполненная часть цветом, остаток — приглушённым.
+   Показывает долю, а не выдуманный ряд значений. */
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 1.875rem;
+}
+.bars > i {
+  flex: 1;
+  height: 100%;
+  border-radius: 1px;
+  background: #ececea;
+  /* Заполнение доезжает, а не перескакивает: доля меняется при смене
+     фильтра, и это как раз то состояние, которое надо заметить. */
+  transition: background-color 220ms var(--ease-out);
+}
+.bars > i.on { background: var(--bar, var(--color-spot)); }
+
+/* ── Этап заказа ────────────────────────────────────────────────*/
+
+/* Класс лежит на корне ProgressBar, поэтому размеры задаются ему самому. */
+.order-stage-bar { width: 4.5rem; height: 0.375rem; flex: none; }
+.order-stage-bar .p-progressbar-value { transition: width 220ms var(--ease-out); }
+.order-stage-full { --p-stepper-step-number-size: 1.6rem; }
+
+/* ── Доска заказов ──────────────────────────────────────────────*/
+
+/* Прокрутка живёт здесь, а не на рабочей области: иначе вбок
+   уезжают и хлебные крошки. */
+.board-scroll { overflow-x: auto; padding-bottom: 0.25rem; }
+
+/* Колонок столько, сколько незакрытых статусов: сетка считает сама, чтобы
+   появление промежуточного статуса не требовало правки числа в CSS. */
+.board {
+  display: grid;
+  min-width: 46rem;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(15rem, 1fr);
+  gap: 0.75rem;
+}
+
+/* На телефоне колонки встают друг под друга: три полосы по 240px на экране
+   в 375px не читаются, а горизонтальная прокрутка доски — не работа. */
+@media (max-width: 47rem) {
+  .board {
+    min-width: 0;
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+  }
+  .board-col { min-height: 0; }
+}
+
+.board-col { min-height: 26rem; border-radius: var(--radius-card); }
+.board-col .p-panel-header {
+  padding: 0.875rem 1rem;
+  background: #fafafa;
+  border-bottom: 1px solid var(--color-rule);
+}
 .board-col .p-panel-content { padding: 0; }
-/* Подсветка колонки, над которой держат карточку. */
 .board-col.over { border-color: var(--color-spot); background: var(--color-spot-soft); }
 
 .board-col-body {
@@ -157,7 +321,7 @@ body {
 .board-card {
   background: var(--color-sheet);
   border: 1px solid var(--color-rule);
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 0.75rem 0.875rem;
 }
 .board-card[draggable="true"] { cursor: grab; }
@@ -173,70 +337,142 @@ body {
   align-items: center;
   gap: 0.375rem;
 }
-.board-move button {
-  width: 1.75rem;
-  height: 1.5rem;
-  line-height: 1;
-  font-size: 0.75rem;
-  border: 1px solid var(--color-rule);
-  border-radius: 6px;
-  background: var(--color-sheet);
-  color: var(--color-ink45);
-  cursor: pointer;
-}
-.board-move button:hover:not(:disabled) {
-  border-color: var(--color-spot);
-  color: var(--color-spot);
-}
-.board-move button:disabled { opacity: 0.35; cursor: default; }
-
-/* Сообщение о запрете или об успешном переносе. */
-.board-toast {
-  position: sticky;
-  bottom: 1rem;
-  margin: 1rem auto 0;
-  width: fit-content;
-  max-width: 90%;
-  background: var(--color-ink);
-  color: #fff;
-  font-size: 0.8125rem;
-  padding: 0.5625rem 1.125rem;
-  border-radius: 9px;
-}
 
 /* ── Движение ───────────────────────────────────────────────────
 
    Гейт частоты пройден по каждому случаю: то, что делают десятки раз
    в день (переход по разделам, наведение на строку), не двигается —
    только цвет. Двигается редкое и осмысленное: смена этапа, перенос
-   карточки, появление сообщения, раскрытие тиражей.                */
+   карточки, появление сообщения.                                    */
 
-/* Карточка под курсором при перетаскивании. Подсветка колонки — это
-   состояние «сюда попадёт», её видно и без движения. */
 .board-col { transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out); }
 .board-card { transition: opacity 120ms var(--ease-out), transform 120ms var(--ease-out); }
 .board-card.dragging { transform: scale(0.98); }
 
-/* Сообщение о переносе: входит снизу и уходит туда же — путь симметричный,
-   поэтому появление читается как «оттуда же и исчезнет». */
+/* «Вернуть» внутри сообщения о переносе. Подчёркивание, а не кнопка кита:
+   на тёмной плашке contrast любая заливка спорит с фоном. */
+.board-undo {
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  opacity: 0.75;
+  cursor: pointer;
+  transition: opacity 120ms var(--ease-out);
+}
+.board-undo:hover:not(:disabled) { opacity: 1; }
+.board-undo:disabled { opacity: 0.4; cursor: default; }
+
+/* Сообщение о переносе: входит снизу и уходит туда же — путь
+   симметричный, поэтому появление читается как «оттуда же и исчезнет». */
 .board-note-enter-active,
 .board-note-leave-active { transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
 .board-note-enter-from,
 .board-note-leave-to { opacity: 0; transform: translateY(8px); }
 
-/* Ошибка формы. Появляется редко, задача — обратная связь. */
-.msg-enter-active, .msg-leave-active { transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
-.msg-enter-from, .msg-leave-to { opacity: 0; transform: translateY(-4px); }
-
-/* Раскрытие тиражей в прайсе. Единственное место, где анимируем height:
-   у аккордеона нет эквивалента через transform. */
+/* Раскрытие тиражей в прайсе. */
 .p-datatable-row-expansion > td { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
   /* Меньше и мягче, а не «ноль»: переходы, которые помогают понять
      происходящее, остаются — уходит перемещение. */
   .board-card.dragging { transform: none; }
-  .board-note-enter-from, .board-note-leave-to,
-  .msg-enter-from, .msg-leave-to { transform: none; }
-  .track > i { transition-duration: 120ms; }
+  .board-note-enter-from, .board-note-leave-to { transform: none; }
+}
+
+/* ── Телефон ────────────────────────────────────────────────────
+
+   Система задумывалась для офисных компьютеров, но заказчик попросил
+   телефон: цеху удобнее отмечать сделанное с того, что в кармане.
+
+   Меняется раскладка, а не содержимое: боковое меню уезжает за край
+   и выдвигается по кнопке, оболочка теряет поля и скругление — на
+   375 пикселях рамка вокруг листа съедает седьмую часть ширины. */
+
+@media (max-width: 47rem) {
+  #__nuxt { padding: 0; }
+  .shell { border: 0; border-radius: 0; }
+
+  .shell-side {
+    position: fixed;
+    z-index: 60;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 16.5rem;
+    background: var(--color-sheet);
+    transform: translateX(-100%);
+    transition: transform 200ms var(--ease-out);
+  }
+  .shell-side.open { transform: none; }
+
+  .nav-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgb(14 15 16 / 0.4);
+    border: 0;
+  }
+
+  .shell-top { padding: 0 1rem; }
+  .shell-scroll { padding: 1rem 1rem 2.5rem; }
+
+  /* На касании перетаскивания нет вовсе: HTML5 drag-and-drop пальцем
+     не работает, и подсказка звала бы делать невозможное. Остаются кнопки. */
+  .board-drag-hint { display: none; }
+}
+
+/* Клавиатурой и мышью меню открывают только на узком экране: на широком
+   оно и так на месте, а кнопка бы висела лишней. */
+.nav-toggle { display: none; }
+@media (max-width: 47rem) { .nav-toggle { display: inline-flex; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .shell-side { transition: none; }
+}
+
+/* Таблицы шире телефона: пусть едет таблица, а не страница. Горизонтальная
+   прокрутка body ломает липкую шапку рабочей области. */
+.p-datatable-table-container { overflow-x: auto; }
+
+/* Окна кита заданы в rem под настольный экран — на телефоне подрезаем. */
+.p-dialog { max-width: calc(100vw - 1.5rem); }
+
+/* ── Кабинет клиента ────────────────────────────────────────────
+
+   Своя оболочка: у клиента нет разделов и ролей, поэтому нет и бокового
+   меню. Одна колонка по центру одинаково читается на телефоне и на
+   настольном экране — второй раскладки здесь не нужно. */
+
+.portal {
+  min-height: 100%;
+  background: var(--color-sheet);
+  border: 1px solid var(--color-rule);
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+.portal-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 4rem;
+  padding: 0 1.5rem;
+  border-bottom: 1px solid var(--color-rule);
+}
+
+.portal-body {
+  flex: 1;
+  width: 100%;
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: 1.75rem 1.5rem 3rem;
+}
+
+@media (max-width: 47rem) {
+  .portal { border: 0; border-radius: 0; }
+  .portal-top { padding: 0 1rem; }
+  .portal-body { padding: 1.25rem 1rem 2.5rem; }
 }

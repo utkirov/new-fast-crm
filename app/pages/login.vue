@@ -24,8 +24,13 @@ async function submit() {
 
 <template>
   <form class="p-card-plain w-full max-w-80 p-8" @submit.prevent="submit">
-    <div class="label mb-1">Типография</div>
-    <h1 class="mb-8 font-mono text-xl font-medium tracking-[0.12em]">INSAFF</h1>
+    <div class="mb-7 flex items-center gap-2.5">
+      <span class="brand-mark">IN</span>
+      <span>
+        <span class="block text-sm font-semibold leading-tight">INSAFF</span>
+        <span class="block text-xs leading-tight text-ink45">Типография</span>
+      </span>
+    </div>
 
     <label class="mb-4 block">
       <span class="label">Логин</span>
@@ -35,6 +40,7 @@ async function submit() {
     <label class="mb-6 block">
       <span class="label">Пароль</span>
       <Password
+        prompt-label="Введите пароль"
         v-model="password" autocomplete="current-password"
         :feedback="false" toggle-mask fluid input-class="mt-1"
       />

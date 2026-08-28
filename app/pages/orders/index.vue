@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Order, OrderStatus } from '~~/shared/types'
-import { money, date, dateInput, percent } from '~~/shared/format'
+import { money, date, percent } from '~~/shared/format'
 
 definePageMeta({ title: 'Заказы' })
 
@@ -15,19 +15,22 @@ const q = ref('')
 const search = refDebounced(q, 250)
 const status = ref(0)
 const overdue = ref(route.query.overdue === '1')
+// «Мои» решает сервер по сессии: интерфейсу не нужно знать свой id.
+const mine = ref(false)
 
 /**
- * Вид живёт в адресе, а не в хранилище: /orders?view=board можно повесить
- * закладкой на мониторе в цехе и отправить ссылкой.
+ * Доска — вид по умолчанию: список открывают, чтобы понять, что горит,
+ * а это и есть доска. Вид живёт в адресе, а не в хранилище: /orders?view=list
+ * можно повесить закладкой и отправить ссылкой.
  */
-const board = computed(() => route.query.view === 'board')
+const board = computed(() => route.query.view !== 'list')
 const setView = (v: 'list' | 'board') =>
-  navigateTo({ query: { ...route.query, view: v === 'board' ? 'board' : undefined } })
+  navigateTo({ query: { ...route.query, view: v === 'list' ? 'list' : undefined } })
 
-const VIEWS = [{ label: 'Список', value: 'list' }, { label: 'Доска', value: 'board' }]
+const VIEWS = [{ label: 'Доска', value: 'board' }, { label: 'Список', value: 'list' }]
 const viewModel = computed({
   get: () => (board.value ? 'board' : 'list'),
-  set: (v: string) => setView(v === 'board' ? 'board' : 'list'),
+  set: (v: string) => setView(v === 'list' ? 'list' : 'board'),
 })
 
 /** Пустой статус в Select значит «все» — 0 читалось бы как код статуса. */
@@ -42,49 +45,30 @@ const rowClass = (o: Order) => (o.overdue ? 'overdue' : '')
 // На доске колонки и есть статусы — фильтр по статусу оставил бы её однорукой.
 watch(board, on => { if (on) status.value = 0 })
 
-/**
- * Плитки отвечают на вопрос про сроки, а не про деньги: список заказов
- * открывают, чтобы понять, что горит и что сдавать, — суммы живут в «Сводке».
- * «Сегодня» приходит с сервера (app_today), часы браузера тут не при делах.
- */
-const { data: period } = await useFetch<{ from: string, to: string }>('/api/period')
-const today = computed(() => period.value?.to ?? '')
-const tomorrow = computed(() => {
-  if (!today.value) return ''
-  const d = new Date(today.value + 'T00:00:00Z')
-  d.setUTCDate(d.getUTCDate() + 1)
-  return d.toISOString().slice(0, 10)
-})
-
-const totals = computed(() => (orders.value ?? []).reduce((a, o) => {
-  const day = dateInput(o.deadline)
-  const open = o.status < 40
-  return {
-    today: a.today + (open && day === today.value ? 1 : 0),
-    tomorrow: a.tomorrow + (open && day === tomorrow.value ? 1 : 0),
-    overdue: a.overdue + (o.overdue ? 1 : 0),
-    ready: a.ready + (o.status === 30 ? 1 : 0),
-  }
-}, { today: 0, tomorrow: 0, overdue: 0, ready: 0 }))
-
 const { data: statuses } = await useFetch<OrderStatus[]>('/api/statuses')
-const { data: orders, status: loading, refresh } = await useFetch<Order[]>('/api/orders', {
+const { data: orders, refresh } = await useFetch<Order[]>('/api/orders', {
   query: {
     q: search,
     status,
     overdue: computed(() => (overdue.value ? '1' : '')),
+    mine: computed(() => (mine.value ? '1' : '')),
   },
 })
+
+/**
+ * Выданный заказ с доски уходит. Доска — это то, что в работе; законченное
+ * копится месяцами и оттеснило бы живое за край экрана. Найти его можно
+ * списком и поиском, там оно никуда не делось.
+ */
+const doneCount = computed(() =>
+  (orders.value ?? []).filter(o => (statuses.value ?? []).some(s => s.is_final && s.code === o.status)).length)
 </script>
 
 <template>
   <div>
-    <div class="mb-6 flex items-end justify-between gap-4">
-      <div>
-        <div class="label mb-1">Работа</div>
-        <h1 class="text-2xl font-medium">Заказы</h1>
-      </div>
-      <div class="flex items-center gap-3">
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <h1 class="text-2xl font-medium">Заказы</h1>
+      <div class="flex flex-wrap items-center gap-3">
         <SelectButton
           v-model="viewModel" :options="VIEWS" option-label="label" option-value="value"
           :allow-empty="false"
@@ -93,8 +77,8 @@ const { data: orders, status: loading, refresh } = await useFetch<Order[]>('/api
       </div>
     </div>
 
-    <div class="mb-4 flex flex-wrap items-center gap-3">
-      <IconField class="max-w-80">
+    <div class="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3">
+      <IconField class="w-full sm:max-w-80">
         <InputIcon>
           <svg width="15" height="15" viewBox="0 0 20 20" fill="none">
             <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.6" />
@@ -111,41 +95,24 @@ const { data: orders, status: loading, refresh } = await useFetch<Order[]>('/api
         <Checkbox v-model="overdue" input-id="only-late" binary />
         <label for="only-late" class="cursor-pointer text-sm">Только просроченные</label>
       </div>
+      <div class="flex items-center gap-2">
+        <Checkbox v-model="mine" input-id="only-mine" binary />
+        <label for="only-mine" class="cursor-pointer text-sm">Только мои</label>
+      </div>
     </div>
 
-    <div v-if="orders?.length" class="tiles mb-5">
-      <Card class="tile-card">
-        <template #content>
-          <div class="text-[0.8125rem] text-ink45">Сдаём сегодня</div>
-          <div class="num !text-left mt-1 text-[1.3125rem] font-medium">{{ totals.today }}</div>
-        </template>
-      </Card>
-      <Card class="tile-card">
-        <template #content>
-          <div class="text-[0.8125rem] text-ink45">Сдаём завтра</div>
-          <div class="num !text-left mt-1 text-[1.3125rem] font-medium">{{ totals.tomorrow }}</div>
-        </template>
-      </Card>
-      <Card class="tile-card">
-        <template #content>
-          <div class="text-[0.8125rem] text-ink45">Просрочено</div>
-          <div class="num !text-left mt-1 text-[1.3125rem] font-medium" :class="{ flag: totals.overdue >0 }">{{ totals.overdue }}</div>
-        </template>
-      </Card>
-      <Card class="tile-card">
-        <template #content>
-          <div class="text-[0.8125rem] text-ink45">Ждёт выдачи</div>
-          <div class="num !text-left mt-1 text-[1.3125rem] font-medium">{{ totals.ready }}</div>
-        </template>
-      </Card>
-    </div>
-
-    <OrderBoard
-      v-if="board"
-      :orders="orders ?? []"
-      :statuses="statuses ?? []"
-      @changed="refresh"
-    />
+    <template v-if="board">
+      <OrderBoard
+        :orders="orders ?? []"
+        :statuses="statuses ?? []"
+        @changed="refresh"
+      />
+      <p v-if="doneCount" class="mt-4 text-sm text-ink45">
+        Выданных заказов: {{ doneCount }}. Их на доске нет —
+        <button type="button" class="underline decoration-rule underline-offset-4 hover:decoration-ink"
+                @click="setView('list')">откройте список</button>.
+      </p>
+    </template>
 
     <DataTable
       v-else
@@ -179,6 +146,12 @@ const { data: orders, status: loading, refresh } = await useFetch<Order[]>('/api
       </Column>
 
       <Column field="client_name" header="Клиент" sortable />
+
+      <Column field="manager_name" header="Менеджер" sortable style="width: 160px">
+        <template #body="{ data }">
+          <span :class="data.manager_name ? '' : 'text-ink45'">{{ data.manager_name ?? '—' }}</span>
+        </template>
+      </Column>
 
       <Column field="deadline" header="Срок" sortable style="width: 130px">
         <template #body="{ data }">

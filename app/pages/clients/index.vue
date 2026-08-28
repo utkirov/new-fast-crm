@@ -51,30 +51,24 @@ const totals = computed(() => (clients.value ?? []).reduce((a, c) => ({
     </div>
 
     <div v-if="clients?.length" class="tiles mb-5">
-      <Card class="tile-card">
-        <template #content>
-          <div class="text-[0.8125rem] text-ink45">Клиентов</div>
-          <div class="num !text-left mt-1 text-[1.3125rem] font-medium">{{ clients.length }}</div>
-        </template>
-      </Card>
-      <Card class="tile-card">
-        <template #content>
-          <div class="text-[0.8125rem] text-ink45">Накоплено за всё время</div>
-          <div class="num !text-left mt-1 text-[1.3125rem] font-medium">{{ money(totals.accumulated) }}</div>
-        </template>
-      </Card>
-      <Card class="tile-card">
-        <template #content>
-          <div class="text-[0.8125rem] text-ink45">Дебиторка</div>
-          <div class="num !text-left mt-1 text-[1.3125rem] font-medium" :class="{ flag: totals.debt >0 }">{{ money(totals.debt) }}</div>
-        </template>
-      </Card>
-      <Card class="tile-card">
-        <template #content>
-          <div class="text-[0.8125rem] text-ink45">Должников</div>
-          <div class="num !text-left mt-1 text-[1.3125rem] font-medium" :class="{ flag: totals.debtors >0 }">{{ totals.debtors }}</div>
-        </template>
-      </Card>
+      <StatTile icon="users" label="Клиентов" :value="clients.length" hint="в показанном списке" />
+      <StatTile
+        icon="money" label="Накоплено за всё время" :value="money(totals.accumulated)"
+        hint="оплаты плюс оборот до системы"
+      />
+      <!-- Без шкалы намеренно: доли, которая бы не врала, тут нет.
+           Долг легко превышает накопленное — несколько крупных открытых
+           заказов, и полоса упирается в край, ничего больше не сообщая.
+           Осмысленное отношение несёт соседняя плитка: должников из всех. -->
+      <StatTile
+        icon="alert" label="Дебиторка" :value="money(totals.debt)"
+        hint="ещё не оплачено по всем заказам" :alarm="totals.debt > 0"
+      />
+      <StatTile
+        icon="users" label="Должников" :value="totals.debtors"
+        :hint="`из ${clients.length} в списке`"
+        :share="totals.debtors / clients.length" tone="flag" :alarm="totals.debtors > 0"
+      />
     </div>
 
     <DataTable
