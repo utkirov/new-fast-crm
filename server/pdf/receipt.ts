@@ -29,6 +29,8 @@ export interface ReceiptData {
   discountPercent: number
   total: number | string
   paid: number | string
+  /** Погашено бонусным счётом. Не тайна вроде расхода — клиент сам его тратит. */
+  bonusRedeemed: number | string
   due: number | string
 }
 
@@ -150,6 +152,14 @@ export function receiptDoc(data: ReceiptData) {
                   { text: `${money(data.total)} ${t.currency}`, alignment: 'right', bold: true, color: SPOT, fillColor: SPOT_SOFT, margin: [0, 3, 6, 3] },
                 ],
                 [{ text: t.paid, color: INK45 }, { text: `${money(data.paid)} ${t.currency}`, alignment: 'right' }],
+                // Строка появляется, только если бонус действительно списан:
+                // ноль здесь не ошибка большинства заказов, показывать нечего.
+                ...(Number(data.bonusRedeemed) > 0
+                  ? [[
+                      { text: t.bonusRedeemed, color: INK45 },
+                      { text: `−${money(data.bonusRedeemed)} ${t.currency}`, alignment: 'right', color: SPOT },
+                    ]]
+                  : []),
                 [
                   { text: t.due, bold: true, color: dueColor },
                   { text: `${money(data.due)} ${t.currency}`, alignment: 'right', bold: true, color: dueColor },

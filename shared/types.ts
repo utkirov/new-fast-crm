@@ -61,15 +61,28 @@ export interface Client {
   accumulated: Money
   /** действующая скидка: manual_discount либо уровень накопления */
   discount: number
+  /** бонусный счёт: 1% с каждой оплаты, тратится на любом будущем заказе */
+  bonus_earned?: Money
+  bonus_spent?: Money
+  bonus_balance?: Money
   orders_count?: number
   /** дебиторка: сумма остатков по всем заказам клиента */
   debt?: Money
+}
+
+export interface PriceCategory {
+  id: number
+  name: string
+  sort: number
 }
 
 export interface PriceGroup {
   id: number
   name: string
   sort: number
+  /** null — группа вне категорий, показывается отдельно. */
+  category_id: number | null
+  category_name?: string | null
 }
 
 /** «от такого количества — такая цена за единицу» */
@@ -92,6 +105,15 @@ export interface PriceItem {
   active: boolean
   group_id: number | null
   group_name?: string | null
+  category_id?: number | null
+  category_name?: string | null
+  /** превью на карточке — data URL; null — фото нет */
+  image?: string | null
+  /** доступные цвета позиции, свободный список */
+  colors?: string[]
+  /** true — печатает подрядчик, расход идёт в POST /api/orders/:id/outsource.
+      Независимо от cost: у своих позиций тоже может быть себестоимость. */
+  is_outsource: boolean
   /** пусто — в заказ идёт розничная price */
   tiers?: PriceTier[]
 }
@@ -147,9 +169,13 @@ export interface Order {
   client_contact_name?: string | null
   client_contact_role?: string | null
   manager_name?: string | null
+  /** остаток на бонусном счёте клиента — до списания по этому заказу */
+  client_bonus_balance: Money
   subtotal: Money
   total: Money
   paid: Money
+  /** списано с бонусного счёта клиента в счёт этого заказа */
+  bonus_redeemed: Money
   due: Money
   /** только для директора и финансиста: менеджеру эти колонки не приходят вовсе */
   spent?: Money
@@ -205,6 +231,7 @@ export interface OrderFinance {
   subtotal: Money
   total: Money
   paid: Money
+  bonus_redeemed: Money
   due: Money
   spent: Money
   profit: Money
@@ -229,7 +256,13 @@ export interface SummaryReport {
   /** состояние на сегодня, от периода не зависит */
   debt: Money
   overdue_count: number
+  avg_order: Money | null
   expenses_by_category: { code: string, name: string, amount: Money }[]
+  /** по дням периода, включая дни без единого заказа */
+  trend: { day: string, revenue: Money, orders_count: number }[]
+  top_services: { name: string, revenue: Money, qty: number, orders_count: number }[]
+  by_category: { name: string, revenue: Money }[]
+  by_status: { code: number, name: string, orders_count: number }[]
 }
 
 export interface ClientReportRow {
@@ -241,6 +274,17 @@ export interface ClientReportRow {
   debt: Money
   accumulated: Money
   discount: number
+}
+
+export interface ManagerReportRow {
+  id: number
+  name: string
+  orders_count: number
+  revenue: Money
+  spent: Money
+  profit: Money
+  debt: Money
+  overdue_count: number
 }
 
 export interface DeviationRow {

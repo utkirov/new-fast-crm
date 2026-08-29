@@ -3,7 +3,7 @@ import type { PriceItem, PriceGroup } from '~~/shared/types'
 import { money } from '~~/shared/format'
 
 /**
- * Одна услуга целиком: розница, закупка, наценка и сетка тиражей.
+ * Одна услуга целиком: розница, закупка, наценка, фото, цвета и сетка тиражей.
  *
  * Прайс правят раз в месяц, а смотрят каждый день, поэтому на экране одна
  * карточка, а не 52 формы разом: так видно всё об услуге и нечего перепутать
@@ -35,12 +35,24 @@ const markupOf = (price: unknown, cost: unknown) => {
 }
 
 const itemMarkup = computed(() => markupOf(props.item.price, props.item.cost))
-const outsourced = computed(() => props.item.cost !== null && props.item.cost !== undefined)
+
+/**
+ * Аутсорс и закупка — два разных факта. Печатает подрядчик или наш цех —
+ * решает эта галка, и только она отвечает за автоматический расход по
+ * аутсорсу (POST /api/orders/:id/outsource). Закупка — просто число,
+ * доступное в обоих случаях: у своих позиций тоже есть себестоимость
+ * (бумага, краска), просто она не идёт в тот расчёт.
+ */
+const outsourceOptions = [
+  { label: 'Печатаем сами', value: false },
+  { label: 'Аутсорс', value: true },
+]
+
 const tiers = computed(() => props.item.tiers ?? [])
 
 /**
- * Цена, растущая с тиражом, — почти всегда опечатка в файле подрядчика.
- * Не запрещаем, показываем: запретить значит спорить с бумагой заказчика.
+ * Цена, растущая с тиражом, — почти всегда опечатка. Не запрещаем,
+ * показываем: запретить значит спорить с тем, что ввёл директор.
  */
 const risesAt = (i: number) =>
   i > 0 && unmask(tiers.value[i]!.price) > unmask(tiers.value[i - 1]!.price)
@@ -50,15 +62,32 @@ const addTier = () => props.item.tiers!.push({ min_qty: '', price: '', cost: nul
 const dropTier = (i: number) => props.item.tiers!.splice(i, 1)
 
 /**
- * Наценка на всю сетку разом. Закупку не трогаем — она из файла подрядчика;
- * пересчитывается только то, что мы берём с клиента. Ступени без закупки
- * пропускаются: печатаем сами, наценке не от чего считаться.
+ * Наценка на всю сетку разом. Закупку не трогаем — пересчитывается только
+ * то, что мы берём с клиента. Ступени без закупки пропускаются: печатаем
+ * сами, наценке не от чего считаться.
  */
 function applyMarkup(k = 1.5) {
   const it = props.item
   if (it.cost) it.price = maskMoney(String(Math.round(unmask(it.cost) * k)))
   for (const t of it.tiers ?? []) {
     if (t.cost) t.price = maskMoney(String(Math.round(unmask(t.cost) * k)))
+  }
+}
+
+/** Фото: сжимается в браузере до превью — на диск и в бакет ничего не идёт. */
+const fileInput = ref<HTMLInputElement | null>(null)
+const imageError = ref('')
+
+async function onImageChange(e: Event) {
+  imageError.value = ''
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  try {
+    props.item.image = await resizeImage(file)
+  } catch {
+    imageError.value = 'Не удалось обработать фото — попробуйте другой файл'
   }
 }
 </script>
@@ -80,8 +109,14 @@ function applyMarkup(k = 1.5) {
       </div>
 
       <div class="mt-3 flex flex-wrap items-center gap-2">
-        <Tag v-if="canSeeCost && outsourced" value="подрядчик" severity="success" />
-        <Tag v-else-if="canSeeCost && !isNew" value="печатаем сами" severity="secondary" />
+        <SelectButton
+          v-if="canEdit" v-model="item.is_outsource" :options="outsourceOptions"
+          option-label="label" option-value="value" :allow-empty="false"
+        />
+        <template v-else-if="!isNew">
+          <Tag v-if="item.is_outsource" value="подрядчик" severity="success" />
+          <Tag v-else value="печатаем сами" severity="secondary" />
+        </template>
         <Tag v-if="!item.active" value="выключена" severity="danger" />
       </div>
 
@@ -96,6 +131,43 @@ function applyMarkup(k = 1.5) {
         <label class="block">
           <span class="label">Единица</span>
           <InputText v-model="item.unit" :disabled="!canEdit" fluid class="mt-1" placeholder="шт, м²" />
+        </label>
+      </div>
+
+      <div class="mt-5 grid grid-cols-2 gap-5">
+        <div>
+          <span class="label">Фото</span>
+          <div class="mt-1 flex items-center gap-3">
+            <Transition name="photo-fade" mode="out-in">
+              <img
+                v-if="item.image" key="photo" :src="item.image" alt=""
+                class="h-16 w-16 rounded-lg border border-rule object-cover"
+              >
+              <div
+                v-else key="placeholder"
+                class="flex h-16 w-16 items-center justify-center rounded-lg border border-dashed border-rule text-xs text-ink45"
+              >нет фото</div>
+            </Transition>
+            <div v-if="canEdit" class="flex flex-col items-start gap-1.5">
+              <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="onImageChange">
+              <Button
+                label="Загрузить фото" size="small" severity="secondary" outlined
+                @click="fileInput?.click()"
+              />
+              <button
+                v-if="item.image" type="button" class="text-xs text-ink45 underline"
+                @click="item.image = null"
+              >Убрать</button>
+            </div>
+          </div>
+          <p v-if="imageError" class="mt-1 text-xs" style="color: var(--color-flag)">{{ imageError }}</p>
+        </div>
+        <label class="block">
+          <span class="label">Цвета</span>
+          <InputTags
+            v-model="item.colors" :disabled="!canEdit" fluid class="mt-1"
+            placeholder="Добавьте цвет и нажмите Enter"
+          />
         </label>
       </div>
 
@@ -114,8 +186,14 @@ function applyMarkup(k = 1.5) {
         <template v-if="canSeeCost">
           <div class="rounded-xl border border-rule px-4 py-3">
             <div class="label">Закупка</div>
-            <div class="num mt-1 text-xl font-medium">
-              {{ outsourced ? money(item.cost!) : '—' }}
+            <InputText
+              v-if="canEdit" class="num mt-1" inputmode="numeric" fluid
+              placeholder="—"
+              :model-value="String(item.cost ?? '')"
+              @update:model-value="item.cost = maskMoney(String($event ?? ''))"
+            />
+            <div v-else class="num mt-1 text-xl font-medium">
+              {{ item.cost != null ? money(item.cost) : '—' }}
             </div>
           </div>
           <div class="rounded-xl border border-rule px-4 py-3">
@@ -157,8 +235,14 @@ function applyMarkup(k = 1.5) {
         </Column>
 
         <Column v-if="canSeeCost" header="Закупка" style="width: 150px">
-          <template #body="{ data }">
-            <span class="num block text-ink70">{{ data.cost === null ? '—' : money(data.cost) }}</span>
+          <template #body="{ index, data }">
+            <InputText
+              v-if="canEdit" class="num" inputmode="numeric" fluid placeholder="—"
+              :model-value="String(tiers[index]!.cost ?? '')"
+              :aria-label="`Закупка, строка ${index + 1}`"
+              @update:model-value="tiers[index]!.cost = maskMoney(String($event ?? ''))"
+            />
+            <span v-else class="num block text-ink70">{{ data.cost == null ? '—' : money(data.cost) }}</span>
           </template>
         </Column>
 
@@ -185,7 +269,7 @@ function applyMarkup(k = 1.5) {
           <template #body="{ index }">
             <div class="flex items-center justify-end gap-1">
               <Tag v-if="risesAt(index)" value="дороже" severity="danger"
-                   v-tooltip.left="'Цена выше предыдущей ступени — проверьте прайс подрядчика'" />
+                   v-tooltip.left="'Цена выше предыдущей ступени — проверьте прайс'" />
               <Button
                 v-if="canEdit" severity="danger" text rounded size="small"
                 :aria-label="`Убрать тираж, строка ${index + 1}`"
@@ -201,13 +285,9 @@ function applyMarkup(k = 1.5) {
         <Button v-if="isNew" label="Отмена" severity="secondary" text @click="$emit('cancel')" />
         <Button label="Добавить тираж" severity="secondary" outlined @click="addTier" />
         <Button
-          v-if="canSeeCost && outsourced" label="Наценка ×1,5 на все ступени"
+          v-if="canSeeCost" label="Наценка ×1,5 на все ступени"
           severity="secondary" outlined @click="applyMarkup()"
         />
-        <p v-if="canSeeCost && outsourced" class="ml-auto max-w-xs text-right text-xs text-ink45">
-          Закупка приходит из файла подрядчика и правится его повторной загрузкой,
-          а не здесь.
-        </p>
       </div>
     </template>
   </Card>

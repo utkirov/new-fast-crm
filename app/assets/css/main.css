@@ -5,51 +5,78 @@
 @import "tailwindcss";
 @import "tailwindcss-primeui";
 
-/* Inter Variable: один файл на все начертания, включая 500 и 600.
-   IBM Plex убран из интерфейса — в PDF-чеке он остался, там свои .woff
-   в server/pdf/fonts и от npm-пакета они не зависят. */
-@import "@fontsource-variable/inter";
+/* Manrope Variable: один файл на все начертания. Пришёл на смену Onest —
+   оформление «Тихий» набирает и текст, и числа одним нейтральным гротеском,
+   без второй, моноширинной гарнитуры для сумм. IBM Plex в интерфейсе
+   по-прежнему нет — в PDF-чеке остался, там свои .woff в server/pdf/fonts
+   и от npm-пакета не зависят. */
+@import "@fontsource-variable/manrope";
 
-/* Оформление «Bloom»: светло-серый лист, белая оболочка, три акцента.
-   Палитра снята с референса — зелёный несёт «идёт хорошо», оранжевый
-   «просрочено и должен», синий отвечает за третью, нейтральную величину. */
+/* Оформление «Тихий»: тёплая бумага вместо белого листа, приглушённые
+   хвойный и глиняный вместо яркого зелёного с оранжевым, синего нет —
+   третья величина (маржа) получает не яркий, а такой же приглушённый
+   грифельно-синий. Для менеджера, который смотрит в этот экран весь
+   рабочий день: ниже контраст фона, крупнее скругления, больше воздуха.
+
+   Тёмный вариант — та же тёплая нейтраль на другой яркости, не холодный
+   серый: пары заданы через light-dark(светлое, тёмное), значение токена
+   одно независимо от режима. Все пары посчитаны по формуле WCAG и потом
+   перепроверены в браузере: текстовые — не ниже 4.5:1 к своему фону. */
 @theme {
-  --color-ink:   #0e0f10;   /* основной текст, крупные числа */
-  --color-ink70: #595d5b;   /* вторичный текст — 6.7:1 */
-  /* Серый подписей у референса #8f928d даёт на белом 3.15:1 — для текста
-     это ниже AA. Притемнён до 4.69:1: оттенок тот же, читается всегда. */
-  --color-ink45: #71756f;   /* подписи, метки, шапка таблицы */
-  --color-rule:  #e7e8e6;   /* линии и рамки карточек */
-  --color-paper: #efefef;   /* фон страницы под оболочкой */
-  --color-sheet: #ffffff;   /* оболочка, карточки, таблицы */
-  --color-sage:  #bdcac6;   /* незаполненная часть шкал и полос */
+  --color-ink:   light-dark(#221f1b, #f1ece3);   /* основной текст, крупные числа */
+  --color-ink70: light-dark(#56514a, #bcb2a2);   /* вторичный текст — 7.7:1 / 8.0:1 */
+  /* Тёплый серый подписей: 4.98:1 к светлому листу, 5.35:1 к тёмной
+     карточке — оба с запасом над порогом 4.5:1, не впритык. */
+  --color-ink45: light-dark(#746e64, #9c9080);   /* подписи, метки, шапка таблицы */
+  --color-rule:  light-dark(#e4ded4, #443a2e);   /* линии и рамки карточек */
+  --color-paper: light-dark(#f0ece6, #1a1713);   /* фон страницы под оболочкой */
+  --color-sheet: light-dark(#fffdfa, #211d18);   /* оболочка, карточки, таблицы */
+  --color-sage:  light-dark(#e4ded4, #443a2e);   /* незаполненная часть шкал и полос — тот же тон, что рамки: Тихий экономит на числе серых */
 
-  /* Зелёный — основной акцент: primary-кнопка, выполненные этапы, рост. */
-  --color-spot:      #088666;
-  --color-spot-soft: #e6f2ee;
+  /* Хвойный — основной акцент: primary-кнопка, выполненные этапы, рост.
+     В тёмном режиме взят светлее — тусклый на тёмном фоне читался бы хуже.
+     5.9:1 / 6.3:1 к своему листу — проходит и как текст, не только заливкой. */
+  --color-spot:      light-dark(#4a6b57, #7fa88f);
+  --color-spot-soft: light-dark(#e6ede8, #1e2b23);
 
-  /* Оранжевый — просрочка, долг, падение.
-     Два оттенка, и это не украшательство: оранжевый референса #e55329 даёт
-     на белом 3.75:1 — хватает для заливки (порог нефункционального
-     элемента 3:1), но не для текста (4.5:1). Суммы и даты просрочки
-     выводятся притемнённым, 4.88:1; полосы и подложки — исходным. */
-  --color-flag:      #c9431c;
-  --color-flag-fill: #e55329;
+  /* Глиняный — просрочка, долг, падение. Один оттенок на текст и на
+     заливку: в отличие от прежнего оранжевого «Bloom», этот проходит
+     4.5:1 сам по себе (5.2:1 / 7.0:1) — второй, более яркий вариант
+     только для заливки здесь не нужен. */
+  --color-flag:      light-dark(#a8543a, #dd9772);
+  --color-flag-fill: light-dark(#a8543a, #dd9772);
 
-  /* Синий — третья категория там, где двух цветов мало. */
-  --color-info:      #0946f2;
+  /* Третья величина (маржа) — приглушённый грифельно-синий, не яркий
+     синий «Bloom»: два цвета вместо трёх — часть того же «оба приглушены». */
+  --color-info: light-dark(#4d6b86, #93b3ce);
 
-  --font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
+  --font-sans: "Manrope Variable", "Manrope", system-ui, sans-serif;
+
+  /* Читаемость карточек: самый мелкий читаемый размер (метки, подписи,
+     мета-текст) поднят с 12px до 13px. Переопределяем переменную темы
+     Tailwind, а не заводим свой размер — так подтягиваются разом и
+     .label, и все инлайновые text-xs по шаблонам, одним значением. */
+  --text-xs: 0.8125rem;
 
   /* Кривые движения. ease-in не используем нигде: он тормозит ровно
      в тот момент, когда пользователь смотрит. */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
-  /* Форма. Карточка крупнее поля — так в референсе. */
-  --radius-card: 16px;
-  --radius-field: 10px;
+  /* Форма. Крупнее, чем в «Bloom» (16/10): «Тихий» смягчает силуэт
+     наравне с палитрой, а не только цветом. */
+  --radius-card: 18px;
+  --radius-field: 11px;
 }
+
+/* Переключатель темы. По умолчанию — как в системе: браузер сам решает,
+   какое значение из каждого light-dark() показать. Явный выбор в интерфейсе
+   (AppSidebar) выставляет data-theme на <html> и здесь только принудительно
+   фиксирует color-scheme — сами цвета не дублируются нигде: они одни,
+   заданы один раз в токенах через light-dark(). */
+:root { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
 
 html, body, #__nuxt { height: 100%; }
 
@@ -79,7 +106,7 @@ body {
   height: 100%;
   background: var(--color-sheet);
   border: 1px solid var(--color-rule);
-  border-radius: 20px;
+  border-radius: 22px;
   overflow: hidden;
 }
 
@@ -98,7 +125,7 @@ body {
   flex-direction: column;
 }
 
-.shell-scroll { flex: 1; overflow: auto; padding: 1.5rem 1.75rem 2rem; }
+.shell-scroll { flex: 1; overflow: auto; padding: 1.75rem 2rem 2.25rem; }
 
 /* Хлебные крошки. Липкие внутри рабочей области, а не на странице. */
 .shell-top {
@@ -119,9 +146,11 @@ body {
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--color-spot);
-  color: #fff;
+  /* Не белый напрямую: тёмный spot ярче светлого, и белый на нём линяет
+     (2.66:1) — тот же расчёт, что у текста на primary-кнопке. */
+  color: light-dark(#fff, #221f1b);
   font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -152,7 +181,7 @@ body {
   color: var(--color-ink70);
   transition: color 120ms var(--ease-out), background-color 120ms var(--ease-out);
 }
-.side-link:hover { color: var(--color-ink); background: #f5f6f5; }
+.side-link:hover { color: var(--color-ink); background: light-dark(#f7f4ee, #2a251e); }
 .side-link.router-link-active {
   color: var(--color-ink);
   background: var(--color-spot-soft);
@@ -178,7 +207,10 @@ body {
   place-items: center;
   border-radius: 999px;
   background: var(--color-ink);
-  color: #fff;
+  /* ink — это «самый сильный нейтральный тон», а не буквально «тёмный»:
+     в тёмном режиме он сам становится светлым, и буквы должны стать
+     тёмными следом, а не остаться белыми на белом. */
+  color: light-dark(#fff, #221f1b);
   font-size: 0.75rem;
   font-weight: 500;
 }
@@ -201,7 +233,7 @@ body {
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: 8px;
+  border-radius: 9px;
   border: 1px solid var(--color-rule);
   color: var(--color-ink70);
 }
@@ -209,7 +241,7 @@ body {
 /* Надзаголовок-метка над блоком или полем. */
 .label {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 500;
   color: var(--color-ink45);
 }
@@ -261,7 +293,7 @@ body {
   flex: 1;
   height: 100%;
   border-radius: 1px;
-  background: #ececea;
+  background: var(--color-sage);
   /* Заполнение доезжает, а не перескакивает: доля меняется при смене
      фильтра, и это как раз то состояние, которое надо заметить. */
   transition: background-color 220ms var(--ease-out);
@@ -272,8 +304,13 @@ body {
 
 /* Класс лежит на корне ProgressBar, поэтому размеры задаются ему самому. */
 .order-stage-bar { width: 4.5rem; height: 0.375rem; flex: none; }
-.order-stage-bar .p-progressbar-value { transition: width 220ms var(--ease-out); }
 .order-stage-full { --p-stepper-step-number-size: 1.6rem; }
+
+/* Полоса доезжает, а не перескакивает — на любой ProgressBar в системе:
+   и этап заказа, и готовность по чек-листу одинаково «состояние, которое
+   надо заметить», см. правило движения ниже. Ничего декоративного или
+   быстро-мигающего среди них нет, поэтому правило общее, а не точечное. */
+.p-progressbar-value { transition: width 220ms var(--ease-out); }
 
 /* ── Доска заказов ──────────────────────────────────────────────*/
 
@@ -305,7 +342,7 @@ body {
 .board-col { min-height: 26rem; border-radius: var(--radius-card); }
 .board-col .p-panel-header {
   padding: 0.875rem 1rem;
-  background: #fafafa;
+  background: light-dark(#f8f5f0, #272219);
   border-bottom: 1px solid var(--color-rule);
 }
 .board-col .p-panel-content { padding: 0; }
@@ -321,7 +358,7 @@ body {
 .board-card {
   background: var(--color-sheet);
   border: 1px solid var(--color-rule);
-  border-radius: 12px;
+  border-radius: 13px;
   padding: 0.75rem 0.875rem;
 }
 .board-card[draggable="true"] { cursor: grab; }
@@ -370,14 +407,53 @@ body {
 .board-note-enter-from,
 .board-note-leave-to { opacity: 0; transform: translateY(8px); }
 
+/* Ошибка формы: тот же путь входа и выхода, только сверху и короче —
+   она стоит рядом с полем, а не над всей доской. Общий класс для всех
+   `<Message severity="error">` в системе: одна форма подсказки, а не
+   одиннадцать точечных решений. */
+.form-error-enter-active,
+.form-error-leave-active { transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
+.form-error-enter-from,
+.form-error-leave-to { opacity: 0; transform: translateY(-4px); }
+
+/* Фото в карточке прайса. Не с нуля — 0.96 и прозрачность, тот же
+   принцип, что у карточки доски при захвате. */
+.photo-fade-enter-active { transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out); }
+.photo-fade-enter-from { opacity: 0; transform: scale(0.96); }
+
+/* Готовность по чек-листу двигает ту же полосу, что этап заказа —
+   ей нужна только сама ширина, transition уже общий (.p-progressbar-value). */
+.checklist-name { transition: color 120ms var(--ease-out); }
+
+/* Переход между страницами. Их открывают десятки раз в день — тот же
+   гейт частоты, что у наведения на строку и у переключения раздела
+   в меню: только прозрачность, никакого сдвига или масштаба. Задан
+   в nuxt.config.ts как app.pageTransition, name: 'page'. */
+.page-enter-active,
+.page-leave-active { transition: opacity 120ms var(--ease-out); }
+.page-enter-from,
+.page-leave-to { opacity: 0; }
+
 /* Раскрытие тиражей в прайсе. */
 .p-datatable-row-expansion > td { overflow: hidden; }
+
+/* Дерево прайса: своя подпись — цена справа, название слева обрезается
+   многоточием. У .p-tree-node-label кита min-width: auto, а это в
+   строгом флексбоксе значит «не сжиматься меньше содержимого» — без
+   явного 0 обрезание не срабатывает, и строка едет вбок вместо того,
+   чтобы остановиться на границе колонки. */
+.p-tree-node-label { min-width: 0; flex: 1 1 auto; }
 
 @media (prefers-reduced-motion: reduce) {
   /* Меньше и мягче, а не «ноль»: переходы, которые помогают понять
      происходящее, остаются — уходит перемещение. */
   .board-card.dragging { transform: none; }
   .board-note-enter-from, .board-note-leave-to { transform: none; }
+  .form-error-enter-from, .form-error-leave-to { transform: none; }
+  .photo-fade-enter-from { transform: none; }
+  /* Бегущий блик скелета — тот же translateX-сдвиг, что и остальное
+     перемещение здесь: гасим движение, блок остаётся просто серым. */
+  .p-skeleton::after { animation: none; }
 }
 
 /* ── Телефон ────────────────────────────────────────────────────
@@ -448,7 +524,7 @@ body {
   min-height: 100%;
   background: var(--color-sheet);
   border: 1px solid var(--color-rule);
-  border-radius: 20px;
+  border-radius: 22px;
   display: flex;
   flex-direction: column;
 }

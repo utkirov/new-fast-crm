@@ -11,9 +11,9 @@ export default defineEventHandler(async (event) => {
   const db = await useDb()
 
   const amount = int(body?.amount, 'Сумма', { min: 1 })
-  const { rows } = await db.query(
+  const { rows } = await db.query<{ id: string, order_id: string }>(
     `update expenses set date = $2, category = $3, amount = $4, note = $5
-      where id = $1 returning id`,
+      where id = $1 returning id, order_id`,
     [
       expenseId,
       isoDate(body?.date, 'Дата'),
@@ -24,6 +24,7 @@ export default defineEventHandler(async (event) => {
   )
   if (!rows[0]) throw createError({ statusCode: 404, message: 'Расход не найден' })
 
-  await audit(db, user, 'update', 'expense', expenseId, `Расход изменён на ${money(amount)}`)
+  await audit(db, user, 'update', 'expense', expenseId, `Расход изменён на ${money(amount)}`,
+    Number(rows[0].order_id))
   return { ok: true }
 })

@@ -89,3 +89,22 @@ export function idOrNull(v: unknown, field = 'Идентификатор'): numb
   if (v === null || v === undefined || String(v).trim() === '') return null
   return id(v, field)
 }
+
+/** Фото позиции — data URL, сжатый клиентом. Пусто — фото нет. */
+export function imageOrNull(v: unknown, field = 'Фото'): string | null {
+  const s = String(v ?? '').trim()
+  if (!s) return null
+  if (!s.startsWith('data:image/')) throw bad(`«${field}»: нужен файл изображения`)
+  if (s.length > 2_000_000) throw bad(`«${field}»: файл слишком большой`)
+  return s
+}
+
+/** Список цветов позиции — свободные короткие строки без дублей. */
+export function colorList(v: unknown, field = 'Цвета'): string[] {
+  if (v === undefined || v === null) return []
+  if (!Array.isArray(v)) throw bad(`«${field}»: список цветов передан неверно`)
+  const list = v.map(x => String(x ?? '').trim()).filter(Boolean)
+  if (list.length > 20) throw bad(`«${field}»: не больше 20 цветов`)
+  for (const c of list) if (c.length > 30) throw bad(`«${field}»: название цвета длиннее 30 символов`)
+  return [...new Set(list)]
+}

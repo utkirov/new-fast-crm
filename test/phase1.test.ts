@@ -8,18 +8,18 @@ describe('Фаза 1, сценарии 4–11: клиент, скидка, со�
   beforeAll(async () => { ctx = await freshDb() })
   afterAll(async () => { await ctx.close() })
 
-  it('4: у нового клиента действующая скидка 1%', async () => {
+  it('4: у нового клиента без индивидуальной скидки действующая скидка 0% — 1% теперь копится бонусом', async () => {
     const id = await newClient(db(), { name: 'ООО «Первый»' })
-    expect((await one(db(), 'select client_discount($1) d', [id])).d).toBe(1)
+    expect((await one(db(), 'select client_discount($1) d', [id])).d).toBe(0)
     expect(Number((await one(db(), 'select accumulated a from client_stats where id = $1', [id])).a)).toBe(0)
   })
 
-  it('5: заказ фиксирует скидку 1 и получает номер вида INS-ГГГГ-0001', async () => {
+  it('5: заказ фиксирует скидку 0 и получает номер вида INS-ГГГГ-0001', async () => {
     const client = await newClient(db(), { name: 'ООО «Второй»' })
     const { id, number } = await newOrder(db(), client, '2026-12-31')
     const year = String((await one(db(), 'select app_today()::text d')).d).slice(0, 4)
     expect(number).toMatch(new RegExp(`^INS-${year}-\\d{4}$`))
-    expect((await one(db(), 'select discount_percent p from orders where id = $1', [id])).p).toBe(1)
+    expect((await one(db(), 'select discount_percent p from orders where id = $1', [id])).p).toBe(0)
   })
 
   it('6: правку discount_percent существующего заказа отклоняет база', async () => {
@@ -48,7 +48,7 @@ describe('Фаза 1, сценарии 4–11: клиент, скидка, со�
 
     const after = await newOrder(db(), client, '2026-12-31')
     expect((await one(db(), 'select discount_percent p from orders where id = $1', [after.id])).p).toBe(10)
-    expect((await one(db(), 'select discount_percent p from orders where id = $1', [before.id])).p).toBe(1)
+    expect((await one(db(), 'select discount_percent p from orders where id = $1', [before.id])).p).toBe(0)
   })
 
   it('8: правка цены в позиции поднимает метку отклонения, снапшот прайса цел', async () => {
@@ -127,7 +127,9 @@ describe('Фаза 1, сценарии 4–11: клиент, скидка, со�
   })
 
   it('состав заказа переписывается целиком и пересчитывает итог', async () => {
-    const client = await newClient(db(), { name: 'ООО «Десятый»' })
+    // Индивидуальная скидка — иначе округление total не от чего проверять:
+    // база больше не даёт 1% сама, порог в discount_tiers теперь нулевой.
+    const client = await newClient(db(), { name: 'ООО «Десятый»', manual_discount: 1 })
     const cards = await priceId(db(), 'Визитки 90×50, 4+4')
     const banner = await priceId(db(), 'Широкоформат, баннер')
     const { id } = await newOrder(db(), client, '2026-12-31', [{ priceItemId: cards, qty: 100, price: null }])

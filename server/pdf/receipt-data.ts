@@ -10,7 +10,7 @@ export async function receiptData(db: Db, orderId: number): Promise<ReceiptData 
   const { rows } = await db.query<any>(
     `select o.number, o.created_at, o.deadline, o.discount_percent,
             c.name as client_name, c.phone as client_phone, c.lang,
-            f.subtotal, f.total, f.paid, f.due
+            f.subtotal, f.total, f.paid, f.bonus_redeemed, f.due
        from orders o
        join clients c on c.id = o.client_id
        join order_finance_public f on f.id = o.id
@@ -42,6 +42,7 @@ export async function receiptData(db: Db, orderId: number): Promise<ReceiptData 
     discountPercent: Number(o.discount_percent),
     total: o.total,
     paid: o.paid,
+    bonusRedeemed: o.bonus_redeemed,
     due: o.due,
   }
 }

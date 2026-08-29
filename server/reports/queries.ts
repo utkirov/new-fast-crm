@@ -59,7 +59,66 @@ export async function summaryReport(db: Db, from: string, to: string) {
     [from, to],
   )).rows
 
+  // Динамика по дням — через generate_series, а не group by created_at:
+  // без него дни без единого заказа просто выпали бы из ряда, и провал
+  // на графике выглядел бы как отсутствие данных, а не как «пусто».
+  const trend = (await db.query<any>(
+    `select d::date::text as day,
+            coalesce(sum(f.total), 0) as revenue,
+            count(o.id)::int          as orders_count
+       from generate_series($1::date, $2::date, interval '1 day') d
+       left join orders o on (o.created_at at time zone 'Asia/Tashkent')::date = d::date
+       left join order_finance f on f.id = o.id
+      group by d
+      order by d`,
+    [from, to],
+  )).rows
+
+  // Топ услуг по имени снапшота, а не по price_item_id: позицию могли
+  // убрать из прайса, а строка в заказе — и в отчёте — должна остаться.
+  const topServices = (await db.query<any>(
+    `select i.name_snapshot as name,
+            coalesce(sum(i.sum), 0) as revenue,
+            sum(i.qty)              as qty,
+            count(distinct i.order_id)::int as orders_count
+       from order_items i
+       join orders o on o.id = i.order_id
+      where (o.created_at at time zone 'Asia/Tashkent')::date between $1 and $2
+      group by i.name_snapshot
+      order by revenue desc
+      limit 8`,
+    [from, to],
+  )).rows
+
+  const byCategoryRevenue = (await db.query<any>(
+    `select coalesce(cat.name, 'Без категории') as name,
+            coalesce(sum(i.sum), 0) as revenue
+       from order_items i
+       join orders o on o.id = i.order_id
+       left join price_items pi on pi.id = i.price_item_id
+       left join price_groups pg on pg.id = pi.group_id
+       left join price_categories cat on cat.id = pg.category_id
+      where (o.created_at at time zone 'Asia/Tashkent')::date between $1 and $2
+      group by cat.name
+     having coalesce(sum(i.sum), 0) > 0
+      order by revenue desc`,
+    [from, to],
+  )).rows
+
+  const byStatus = (await db.query<any>(
+    `select os.code, os.name,
+            count(o.id)::int as orders_count
+       from order_statuses os
+       left join orders o
+              on o.status = os.code
+             and (o.created_at at time zone 'Asia/Tashkent')::date between $1 and $2
+      group by os.code, os.name
+      order by os.code`,
+    [from, to],
+  )).rows
+
   const revenue = Number(orders.revenue)
+  const ordersCount = Number(orders.orders_count)
   return {
     from,
     to,
@@ -67,7 +126,12 @@ export async function summaryReport(db: Db, from: string, to: string) {
     ...cash,
     ...now,
     margin: revenue > 0 ? Number(orders.profit) / revenue : null,
+    avg_order: ordersCount > 0 ? Math.round(revenue / ordersCount) : null,
     expenses_by_category: byCategory,
+    trend,
+    top_services: topServices,
+    by_category: byCategoryRevenue,
+    by_status: byStatus,
   }
 }
 
@@ -93,6 +157,38 @@ export async function clientsReport(db: Db, from: string, to: string) {
       group by c.id, c.name, s.accumulated
      having count(o.id) > 0 or coalesce(sum(f.due), 0) <> 0
       order by coalesce(sum(f.total), 0) desc, c.name`,
+    [from, to],
+  )
+  return rows
+}
+
+/**
+ * Кто из менеджеров сколько заказов создал и на какую сумму — за тот же
+ * период, что и остальная сводка (по дате создания заказа). Менеджер с
+ * нулевой активностью за период тоже строкой — это тоже ответ на вопрос
+ * «кто и сколько сделал», а не только у кого есть что показать.
+ *
+ * spent/profit — тот же класс данных, что и везде: отчёт живёт на
+ * «Сводке», куда у менеджера доступа нет, поэтому колонки не вырезаны.
+ */
+export async function managersReport(db: Db, from: string, to: string) {
+  const { rows } = await db.query<any>(
+    `select u.id, u.name,
+            count(o.id)::int                                       as orders_count,
+            coalesce(sum(f.total), 0)                               as revenue,
+            coalesce(sum(f.spent), 0)                                as spent,
+            coalesce(sum(f.profit), 0)                               as profit,
+            coalesce(sum(f.due), 0)                                  as debt,
+            count(o.id) filter (where o.deadline < app_today()
+                                  and o.status < 40)::int             as overdue_count
+       from users u
+       left join orders o
+              on o.manager_id = u.id
+             and (o.created_at at time zone 'Asia/Tashkent')::date between $1 and $2
+       left join order_finance f on f.id = o.id
+      where u.role = 'manager'
+      group by u.id, u.name
+      order by revenue desc, u.name`,
     [from, to],
   )
   return rows

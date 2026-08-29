@@ -41,6 +41,13 @@ const marginText = computed(() =>
       />
     </div>
 
+    <!-- Динамика за период — единственный график в приложении, поэтому
+         своя карточка сверху, а не ещё один пункт в списке цифр. -->
+    <div class="p-card-plain mb-6 p-6">
+      <div class="label mb-4">Сумма договоров по дням</div>
+      <RevenueTrendChart :points="data.trend" />
+    </div>
+
     <div class="grid grid-cols-3 gap-6">
     <div class="p-card-plain p-6">
       <div class="label mb-4">Заказы за период</div>
@@ -49,6 +56,10 @@ const marginText = computed(() =>
         <div class="flex justify-between gap-4">
           <dt class="text-ink70">Заказов</dt>
           <dd class="num">{{ num(data.orders_count) }}</dd>
+        </div>
+        <div class="flex justify-between gap-4">
+          <dt class="text-ink70">Средний чек</dt>
+          <dd class="num">{{ money(data.avg_order) }}</dd>
         </div>
         <div class="flex justify-between gap-4">
           <dt class="text-ink70">Сумма позиций</dt>
@@ -126,5 +137,10 @@ const marginText = computed(() =>
       />
     </div>
     </div>
+
+    <ReportBreakdowns
+      class="mt-6"
+      :services="data.top_services" :categories="data.by_category" :statuses="data.by_status"
+    />
   </div>
 </template>

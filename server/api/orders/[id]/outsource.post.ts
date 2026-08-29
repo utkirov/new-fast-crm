@@ -22,11 +22,15 @@ export default defineEventHandler(async (event) => {
   const orderId = parseId(getRouterParam(event, 'id'), 'Заказ')
   const db = await useDb()
 
+  // Аутсорс — явный флаг позиции (is_outsource), а не «есть закупочная цена»:
+  // у своих позиций тоже может быть себестоимость (бумага, краска), и она
+  // в этот расход попадать не должна.
   const { rows } = await db.query<{ amount: string | null, lines: number }>(
-    `select sum(round(cost_for(i.price_item_id, i.qty) * i.qty))          as amount,
-            count(*) filter (where cost_for(i.price_item_id, i.qty) is not null) as lines
+    `select sum(round(cost_for(i.price_item_id, i.qty) * i.qty)) as amount,
+            count(*) filter (where cost_for(i.price_item_id, i.qty) is not null)::int as lines
        from order_items i
-      where i.order_id = $1 and i.price_item_id is not null`,
+       join price_items p on p.id = i.price_item_id and p.is_outsource
+      where i.order_id = $1`,
     [orderId],
   )
   const amount = Number(rows[0]?.amount ?? 0)
@@ -53,6 +57,6 @@ export default defineEventHandler(async (event) => {
   })
 
   await audit(db, user, 'create', 'expense', id,
-    `Аутсорс по составу заказа ${orderId}: ${money(amount)} за ${lines} позиц.`)
+    `Аутсорс по составу заказа ${orderId}: ${money(amount)} за ${lines} позиц.`, orderId)
   return { id, amount, lines }
 })

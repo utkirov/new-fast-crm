@@ -61,6 +61,20 @@ function pick(i: number) {
   if (p !== null) r.price = String(p)
 }
 
+/**
+ * Выбор услуги — модальным окном с фото вместо плоского списка из полусотни
+ * названий. Один экземпляр диалога на весь редактор, строку помнит pickerRow.
+ */
+const pickerOpen = ref(false)
+const pickerRow = ref<number | null>(null)
+function openPicker(i: number) { pickerRow.value = i; pickerOpen.value = true }
+function onPicked(item: PriceItem) {
+  const i = pickerRow.value
+  if (i === null) return
+  rows.value[i]!.priceItemId = item.id
+  pick(i)
+}
+
 const unit = (r: ItemRow) => byId.value.get(Number(r.priceItemId))?.unit ?? ''
 
 /**
@@ -95,11 +109,16 @@ const changed = (r: ItemRow) => {
 
       <Column header="Позиция">
         <template #body="{ index }">
-          <Select
-            v-model="rows[index]!.priceItemId" :options="priceItems"
-            option-label="name" option-value="id" placeholder="Выберите из прайса"
-            :disabled="disabled" filter fluid @change="pick(index)"
-          />
+          <button
+            type="button" :disabled="disabled"
+            class="flex w-full items-center justify-between gap-2 rounded-lg border border-rule px-3 py-2 text-left text-sm transition-colors enabled:hover:border-ink45 disabled:opacity-70"
+            @click="openPicker(index)"
+          >
+            <span class="min-w-0 truncate" :class="{ 'text-ink45': !rows[index]!.priceItemId }">
+              {{ byId.get(Number(rows[index]!.priceItemId))?.name ?? 'Выберите из прайса' }}
+            </span>
+            <Icon v-if="!disabled" name="ph:caret-right" size="14" class="shrink-0 text-ink45" />
+          </button>
         </template>
       </Column>
 
@@ -191,9 +210,11 @@ const changed = (r: ItemRow) => {
           />
         </label>
       </div>
-      <Message v-if="freshError" severity="error" variant="simple" size="small" class="mt-4">
-        {{ freshError }}
-      </Message>
+      <Transition name="form-error">
+        <div v-if="freshError" class="mt-4">
+          <Message severity="error" variant="simple" size="small">{{ freshError }}</Message>
+        </div>
+      </Transition>
       <template #footer>
         <Button label="Отмена" severity="secondary" outlined @click="freshOpen = false" />
         <Button
@@ -203,5 +224,7 @@ const changed = (r: ItemRow) => {
         />
       </template>
     </Dialog>
+
+    <OrderServicePicker v-model:visible="pickerOpen" :items="priceItems" @select="onPicked" />
   </div>
 </template>

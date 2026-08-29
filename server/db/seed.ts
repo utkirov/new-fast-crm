@@ -21,8 +21,10 @@ export async function seedReference(db: Db) {
       ('outsource','Аутсорс',4), ('delivery','Доставка',5), ('other','Прочее',6)
     on conflict (code) do nothing;
 
-    -- Действующий уровень один: 1% всем, без порога накопления.
-    insert into discount_tiers (min_amount, percent) values (0, 1)
+    -- Мгновенной скидки больше нет: 1% копится бонусом (миграция 0010),
+    -- а не уменьшает сумму заказа при создании. Уровень остаётся нулевым —
+    -- механизм скидок в базе жив на случай, если пороги понадобятся снова.
+    insert into discount_tiers (min_amount, percent) values (0, 0)
     on conflict (min_amount) do nothing;
   `)
 }

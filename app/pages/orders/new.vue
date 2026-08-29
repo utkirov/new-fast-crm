@@ -107,7 +107,11 @@ async function create() {
 
     <div class="mt-6 flex items-start justify-between gap-6">
       <div>
-        <Message v-if="error" severity="error" variant="simple" size="small" class="mb-3">{{ error }}</Message>
+        <Transition name="form-error">
+          <div v-if="error" class="mb-3">
+            <Message severity="error" variant="simple" size="small">{{ error }}</Message>
+          </div>
+        </Transition>
         <div class="flex gap-3">
           <Button type="submit" :loading="busy" :label="busy ? 'Создаём…' : 'Создать заказ'" />
           <Button label="Отмена" severity="secondary" outlined as="router-link" to="/orders" />

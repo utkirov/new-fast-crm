@@ -1,5 +1,7 @@
+import { createError } from 'h3'
 import type { H3Event } from 'h3'
 import type { Role, SessionUser } from '../../shared/types'
+import type { Queryable } from '../db/types'
 
 /**
  * Единственное место, где решается «можно или нельзя».
@@ -21,6 +23,25 @@ export async function requireRole(event: H3Event, ...roles: Role[]): Promise<Ses
     })
   }
   return user
+}
+
+/**
+ * Менеджер видит и трогает только свои заказы — те, где он стоит менеджером.
+ * Директору и финансисту ограничение не ставится: у финансиста в принципе
+ * нет своих заказов, а директору по работе нужны все.
+ *
+ * 404, а не 403: чужой номер заказа для менеджера должен выглядеть так же,
+ * как несуществующий, — «доступен только свой» подтвердил бы, что заказ
+ * вообще есть, просто не его.
+ */
+export async function requireOwnOrder(db: Queryable, user: SessionUser, orderId: number) {
+  if (user.role !== 'manager') return
+  const { rows } = await db.query<{ manager_id: number | null }>(
+    'select manager_id from orders where id = $1', [orderId],
+  )
+  if (!rows[0] || rows[0].manager_id !== user.id) {
+    throw createError({ statusCode: 404, message: 'Заказ не найден' })
+  }
 }
 
 /** Видит ли роль расходы, прибыль и маржу. */

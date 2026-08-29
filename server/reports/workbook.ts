@@ -1,8 +1,8 @@
 import ExcelJS from 'exceljs'
 import type { Db } from '../db/types'
-import { summaryReport, clientsReport, deviationsReport } from './queries'
+import { summaryReport, clientsReport, deviationsReport, managersReport } from './queries'
 
-export type ReportKind = 'summary' | 'clients' | 'deviations'
+export type ReportKind = 'summary' | 'clients' | 'deviations' | 'managers'
 
 const MONEY = '#,##0'
 const SHARE = '0.0%'
@@ -45,6 +45,7 @@ export async function buildWorkbook(
 
     block('Заказы за период (по дате создания)', [
       ['Заказов', Number(s.orders_count)],
+      ['Средний чек', s.avg_order === null ? null : Number(s.avg_order)],
       ['Сумма позиций', Number(s.subtotal)],
       ['Сумма договоров', Number(s.revenue)],
       ['Расходы по этим заказам', Number(s.spent)],
@@ -68,6 +69,41 @@ export async function buildWorkbook(
       for (const c of s.expenses_by_category) {
         sheet.addRow([c.name, Number(c.amount)]).getCell(2).numFmt = MONEY
       }
+      sheet.addRow([])
+    }
+
+    if (s.by_category.length) {
+      sheet.addRow(['Выручка по категориям прайса']).font = { bold: true }
+      for (const c of s.by_category) {
+        sheet.addRow([c.name, Number(c.revenue)]).getCell(2).numFmt = MONEY
+      }
+      sheet.addRow([])
+    }
+
+    if (s.by_status.length) {
+      sheet.addRow(['Заказы по статусам']).font = { bold: true }
+      for (const st of s.by_status) sheet.addRow([st.name, Number(st.orders_count)])
+      sheet.addRow([])
+    }
+
+    if (s.top_services.length) {
+      sheet.addRow(['Топ услуг по выручке']).font = { bold: true }
+      const row = sheet.addRow(['Услуга', 'Выручка', 'Количество', 'Заказов'])
+      row.font = { bold: true, color: { argb: 'FF71756F' } }
+      for (const t of s.top_services) {
+        sheet.addRow([t.name, Number(t.revenue), Number(t.qty), Number(t.orders_count)])
+          .getCell(2).numFmt = MONEY
+      }
+      sheet.addRow([])
+    }
+
+    if (s.trend.length) {
+      sheet.addRow(['Динамика по дням']).font = { bold: true }
+      const row = sheet.addRow(['День', 'Сумма договоров', 'Заказов'])
+      row.font = { bold: true, color: { argb: 'FF71756F' } }
+      for (const d of s.trend) {
+        sheet.addRow([d.day, Number(d.revenue), Number(d.orders_count)]).getCell(2).numFmt = MONEY
+      }
     }
   }
 
@@ -84,6 +120,21 @@ export async function buildWorkbook(
       ])
       for (const i of [3, 4, 5, 6]) row.getCell(i).numFmt = MONEY
       row.getCell(7).numFmt = SHARE
+    }
+  }
+
+  if (report === 'managers') {
+    const rows = await managersReport(db, from, to)
+    const sheet = wb.addWorksheet('Менеджеры')
+    header(sheet,
+      ['Менеджер', 'Заказов', 'Сумма договоров', 'Расходы', 'Прибыль', 'Долг клиентов', 'Просрочено'],
+      [26, 10, 18, 16, 16, 16, 12])
+    for (const r of rows) {
+      const row = sheet.addRow([
+        r.name, Number(r.orders_count), Number(r.revenue), Number(r.spent),
+        Number(r.profit), Number(r.debt), Number(r.overdue_count),
+      ])
+      for (const i of [3, 4, 5, 6]) row.getCell(i).numFmt = MONEY
     }
   }
 

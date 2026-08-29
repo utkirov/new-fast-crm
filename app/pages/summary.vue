@@ -10,6 +10,7 @@ const to = ref(period.value?.to ?? '')
 const TABS = [
   { key: 'summary', label: 'Сводка' },
   { key: 'clients', label: 'По клиентам' },
+  { key: 'managers', label: 'По менеджерам' },
   { key: 'deviations', label: 'Отклонения цен' },
 ] as const
 const tab = ref<typeof TABS[number]['key']>('summary')
@@ -58,6 +59,7 @@ const exportUrl = computed(() =>
     <template v-if="from && to">
       <ReportSummary v-if="tab === 'summary'" :from="from" :to="to" />
       <ReportClients v-else-if="tab === 'clients'" :from="from" :to="to" />
+      <ReportManagers v-else-if="tab === 'managers'" :from="from" :to="to" />
       <ReportDeviations v-else :from="from" :to="to" />
     </template>
   </div>

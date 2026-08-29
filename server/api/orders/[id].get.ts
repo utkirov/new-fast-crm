@@ -1,4 +1,4 @@
-import { requireUser, canSeeFinance, financeView } from '../../utils/auth'
+import { requireUser, canSeeFinance, financeView, requireOwnOrder } from '../../utils/auth'
 import { useDb } from '../../db/client'
 import { id as parseId } from '../../utils/validate'
 
@@ -6,11 +6,12 @@ export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
   const orderId = parseId(getRouterParam(event, 'id'), 'Заказ')
   const db = await useDb()
+  await requireOwnOrder(db, user, orderId)
 
   const view = financeView(user.role)
   const money = canSeeFinance(user.role)
-    ? 'f.subtotal, f.total, f.paid, f.due, f.spent, f.profit, f.margin'
-    : 'f.subtotal, f.total, f.paid, f.due'
+    ? 'f.subtotal, f.total, f.paid, f.bonus_redeemed, f.due, f.spent, f.profit, f.margin'
+    : 'f.subtotal, f.total, f.paid, f.bonus_redeemed, f.due'
 
   const { rows } = await db.query(
     `select o.id, o.number, o.created_at, o.deadline, o.status, o.discount_percent, o.comment,
@@ -20,11 +21,13 @@ export default defineEventHandler(async (event) => {
             u.name as manager_name,
             st.name as status_name, st.milestone, st.is_final,
             (o.deadline < app_today() and o.status < 40) as overdue,
+            b.balance as client_bonus_balance,
             ${money}
        from orders o
        join clients c        on c.id = o.client_id
        join order_statuses st on st.code = o.status
        join ${view} f         on f.id = o.id
+       join client_bonus b    on b.id = o.client_id
        left join users u      on u.id = o.manager_id
       where o.id = $1`,
     [orderId],

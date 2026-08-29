@@ -8,7 +8,21 @@ export default defineNuxtConfig({
   // а SPA снимает возню с пробросом cookie-сессии в серверные запросы.
   ssr: false,
   devtools: { enabled: true },
-  modules: ['@vueuse/nuxt', 'nuxt-auth-utils', '@primevue/nuxt-module'],
+  // Переходы между страницами открывают десятки раз в день — тот же гейт
+  // частоты, что у наведения на строку и переключения раздела в меню:
+  // только прозрачность, коротко. Без mode: 'out-in' — он ждёт, пока
+  // старая страница полностью уйдёт, и только потом показывает новую,
+  // а это лишняя пауза с пустым местом между ними на каждый переход.
+  // Одновременный кроссфейд короче и незаметнее. Классы .page-* — в main.css.
+  app: { pageTransition: { name: 'page' } },
+  modules: ['@vueuse/nuxt', 'nuxt-auth-utils', '@primevue/nuxt-module', '@nuxt/icon'],
+  // Иконки — Phosphor через @iconify-json/ph, установлен локально: сборка
+  // не ходит в сеть ни на билде, ни в рантайме, что важно на serverless.
+  // mode: 'svg' — компонент рисует настоящий <svg>, а не <span class="iconify">
+  // с CSS-маской. Со span'ом не работали бы существующие правила вида
+  // `.side-link svg { color: ... }`: переписывать их точечно под класс
+  // .iconify дороже, чем одна строка конфига.
+  icon: { provider: 'server', mode: 'svg' },
 
   primevue: {
     autoImport: true,
@@ -25,8 +39,12 @@ export default defineNuxtConfig({
       theme: {
         preset: primeTheme,
         options: {
-          // Тёмной темы у приложения нет — иначе PrimeVue включал бы её
-          // по системной настройке, а остальной интерфейс остался бы светлым.
+          // Тёмная и светлая палитра заданы через CSS light-dark() прямо
+          // в значениях токенов (app/theme.ts) — тот же приём, которым
+          // пользуется сама Aura для непеределанных токенов. Переключение
+          // идёт через свойство color-scheme, а не через отдельный класс,
+          // поэтому свой selector здесь не нужен: false — это «не заводить
+          // parallель, переключатель уже есть».
           darkModeSelector: false,
           // Слой между base и components: утилиты Tailwind должны
           // перебивать кит, а не наоборот.

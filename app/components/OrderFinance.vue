@@ -242,6 +242,10 @@ const marginText = computed(() =>
       </span>
     </div>
 
-    <Message v-if="error" severity="error" variant="simple" size="small" class="mt-4">{{ error }}</Message>
+    <Transition name="form-error">
+      <div v-if="error" class="mt-4">
+        <Message severity="error" variant="simple" size="small">{{ error }}</Message>
+      </div>
+    </Transition>
   </div>
 </template>

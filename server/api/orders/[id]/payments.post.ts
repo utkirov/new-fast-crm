@@ -40,7 +40,7 @@ export default defineEventHandler(async (event) => {
   )
   const id = Number(rows[0]!.id)
   await audit(db, user, 'create', 'payment', id,
-    `Оплата ${money(amount)} по заказу ${orderId}: ${PAYMENT_KINDS[kind]}, ${PAYMENT_METHODS[method]}`)
+    `Оплата ${money(amount)} по заказу ${orderId}: ${PAYMENT_KINDS[kind]}, ${PAYMENT_METHODS[method]}`, orderId)
 
   const message = await paymentMessage(db, id)
   if (message) sendInBackground(message)

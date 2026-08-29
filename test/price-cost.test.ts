@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import ExcelJS from 'exceljs'
-import { freshDb, one, rows } from './helpers'
+import { freshDb, one, rows, newClient, newOrder } from './helpers'
 import { parseCatalog, importCatalog } from '../server/db/import-price'
 import { replaceTiers } from '../server/utils/price-tiers'
 
@@ -129,5 +129,91 @@ describe('Прайс подрядчика: закупка, наценка, ра�
     await replaceTiers(db(), id, [{ min_qty: 100, price: 16500 }, { min_qty: 300, price: 15000 }])
     const t = await one(db(), 'select cost from price_tiers where price_item_id = $1 and min_qty = 300', [id])
     expect(t.cost).toBeNull()
+  })
+
+  /**
+   * Директор теперь правит закупку сам (переключатель «Аутсорс» в карточке),
+   * а не только через файл подрядчика. Явный cost перебивает сохранённый —
+   * без этого выключить аутсорс было бы нечем.
+   */
+  it('явно присланная закупка тиража перебивает прежнюю, а не сохраняет её', async () => {
+    const id = await itemId('Пакет A5')
+    await replaceTiers(db(), id, [{ min_qty: 100, price: 14000, cost: 8000 }])
+    const t = await one(db(), 'select cost from price_tiers where price_item_id = $1 and min_qty = 100', [id])
+    expect(Number(t.cost)).toBe(8000)
+  })
+
+  it('явный null закупки тиража выключает аутсорс, а не наследует старую цену', async () => {
+    const id = await itemId('Пакет A5')
+    await replaceTiers(db(), id, [{ min_qty: 100, price: 14000, cost: null }])
+    const t = await one(db(), 'select cost from price_tiers where price_item_id = $1 and min_qty = 100', [id])
+    expect(t.cost).toBeNull()
+  })
+})
+
+/**
+ * Аутсорс и закупка — с миграции 0009 два независимых факта: у своей
+ * позиции тоже может быть себестоимость (бумага, краска), и в автоматический
+ * расход по аутсорсу (POST /api/orders/:id/outsource) она попадать не должна.
+ * Роут решает по price_items.is_outsource, а не по «cost is not null» —
+ * здесь проверяется тот же SQL, что и в роуте.
+ */
+describe('Аутсорс — отдельный флаг, а не признак наличия закупки', () => {
+  let ctx: Awaited<ReturnType<typeof freshDb>>
+  const db = () => ctx.db
+  beforeAll(async () => { ctx = await freshDb() })
+  afterAll(async () => { await ctx.close() })
+
+  const outsourceExpense = async (orderId: number) => {
+    const { rows } = await db().query<{ amount: string | null, lines: number }>(
+      `select sum(round(cost_for(i.price_item_id, i.qty) * i.qty)) as amount,
+              count(*) filter (where cost_for(i.price_item_id, i.qty) is not null)::int as lines
+         from order_items i
+         join price_items p on p.id = i.price_item_id and p.is_outsource
+        where i.order_id = $1`,
+      [orderId],
+    )
+    return { amount: Number(rows[0]?.amount ?? 0), lines: Number(rows[0]?.lines ?? 0) }
+  }
+
+  it('своя себестоимость в расход по аутсорсу не попадает', async () => {
+    const client = await newClient(db(), { name: 'ООО «Свои и чужие»' })
+
+    const own = (await db().query<{ id: string }>(
+      `insert into price_items (name, unit, price, cost, is_outsource)
+       values ('Своя печать', 'шт', 1000, 400, false) returning id`,
+    )).rows[0]!.id
+    const outsourced = (await db().query<{ id: string }>(
+      `insert into price_items (name, unit, price, cost, is_outsource)
+       values ('Чужая печать', 'шт', 2000, 1200, true) returning id`,
+    )).rows[0]!.id
+
+    const order = await newOrder(db(), client, '2026-05-01', [
+      { priceItemId: Number(own), qty: 10, price: null },
+      { priceItemId: Number(outsourced), qty: 10, price: null },
+    ])
+
+    const { amount, lines } = await outsourceExpense(order.id)
+    // Только чужая позиция: 1200 × 10 = 12 000. Свои 400 × 10 сюда не идут,
+    // хотя себестоимость у них тоже задана.
+    expect(amount).toBe(12000)
+    expect(lines).toBe(1)
+  })
+
+  it('переключить позицию в «печатаем сами» — и расход по ней перестаёт считаться', async () => {
+    const client = await newClient(db(), { name: 'ООО «Передумали»' })
+    const item = (await db().query<{ id: string }>(
+      `insert into price_items (name, unit, price, cost, is_outsource)
+       values ('Была аутсорсом', 'шт', 1500, 900, true) returning id`,
+    )).rows[0]!.id
+
+    const order = await newOrder(db(), client, '2026-05-02', [
+      { priceItemId: Number(item), qty: 5, price: null },
+    ])
+    expect((await outsourceExpense(order.id)).amount).toBe(4500)
+
+    // Себестоимость остаётся записанной — меняется только флаг.
+    await db().query('update price_items set is_outsource = false where id = $1', [item])
+    expect((await outsourceExpense(order.id)).amount).toBe(0)
   })
 })

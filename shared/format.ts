@@ -23,6 +23,14 @@ const df = new Intl.DateTimeFormat('ru-RU', {
 export const date = (v: string | Date | null | undefined) =>
   v ? df.format(new Date(v)) : '—'
 
+/** Дата и время — для журнала: «кто, когда» без времени сузило бы вопрос. */
+const dtf = new Intl.DateTimeFormat('ru-RU', {
+  timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', year: 'numeric',
+  hour: '2-digit', minute: '2-digit',
+})
+export const dateTime = (v: string | Date | null | undefined) =>
+  v ? dtf.format(new Date(v)) : '—'
+
 /** ГГГГ-ММ-ДД для <input type="date">. */
 export const dateInput = (v: string | Date | null | undefined) =>
   v ? new Date(v).toISOString().slice(0, 10) : ''

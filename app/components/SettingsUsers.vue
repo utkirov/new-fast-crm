@@ -87,7 +87,11 @@ const save = (u: ManagedUser) => act(async () => {
       </Column>
     </DataTable>
 
-    <Message v-if="error" severity="error" variant="simple" size="small" class="mt-4">{{ error }}</Message>
+    <Transition name="form-error">
+      <div v-if="error" class="mt-4">
+        <Message severity="error" variant="simple" size="small">{{ error }}</Message>
+      </div>
+    </Transition>
 
     <form class="p-card-plain mt-8 p-5" @submit.prevent="add">
       <div class="label mb-3">Новый пользователь</div>

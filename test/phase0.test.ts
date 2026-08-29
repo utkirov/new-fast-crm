@@ -18,7 +18,9 @@ describe('Фаза 0, сценарий 1: база создаётся с нул�
     expect(applied.map(r => r.name)).toEqual(
       ['0001_init.sql', '0002_order_item_price_ref.sql', '0003_audit_log.sql',
        '0004_clients_and_price_groups.sql', '0005_price_cost.sql',
-       '0006_checklist_and_payment_note.sql', '0007_client_portal.sql'])
+       '0006_checklist_and_payment_note.sql', '0007_client_portal.sql',
+       '0008_price_photo_colors.sql', '0009_price_categories_outsource_flag_audit_order.sql',
+       '0010_bonus_wallet.sql'])
   })
 
   it('справочники заполнены', async () => {
@@ -28,11 +30,11 @@ describe('Фаза 0, сценарий 1: база создаётся с нул�
     expect(Number((await one(ctx.db, 'select count(*) c from price_items')).c)).toBe(10)
   })
 
-  it('действующий уровень скидки один: 1% без порога', async () => {
+  it('действующий уровень скидки один: 0% — 1% с оплаты копится бонусом', async () => {
     const tiers = await rows(ctx.db, 'select min_amount, percent from discount_tiers')
     expect(tiers).toHaveLength(1)
     expect(Number(tiers[0].min_amount)).toBe(0)
-    expect(tiers[0].percent).toBe(1)
+    expect(tiers[0].percent).toBe(0)
   })
 
   it('повторный прогон миграций и сидов ничего не дублирует и не ломает', async () => {

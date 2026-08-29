@@ -37,6 +37,6 @@ export default defineEventHandler(async (event) => {
   )
   const id = Number(rows[0]!.id)
   await audit(db, user, 'create', 'expense', id,
-    `Расход ${money(amount)} по заказу ${orderId}, ${categoryName}`)
+    `Расход ${money(amount)} по заказу ${orderId}, ${categoryName}`, orderId)
   return { id }
 })

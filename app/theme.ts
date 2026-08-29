@@ -2,109 +2,118 @@ import { definePreset } from '@primeuix/themes'
 import Aura from '@primeuix/themes/aura'
 
 /**
- * PrimeVue, перекрашенный в «Bloom».
+ * Тёмная и светлая палитра — одной парой на каждый токен, через CSS
+ * `light-dark()`. Это тот же приём, которым уже пользуется сама Aura для
+ * своих непеределанных токенов (первый же осмотренный, `button.secondary`,
+ * устроен как `light-dark({surface.100}, {surface.800})`), — не изобретаем
+ * параллельный механизм, а продолжаем тот же.
  *
- * Кит приносит поведение — сортировку, фильтры, доступность, — а внешний вид
- * остаётся проектным: ступени палитры совпадают с токенами из main.css
- * один в один, чтобы кнопка PrimeVue и наша карточка были одного цвета.
- *
- * Скруглений два: поле и кнопка 10px, карточка и панель 16px. Теней нет
- * нигде — в референсе всю работу делают границы.
+ * `light-dark()` смотрит на CSS-свойство `color-scheme`, а не сам решает
+ * тёмный сейчас режим или нет: `color-scheme: light dark` на `:root` —
+ * значит «как в системе», `color-scheme: dark` — принудительно тёмный.
+ * Обе строки объявлены в main.css вместе с переключателем.
  */
+const ld = (light: string, dark: string) => `light-dark(${light}, ${dark})`
+
 export default definePreset(Aura, {
   semantic: {
     primary: {
-      50: '#e6f2ee', 100: '#c2e0d6', 200: '#8ecbb8', 300: '#54b096',
-      400: '#219a7c', 500: '#088666', 600: '#067254', 700: '#055d45',
-      800: '#044836', 900: '#033527', 950: '#02221a',
+      50: '#e6ede8', 100: '#c7d7cc', 200: '#a2bcaa', 300: '#7ca187',
+      400: '#628d6d', 500: '#4a6b57', 600: '#3f5a49', 700: '#33493c',
+      800: '#28392e', 900: '#1d2a22', 950: '#131c17',
     },
     colorScheme: {
       light: {
         primary: {
-          color: '{primary.500}',
-          contrastColor: '#ffffff',
-          hoverColor: '{primary.600}',
-          activeColor: '{primary.700}',
+          color: ld('{primary.500}', '#7fa88f'),
+          // Хвойный в тёмном режиме взят светлее — тёмный текст на нём
+          // читается, белый линяет (белым по #7fa88f — 2.66:1).
+          contrastColor: ld('#ffffff', '#221f1b'),
+          hoverColor: ld('{primary.600}', '#729c81'),
+          activeColor: ld('{primary.700}', '#658f73'),
         },
         // Фокус повторяет наше кольцо: 3px подложки акцента.
-        focusRing: { width: '3px', style: 'solid', color: '#e6f2ee', offset: '0' },
+        focusRing: { width: '3px', style: 'solid', color: ld('#e6ede8', '#1e2b23'), offset: '0' },
         formField: {
-          borderRadius: '10px',
+          borderRadius: '11px',
           paddingX: '0.75rem',
           paddingY: '0.5625rem',
-          background: '#ffffff',
-          borderColor: '#e7e8e6',
-          hoverBorderColor: '#d5d7d4',
-          focusBorderColor: '#088666',
-          color: '#0e0f10',
-          placeholderColor: '#71756f',
-          disabledBackground: '#f5f6f5',
-          disabledColor: '#71756f',
+          background: ld('#fffdfa', '#211d18'),
+          borderColor: ld('#e4ded4', '#443a2e'),
+          hoverBorderColor: ld('#d3c9ba', '#544736'),
+          focusBorderColor: ld('#4a6b57', '#7fa88f'),
+          color: ld('#221f1b', '#f1ece3'),
+          placeholderColor: ld('#746e64', '#9c9080'),
+          disabledBackground: ld('#f7f4ee', '#2a251e'),
+          disabledColor: ld('#746e64', '#9c9080'),
         },
-        content: { background: '#ffffff', borderColor: '#e7e8e6', color: '#0e0f10' },
+        content: { background: ld('#fffdfa', '#211d18'), borderColor: ld('#e4ded4', '#443a2e'), color: ld('#221f1b', '#f1ece3') },
         overlay: {
-          select: { borderRadius: '14px', borderColor: '#e7e8e6' },
-          popover: { borderRadius: '14px', borderColor: '#e7e8e6' },
-          modal: { borderRadius: '18px', borderColor: '#e7e8e6' },
+          select: { borderRadius: '16px', borderColor: ld('#e4ded4', '#443a2e') },
+          popover: { borderRadius: '16px', borderColor: ld('#e4ded4', '#443a2e') },
+          modal: { borderRadius: '20px', borderColor: ld('#e4ded4', '#443a2e') },
         },
-        text: { color: '#0e0f10', mutedColor: '#71756f' },
+        text: { color: ld('#221f1b', '#f1ece3'), mutedColor: ld('#746e64', '#9c9080') },
       },
     },
   },
   components: {
     button: {
       root: {
-        borderRadius: '10px',
+        borderRadius: '11px',
         paddingX: '1rem',
         paddingY: '0.5625rem',
         gap: '0.5rem',
         label: { fontWeight: '500' },
-        // Вторичная кнопка в референсе — белая с рамкой, а не серая заливка.
+        // Вторичная кнопка — лист с рамкой, а не серая заливка.
         secondary: {
-          background: '#ffffff',
-          hoverBackground: '#f5f6f5',
-          activeBackground: '#ececea',
-          borderColor: '#e7e8e6',
-          hoverBorderColor: '#d5d7d4',
-          activeBorderColor: '#d5d7d4',
-          color: '#0e0f10',
-          hoverColor: '#0e0f10',
-          activeColor: '#0e0f10',
+          background: ld('#fffdfa', '#211d18'),
+          hoverBackground: ld('#f7f4ee', '#2a251e'),
+          activeBackground: ld('#efe9df', '#332c22'),
+          borderColor: ld('#e4ded4', '#443a2e'),
+          hoverBorderColor: ld('#d3c9ba', '#544736'),
+          activeBorderColor: ld('#d3c9ba', '#544736'),
+          color: ld('#221f1b', '#f1ece3'),
+          hoverColor: ld('#221f1b', '#f1ece3'),
+          activeColor: ld('#221f1b', '#f1ece3'),
         },
       },
       outlined: {
         secondary: {
-          borderColor: '#e7e8e6',
-          hoverBackground: '#f5f6f5',
-          activeBackground: '#ececea',
-          color: '#0e0f10',
+          borderColor: ld('#e4ded4', '#443a2e'),
+          hoverBackground: ld('#f7f4ee', '#2a251e'),
+          activeBackground: ld('#efe9df', '#332c22'),
+          color: ld('#221f1b', '#f1ece3'),
         },
       },
     },
-    card: { root: { borderRadius: '16px', shadow: 'none' } },
-    panel: { root: { borderRadius: '16px', borderColor: '#e7e8e6' } },
+    card: { root: { borderRadius: '18px', shadow: 'none' } },
+    panel: { root: { borderRadius: '18px', borderColor: ld('#e4ded4', '#443a2e') } },
     datatable: {
       headerCell: {
-        background: '#ffffff',
-        borderColor: '#e7e8e6',
-        color: '#71756f',
-        padding: '0.75rem 1rem',
+        background: ld('#fffdfa', '#211d18'),
+        borderColor: ld('#e4ded4', '#443a2e'),
+        color: ld('#746e64', '#9c9080'),
+        padding: '0.875rem 1.125rem',
       },
-      bodyCell: { borderColor: '#e7e8e6', padding: '0.875rem 1rem' },
-      row: { background: '#ffffff', hoverBackground: '#fafafa', color: '#0e0f10' },
+      bodyCell: { borderColor: ld('#e4ded4', '#443a2e'), padding: '1rem 1.125rem' },
+      row: { background: ld('#fffdfa', '#211d18'), hoverBackground: ld('#f8f5f0', '#272219'), color: ld('#221f1b', '#f1ece3') },
       columnTitle: { fontWeight: '500' },
     },
-    // Период и вкладки в референсе — пилюли, поэтому скругление до упора.
+    // Период и вкладки — пилюли, поэтому скругление до упора.
     selectbutton: { root: { borderRadius: '999px' } },
     togglebutton: { root: { borderRadius: '999px', padding: '0.4375rem 0.875rem' } },
     // Подчёркивание вместо заливки. Горизонтальный отступ обязателен:
     // с нулевым вкладки слипаются в одно слово.
     tabs: {
       tab: { borderWidth: '0 0 2px 0', padding: '0.75rem 1.125rem' },
-      tablist: { borderColor: '#e7e8e6' },
+      tablist: { borderColor: ld('#e4ded4', '#443a2e') },
     },
-    progressbar: { root: { background: '#e7e8e6', borderRadius: '999px', height: '0.375rem' } },
-    message: { root: { borderRadius: '10px' } },
-    tooltip: { root: { borderRadius: '8px' } },
+    progressbar: { root: { background: ld('#e4ded4', '#443a2e'), borderRadius: '999px', height: '0.375rem' } },
+    // Скелеты первой загрузки: тот же тон, что рамки карточек, — блок
+    // читается как «здесь будет карточка», а не бликует посторонним цветом.
+    skeleton: { root: { background: ld('#e4ded4', '#443a2e'), animationBackground: ld('rgba(255,255,255,0.6)', 'rgba(255,255,255,0.08)') } },
+    message: { root: { borderRadius: '11px' } },
+    tooltip: { root: { borderRadius: '9px' } },
   },
 })

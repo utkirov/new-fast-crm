@@ -17,6 +17,6 @@ export default defineEventHandler(async (event) => {
   if (!gone) throw createError({ statusCode: 404, message: 'Расход не найден' })
 
   await audit(db, user, 'delete', 'expense', expenseId,
-    `Удалён расход ${money(gone.amount)} по заказу ${gone.order_id}`)
+    `Удалён расход ${money(gone.amount)} по заказу ${gone.order_id}`, Number(gone.order_id))
   return { ok: true }
 })

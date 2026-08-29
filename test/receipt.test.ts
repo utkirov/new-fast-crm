@@ -78,7 +78,7 @@ describe('Фаза 1, сценарии 12–14: чек', () => {
       number: 'INS-2026-0001', date: '2026-08-24', deadline: '2026-09-01',
       clientName: 'Alisher Karimov', clientPhone: '+998 90 000-00-00', lang: 'uz',
       items: [{ name: 'Широкоформат, баннер', unit: 'м²', qty: 12.5, price: 87500, sum: 1093750 }],
-      subtotal: 1093750, discountPercent: 1, total: 1082813, paid: 500000, due: 582813,
+      subtotal: 1093750, discountPercent: 1, total: 1082813, paid: 500000, bonusRedeemed: 0, due: 582813,
     }
     const all = [
       ...strings(receiptDoc(sample)),
@@ -106,7 +106,7 @@ describe('Фаза 1, сценарии 12–14: чек', () => {
       number: 'INS-2026-0001', date: '2026-05-14', deadline: '2026-05-20',
       clientName: 'ООО «Пример»', lang: 'ru',
       items: [{ name: 'Визитки', unit: 'шт', qty: 100, price: 500, sum: 50000 }],
-      subtotal: 50000, discountPercent: 1, total: 49500, paid: 0, due: 49500,
+      subtotal: 50000, discountPercent: 1, total: 49500, paid: 0, bonusRedeemed: 0, due: 49500,
     }
     const colors = (d: unknown, out: string[] = []): string[] => {
       if (Array.isArray(d)) d.forEach(n => colors(n, out))
@@ -126,5 +126,26 @@ describe('Фаза 1, сценарии 12–14: чек', () => {
     const settled = colors(receiptDoc({ ...base, paid: 49500, due: 0 }))
     expect(settled).toContain('#088666')
     expect(settled).not.toContain('#c9431c') // долга нет — и красного нет
+  })
+
+  /**
+   * Списанный бонус — не финансовая тайна вроде расхода: клиент сам его
+   * потратил и должен увидеть, куда делась часть суммы. Строка появляется
+   * только когда бонус действительно списан — иначе документ сообщал бы
+   * «списано 0 сум» на девяти заказах из десяти, где бонусом не платили.
+   */
+  it('списанный бонус виден в чеке, а без него строки нет', () => {
+    const base: ReceiptData = {
+      number: 'INS-2026-0002', date: '2026-05-14', deadline: '2026-05-20',
+      clientName: 'ООО «Пример»', lang: 'ru',
+      items: [{ name: 'Визитки', unit: 'шт', qty: 100, price: 500, sum: 50000 }],
+      subtotal: 50000, discountPercent: 0, total: 50000, paid: 40000, bonusRedeemed: 5000, due: 5000,
+    }
+    const printed = strings(receiptDoc(base)).join('\n')
+    expect(printed).toContain(T.ru.bonusRedeemed)
+    expect(printed).toContain('5 000')
+
+    const withoutBonus = strings(receiptDoc({ ...base, bonusRedeemed: 0, due: 10000 })).join('\n')
+    expect(withoutBonus).not.toContain(T.ru.bonusRedeemed)
   })
 })

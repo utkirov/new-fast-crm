@@ -1,4 +1,4 @@
-import { requireRole } from '../../../utils/auth'
+import { requireRole, requireOwnOrder } from '../../../utils/auth'
 import { useDb } from '../../../db/client'
 import { int, id as parseId } from '../../../utils/validate'
 import { audit } from '../../../utils/audit'
@@ -13,6 +13,7 @@ export default defineEventHandler(async (event) => {
   const orderId = parseId(getRouterParam(event, 'id'), 'Заказ')
   const target = int((await readBody(event))?.status, 'Статус', { min: 1, max: 1000 })
   const db = await useDb()
+  await requireOwnOrder(db, user, orderId)
 
   const current = (await db.query<{ status: number }>(
     'select status from orders where id = $1', [orderId],
@@ -41,6 +42,6 @@ export default defineEventHandler(async (event) => {
     'select code, name from order_statuses')).rows
   const nameOf = (c: number) => names.find(n => Number(n.code) === c)?.name ?? String(c)
   await audit(db, user, 'update', 'order', orderId,
-    `Статус: ${nameOf(Number(current.status))} → ${nameOf(target)}`)
+    `Статус: ${nameOf(Number(current.status))} → ${nameOf(target)}`, orderId)
   return { ok: true }
 })

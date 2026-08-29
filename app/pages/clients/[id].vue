@@ -121,18 +121,23 @@ async function save() {
     </div>
     <h1 class="mb-6 text-2xl font-medium">{{ isNew ? 'Новый клиент' : form.name }}</h1>
 
-    <div v-if="client" class="p-card-plain mb-6 flex gap-10 px-5 py-4">
+    <div v-if="client" class="p-card-plain mb-6 flex flex-wrap gap-10 px-5 py-4">
       <div>
         <div class="label">Накоплено за всё время</div>
         <div class="num mt-1 text-lg">{{ money(client.accumulated) }}</div>
       </div>
       <div>
-        <div class="label">Действующая скидка</div>
+        <div class="label">Бонус к списанию</div>
+        <div class="num mt-1 text-lg" style="color: var(--color-spot)">{{ money(client.bonus_balance) }}</div>
+      </div>
+      <div v-if="client.discount">
+        <div class="label">Скидка</div>
         <div class="num mt-1 text-lg">{{ percent(client.discount) }}</div>
       </div>
       <p class="max-w-xs self-center text-sm text-ink70">
-        Скидка накопительная — 1% от суммы заказа. В созданных заказах она
-        заморожена и не пересчитывается.
+        1% с каждой оплаты копится на бонусный счёт — списать можно на любом
+        будущем заказе, целиком или частично. Заработано
+        {{ money(client.bonus_earned) }}, списано {{ money(client.bonus_spent) }}.
       </p>
     </div>
 
@@ -295,7 +300,11 @@ async function save() {
         <label for="client-active" class="cursor-pointer text-sm">Клиент работает с нами</label>
       </div>
 
-      <Message v-if="error" severity="error" variant="simple" size="small" class="mt-5">{{ error }}</Message>
+      <Transition name="form-error">
+        <div v-if="error" class="mt-5">
+          <Message severity="error" variant="simple" size="small">{{ error }}</Message>
+        </div>
+      </Transition>
 
       <div class="mt-6 flex gap-3">
         <Button

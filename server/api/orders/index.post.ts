@@ -37,7 +37,7 @@ export default defineEventHandler(async (event) => {
   })
 
   await audit(db, user, 'create', 'order', Number(order.id),
-    `Заказ ${order.number}, позиций: ${items.length}`)
+    `Заказ ${order.number}, позиций: ${items.length}`, Number(order.id))
 
   // Заказ без состава — черновик: сумма нулевая, и уведомление «Сумма
   // договора: 0 сум» только сбивает с толку. Уйдёт, когда появятся позиции.

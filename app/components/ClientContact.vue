@@ -63,10 +63,7 @@ const tgHref = computed(() => {
           v-if="telHref" as="a" :href="telHref" label="Позвонить"
         >
           <template #icon>
-            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor"
-                 stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M6.2 3.5H4a1.5 1.5 0 0 0-1.5 1.6c.3 4.3 2.2 8 5.4 10.4a12 12 0 0 0 5 2.4A1.5 1.5 0 0 0 14.6 16v-2.2a1.2 1.2 0 0 0-1-1.2l-1.8-.3a1.2 1.2 0 0 0-1.1.4l-.6.7a9.5 9.5 0 0 1-4-4l.7-.6a1.2 1.2 0 0 0 .4-1.1l-.3-1.8a1.2 1.2 0 0 0-1.2-1Z" />
-            </svg>
+            <Icon name="ph:phone" size="16" />
           </template>
         </Button>
         <Button
@@ -74,11 +71,7 @@ const tgHref = computed(() => {
           label="Написать в телеграм" severity="secondary" outlined
         >
           <template #icon>
-            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor"
-                 stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="m17.5 3.2-15 5.6 4 1.6 1.4 4.6 2.3-2.8 4.1 3 3.2-12Z" />
-              <path d="m6.5 10.4 8.4-5.3-6.4 6.8" />
-            </svg>
+            <Icon name="ph:telegram-logo" size="16" />
           </template>
         </Button>
       </div>

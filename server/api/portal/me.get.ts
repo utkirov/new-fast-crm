@@ -17,10 +17,12 @@ export default defineEventHandler(async (event) => {
     `select c.id, c.name, c.type, c.phone, c.telegram, c.lang,
             s.accumulated,
             client_discount(c.id) as discount,
+            b.balance as bonus_balance,
             (select count(*)::int from orders o where o.client_id = c.id)            as orders_total,
             (select count(*)::int from orders o where o.client_id = c.id and o.status < 40) as orders_open
        from clients c
        join client_stats s on s.id = c.id
+       join client_bonus b on b.id = c.id
       where c.id = $1`,
     [me.id],
   )

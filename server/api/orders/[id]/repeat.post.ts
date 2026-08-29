@@ -1,4 +1,4 @@
-import { requireRole } from '../../../utils/auth'
+import { requireRole, requireOwnOrder } from '../../../utils/auth'
 import { useDb } from '../../../db/client'
 import { isoDate, id as parseId } from '../../../utils/validate'
 import { replaceItems } from '../../../utils/order-items'
@@ -23,6 +23,7 @@ export default defineEventHandler(async (event) => {
   const sourceId = parseId(getRouterParam(event, 'id'), 'Заказ')
   const deadline = isoDate((await readBody(event))?.deadline, 'Срок готовности')
   const db = await useDb()
+  await requireOwnOrder(db, user, sourceId)
 
   const source = (await db.query<{ client_id: string, number: string, comment: string | null }>(
     'select client_id, number, comment from orders where id = $1', [sourceId],
@@ -59,7 +60,7 @@ export default defineEventHandler(async (event) => {
   const skipped = old.length - items.length
   await audit(db, user, 'create', 'order', Number(order.id),
     `Заказ ${order.number} — повтор ${source.number}, позиций: ${items.length}`
-    + (skipped ? `, пропущено (нет в прайсе): ${skipped}` : ''))
+    + (skipped ? `, пропущено (нет в прайсе): ${skipped}` : ''), Number(order.id))
 
   const message = await orderCreatedMessage(db, Number(order.id))
   if (message) sendInBackground(message)

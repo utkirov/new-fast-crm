@@ -51,7 +51,10 @@ today=$(date +%Y-%m-%d)
 client=$(body -b /tmp/insaff-dir.jar -X POST "$B/api/clients" \
   -H 'content-type: application/json' \
   -d '{"name":"Smoke Client","type":"legal","lang":"ru"}' | id_of)
-order=$(body -b /tmp/insaff-dir.jar -X POST "$B/api/orders" \
+# Заказ создаёт менеджер, а не директор: manager_id проставляется по тому,
+# кто вызвал POST, и дальнейшие проверки «менеджер видит свой заказ» ниже
+# были бы неправдой, если бы заказ формально принадлежал директору.
+order=$(body -b /tmp/insaff-mgr.jar -X POST "$B/api/orders" \
   -H 'content-type: application/json' \
   -d "{\"clientId\":$client,\"deadline\":\"$today\",\"items\":[{\"priceItemId\":1,\"qty\":100}]}" | id_of)
 
@@ -142,6 +145,66 @@ check "занятый логин отклонён"            400 "$(code -b /tm
 # Директор не должен уметь запереть сам себя: id 1 — демо-директор из сидов.
 check "директор не отключает сам себя"    400 "$(code -b /tmp/insaff-dir.jar -X PATCH "$B/api/users/1"   -H 'content-type: application/json' -d '{"name":"Demo","role":"director","active":false}')"
 check "директор не снимает с себя роль"   400 "$(code -b /tmp/insaff-dir.jar -X PATCH "$B/api/users/1"   -H 'content-type: application/json' -d '{"name":"Demo","role":"manager","active":true}')"
+
+# ── Менеджер видит только свои заказы ────────────────────────────────────
+# $order выше создан менеджером — то, что менеджер и так может его видеть,
+# уже проверено чек-листом и статусом. Здесь — обратная сторона: заказ
+# другого автора должен быть для него как несуществующий.
+echo "Менеджер: свои заказы"
+
+other_order=$(body -b /tmp/insaff-dir.jar -X POST "$B/api/orders" \
+  -H 'content-type: application/json' \
+  -d "{\"clientId\":$client,\"deadline\":\"$today\"}" | id_of)
+
+check "менеджер: чужой заказ не открывается"     404 "$(code -b /tmp/insaff-mgr.jar "$B/api/orders/$other_order")"
+check "менеджер: чужой чек не скачивается"       404 "$(code -b /tmp/insaff-mgr.jar "$B/api/orders/$other_order/receipt.pdf")"
+check "менеджер: статус чужого не меняется"      404 "$(code -b /tmp/insaff-mgr.jar -X PATCH "$B/api/orders/$other_order/status" \
+  -H 'content-type: application/json' -d '{"status":20}')"
+check "менеджер: повтор чужого запрещён"         404 "$(code -b /tmp/insaff-mgr.jar -X POST "$B/api/orders/$other_order/repeat" \
+  -H 'content-type: application/json' -d "{\"deadline\":\"$today\"}")"
+check "директор: чужого для него заказа не бывает" 200 "$(code -b /tmp/insaff-dir.jar "$B/api/orders/$other_order")"
+
+# Список — тот же принцип, только массово: свой заказ виден, чужой — нет.
+# Ответ приходит с отступами (пробел после двоеточия), поэтому сначала
+# убираем все пробелы — так же, как это уже делает id_of() выше.
+mgr_list=$(body -b /tmp/insaff-mgr.jar "$B/api/orders" | tr -d '[:space:]')
+if echo "$mgr_list" | grep -q "\"id\":$order," && ! echo "$mgr_list" | grep -q "\"id\":$other_order,"; then
+  echo "  ok      список менеджера содержит свой заказ и не содержит чужой"
+else
+  echo "  ПРОВАЛ  список заказов менеджера видит не то, что должен"
+  fail=1
+fi
+dir_list=$(body -b /tmp/insaff-dir.jar "$B/api/orders" | tr -d '[:space:]')
+if echo "$dir_list" | grep -q "\"id\":$order," && echo "$dir_list" | grep -q "\"id\":$other_order,"; then
+  echo "  ok      директор видит оба заказа"
+else
+  echo "  ПРОВАЛ  директору сузило список заказов — это только для менеджера"
+  fail=1
+fi
+
+# ── Журнал заказа ─────────────────────────────────────────────────────────
+# У менеджера в чужом заказе журнала тоже нет — он проверяется требованием
+# «сам заказ» тем же requireOwnOrder, что и остальные роуты этого заказа.
+check "менеджер: журнал своего заказа открыт"    200 "$(code -b /tmp/insaff-mgr.jar "$B/api/orders/$order/audit")"
+check "менеджер: журнал чужого заказа закрыт"    404 "$(code -b /tmp/insaff-mgr.jar "$B/api/orders/$other_order/audit")"
+check "финансист: журнал заказа открыт"          200 "$(code -b /tmp/insaff-fin.jar "$B/api/orders/$order/audit")"
+
+# В заказе уже есть расход (внесён финансистом выше) — в журнале менеджера
+# его быть не должно: сумма расхода — тот же класс данных, что spent/profit.
+mgr_audit=$(body -b /tmp/insaff-mgr.jar "$B/api/orders/$order/audit" | tr -d '[:space:]')
+dir_audit=$(body -b /tmp/insaff-dir.jar "$B/api/orders/$order/audit" | tr -d '[:space:]')
+if echo "$mgr_audit" | grep -q '"entity":"expense"'; then
+  echo "  ПРОВАЛ  менеджер видит запись о расходе в журнале заказа"
+  fail=1
+else
+  echo "  ok      расход в журнале заказа менеджеру не виден"
+fi
+if echo "$dir_audit" | grep -q '"entity":"expense"'; then
+  echo "  ok      директору расход в журнале заказа виден"
+else
+  echo "  ПРОВАЛ  директор не видит расход в журнале своего же заказа"
+  fail=1
+fi
 
 # Журнал должен был записать действия, которые смоук совершил выше.
 if body -b /tmp/insaff-dir.jar "$B/api/audit" | grep -q '"entity"'; then

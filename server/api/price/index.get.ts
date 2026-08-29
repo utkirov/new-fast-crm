@@ -7,7 +7,8 @@ import { useDb } from '../../db/client'
  *
  * Закупочная цена аутсорса — тот же класс данных, что spent и profit:
  * менеджеру она не приходит вовсе. Не скрыта в интерфейсе, а вырезана
- * запросом, как в order_finance_public.
+ * запросом, как в order_finance_public. Фото и цвета финансовыми не
+ * являются — идут всем ролям.
  */
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)
@@ -16,9 +17,10 @@ export default defineEventHandler(async (event) => {
   const withCost = canSeeFinance(user.role)
 
   const { rows } = await db.query(
-    `select i.id, i.name, i.unit, i.price, i.active, i.group_id,
+    `select i.id, i.name, i.unit, i.price, i.active, i.group_id, i.image, i.colors,
+            i.is_outsource,
             case when $2 then i.cost end as cost,
-            g.name as group_name,
+            g.name as group_name, g.category_id, c.name as category_name,
             coalesce(
               (select json_agg(json_build_object(
                                  'min_qty', t.min_qty, 'price', t.price,
@@ -28,8 +30,10 @@ export default defineEventHandler(async (event) => {
               '[]'::json) as tiers
        from price_items i
        left join price_groups g on g.id = i.group_id
+       left join price_categories c on c.id = g.category_id
       where ($1 or i.active)
-      order by g.sort nulls last, g.name nulls last, i.active desc, i.name`,
+      order by c.sort nulls last, c.name nulls last, g.sort nulls last, g.name nulls last,
+               i.active desc, i.name`,
     [all, withCost],
   )
   return rows

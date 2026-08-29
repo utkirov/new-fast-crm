@@ -17,7 +17,14 @@ export default defineEventHandler(async (event) => {
   const overdue = String(query.overdue ?? '') === '1'
   // mine=1 вместо managerId: «мои заказы» не должно зависеть от того,
   // знает ли интерфейс свой собственный id.
-  const managerId = String(query.mine ?? '') === '1' ? user.id : 0
+  //
+  // Менеджеру фильтр не предлагают — ему его навязывает сервер. Директору
+  // и финансисту по работе нужны все заказы, менеджер видит только свои:
+  // это не настройка удобства, а решение заказчика, и на клиенте его
+  // выключить нечем — параметр mine здесь просто перестаёт что-то решать.
+  const managerId = user.role === 'manager'
+    ? user.id
+    : (String(query.mine ?? '') === '1' ? user.id : 0)
 
   const view = financeView(user.role)
   const money = canSeeFinance(user.role)

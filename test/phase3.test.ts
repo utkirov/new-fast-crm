@@ -26,7 +26,7 @@ describe('Фаза 3, сценарий 19 и отчёты', () => {
     const old = await newOrder(db(), client, '2026-12-31', [
       { priceItemId: cards, qty: 1000, price: null },
     ])
-    expect((await one(db(), 'select discount_percent p from orders where id = $1', [old.id])).p).toBe(1)
+    expect((await one(db(), 'select discount_percent p from orders where id = $1', [old.id])).p).toBe(0)
 
     // Клиент дорастает до 15 млн фактическими оплатами.
     await db().query(
@@ -40,7 +40,9 @@ describe('Фаза 3, сценарий 19 и отчёты', () => {
 
     const fresh = await newOrder(db(), client, '2026-12-31', [{ priceItemId: cards, qty: 10, price: null }])
     expect((await one(db(), 'select discount_percent p from orders where id = $1', [fresh.id])).p).toBe(3)
-    expect((await one(db(), 'select discount_percent p from orders where id = $1', [old.id])).p).toBe(1)
+    // old создан до появления уровня 3% — его скидка заморожена на нуле,
+    // а не на скидке, которая начала действовать уже после его создания.
+    expect((await one(db(), 'select discount_percent p from orders where id = $1', [old.id])).p).toBe(0)
   })
 
   it('индивидуальная скидка перебивает уровень в любую сторону', async () => {
@@ -66,6 +68,28 @@ describe('Фаза 3, сценарий 19 и отчёты', () => {
     expect(Number(s.profit)).toBe(Number(s.revenue) - Number(s.spent))
     expect(Number(s.spent_out)).toBeGreaterThanOrEqual(30_000)
     expect(s.expenses_by_category.some(c => c.code === 'paper')).toBe(true)
+
+    // Средний чек — просто revenue / orders_count, округлённый.
+    expect(s.avg_order).toBe(Math.round(Number(s.revenue) / Number(s.orders_count)))
+
+    // Динамика по дням — та же выручка, что и revenue, просто разложенная
+    // по датам: сумма по всем дням периода обязана сойтись день в день.
+    expect(s.trend.length).toBeGreaterThan(0)
+    const trendTotal = s.trend.reduce((acc, d) => acc + Number(d.revenue), 0)
+    expect(trendTotal).toBe(Number(s.revenue))
+
+    // По категориям — тоже полное разбиение, но от суммы позиций (subtotal),
+    // а не от суммы договоров: категория не знает о скидке заказа.
+    const byCategoryTotal = s.by_category.reduce((acc, c) => acc + Number(c.revenue), 0)
+    expect(byCategoryTotal).toBe(Number(s.subtotal))
+
+    // По статусам — количество заказов партиционируется без остатка.
+    const byStatusTotal = s.by_status.reduce((acc, st) => acc + st.orders_count, 0)
+    expect(byStatusTotal).toBe(Number(s.orders_count))
+
+    // Топ услуг — есть хотя бы одна строка, отсортированная по убыванию.
+    expect(s.top_services.length).toBeGreaterThan(0)
+    expect(Number(s.top_services[0]!.revenue)).toBeGreaterThan(0)
   })
 
   it('отчёт по клиентам сходится с дебиторкой', async () => {

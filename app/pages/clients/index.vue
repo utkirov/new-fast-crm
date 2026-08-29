@@ -12,7 +12,9 @@ const q = ref('')
 // мгновенно, но соединение у PGlite одно — очередь из запросов ей ни к чему.
 const search = refDebounced(q, 250)
 const debtors = ref(false)
-const { data: clients, status } = await useFetch<Client[]>('/api/clients', {
+// Без await: список часто открывают со «Сводки» или заказа, и он не должен
+// держать переход, пока грузится, — скелет вместо него до первого ответа.
+const { data: clients } = useFetch<Client[]>('/api/clients', {
   query: { q: search, debtors: computed(() => (debtors.value ? '1' : '')) },
 })
 
@@ -37,10 +39,7 @@ const totals = computed(() => (clients.value ?? []).reduce((a, c) => ({
     <div class="mb-4 flex flex-wrap items-center gap-4">
       <IconField class="max-w-96">
         <InputIcon>
-          <svg width="15" height="15" viewBox="0 0 20 20" fill="none">
-            <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.6" />
-            <path d="M13.5 13.5 17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-          </svg>
+          <Icon name="ph:magnifying-glass" size="15" />
         </InputIcon>
         <InputText v-model="q" placeholder="Поиск по названию или телефону" fluid />
       </IconField>
@@ -50,6 +49,17 @@ const totals = computed(() => (clients.value ?? []).reduce((a, c) => ({
       </div>
     </div>
 
+    <!-- Скелет только до первого ответа — clients === undefined. Пустой список
+         по делу («никого не нашли») показывает свой собственный текст ниже,
+         это не то же самое, что «ещё не пришли данные». -->
+    <div v-if="clients === undefined" aria-hidden="true">
+      <div class="tiles mb-5">
+        <Skeleton v-for="i in 4" :key="i" height="5.5rem" border-radius="16px" />
+      </div>
+      <Skeleton v-for="i in 6" :key="i" height="3rem" class="mb-2" />
+    </div>
+
+    <template v-else>
     <div v-if="clients?.length" class="tiles mb-5">
       <StatTile icon="users" label="Клиентов" :value="clients.length" hint="в показанном списке" />
       <StatTile
@@ -124,5 +134,6 @@ const totals = computed(() => (clients.value ?? []).reduce((a, c) => ({
         </template>
       </Column>
     </DataTable>
+    </template>
   </div>
 </template>

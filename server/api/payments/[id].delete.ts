@@ -22,6 +22,6 @@ export default defineEventHandler(async (event) => {
   if (!gone) throw createError({ statusCode: 404, message: 'Оплата не найдена' })
 
   await audit(db, user, 'delete', 'payment', paymentId,
-    `Удалена оплата ${money(gone.amount)} по заказу ${gone.order_id}`)
+    `Удалена оплата ${money(gone.amount)} по заказу ${gone.order_id}`, Number(gone.order_id))
   return { ok: true }
 })

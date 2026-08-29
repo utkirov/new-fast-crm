@@ -15,8 +15,11 @@ export default defineEventHandler(async (event) => {
             c.contact_name, c.contact_role, c.inn, c.bank_details, c.lang,
             c.start_amount, c.manual_discount, c.note, c.active, c.created_at,
             (c.password_hash is not null) as portal,
-            s.accumulated, client_discount(c.id) as discount
-       from clients c join client_stats s on s.id = c.id
+            s.accumulated, client_discount(c.id) as discount,
+            b.earned as bonus_earned, b.spent as bonus_spent, b.balance as bonus_balance
+       from clients c
+       join client_stats s on s.id = c.id
+       join client_bonus b on b.id = c.id
       where c.id = $1`,
     [clientId],
   )

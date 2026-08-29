@@ -85,7 +85,10 @@ const saveNote = (item: OrderItem, value: string) => {
       <Column header="Услуга">
         <template #body="{ data }">
           <div class="flex flex-wrap items-center gap-2">
-            <span :class="data.done ? 'text-ink45 line-through' : ''">{{ data.name_snapshot }}</span>
+            <span
+              class="checklist-name"
+              :class="data.done ? 'text-ink45 line-through' : ''"
+            >{{ data.name_snapshot }}</span>
             <Tag v-if="data.price_changed" value="цена изменена" severity="warn" />
           </div>
         </template>
@@ -120,6 +123,10 @@ const saveNote = (item: OrderItem, value: string) => {
       </Column>
     </DataTable>
 
-    <Message v-if="error" severity="error" variant="simple" size="small" class="mt-3">{{ error }}</Message>
+    <Transition name="form-error">
+      <div v-if="error" class="mt-3">
+        <Message severity="error" variant="simple" size="small">{{ error }}</Message>
+      </div>
+    </Transition>
   </div>
 </template>

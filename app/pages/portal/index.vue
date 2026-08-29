@@ -10,6 +10,7 @@ interface Me {
   phone: string | null
   accumulated: string
   discount: number
+  bonus_balance: string
   due: string
   orders_total: number
   orders_open: number
@@ -58,11 +59,13 @@ const closed = computed(() => (orders.value ?? []).filter(o => o.is_final))
       </Card>
       <Card class="p-card-plain">
         <template #content>
-          <div class="label">Ваша скидка</div>
+          <div class="label">Бонус к списанию</div>
           <div class="num !text-left mt-1.5 text-xl font-medium" style="color: var(--color-spot)">
-            {{ percent(me.discount) }}
+            {{ money(me.bonus_balance) }}
           </div>
-          <p class="mt-1 text-xs text-ink45">Действует на новые заказы</p>
+          <p class="mt-1 text-xs text-ink45">
+            1% с каждой оплаты — спишите его на любом заказе<template v-if="me.discount">, скидка ещё {{ percent(me.discount) }}</template>
+          </p>
         </template>
       </Card>
       <Card class="p-card-plain">

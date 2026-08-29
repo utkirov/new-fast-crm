@@ -1,4 +1,4 @@
-import { requireUser } from '../../../utils/auth'
+import { requireUser, requireOwnOrder } from '../../../utils/auth'
 import { useDb } from '../../../db/client'
 import { id as parseId } from '../../../utils/validate'
 import { buildReceipt } from '../../../pdf/receipt'
@@ -11,9 +11,11 @@ import { receiptFonts } from '../../../pdf/fonts-assets'
  * Публичной ссылки нет: роут за сессией.
  */
 export default defineEventHandler(async (event) => {
-  await requireUser(event)
+  const user = await requireUser(event)
   const orderId = parseId(getRouterParam(event, 'id'), 'Заказ')
-  const data = await receiptData(await useDb(), orderId)
+  const db = await useDb()
+  await requireOwnOrder(db, user, orderId)
+  const data = await receiptData(db, orderId)
   if (!data) throw createError({ statusCode: 404, message: 'Заказ не найден' })
 
   // ?view=1 — открыть в смотрелке браузера, не скачивая. Менеджер отправляет

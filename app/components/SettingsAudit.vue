@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { AuditEntry } from '~~/shared/types'
+import { dateTime } from '~~/shared/format'
 
 const { data: entries } = await useFetch<AuditEntry[]>('/api/audit')
 
@@ -13,18 +14,13 @@ const ENTITIES: Record<string, string> = {
   order: 'Заказ',
   client: 'Клиент',
   price_item: 'Прайс',
+  price_group: 'Группа прайса',
+  price_category: 'Категория прайса',
   payment: 'Оплата',
   expense: 'Расход',
   user: 'Пользователь',
   discount_tier: 'Уровень скидки',
 }
-
-/** Время в журнале ташкентское и с минутами: дата без часа тут бесполезна. */
-const stamp = new Intl.DateTimeFormat('ru-RU', {
-  timeZone: 'Asia/Tashkent',
-  day: '2-digit', month: '2-digit', year: 'numeric',
-  hour: '2-digit', minute: '2-digit',
-})
 </script>
 
 <template>
@@ -39,7 +35,7 @@ const stamp = new Intl.DateTimeFormat('ru-RU', {
       </template>
       <Column field="at" header="Когда" sortable style="width: 180px">
         <template #body="{ data }">
-          <span class="num !text-left">{{ stamp.format(new Date(data.at)) }}</span>
+          <span class="num !text-left">{{ dateTime(data.at) }}</span>
         </template>
       </Column>
       <Column field="user_name" header="Кто" sortable style="width: 200px" />

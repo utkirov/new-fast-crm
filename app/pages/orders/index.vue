@@ -45,8 +45,12 @@ const rowClass = (o: Order) => (o.overdue ? 'overdue' : '')
 // На доске колонки и есть статусы — фильтр по статусу оставил бы её однорукой.
 watch(board, on => { if (on) status.value = 0 })
 
-const { data: statuses } = await useFetch<OrderStatus[]>('/api/statuses')
-const { data: orders, refresh } = await useFetch<Order[]>('/api/orders', {
+const { data: statuses } = useFetch<OrderStatus[]>('/api/statuses')
+// Без await: страница рисует свой каркас сразу, а список встаёт на место,
+// когда придёт ответ. Скелет держится, пока orders === undefined — то есть
+// только на самой первой загрузке; смена фильтра переспрашивает список,
+// но старые строки остаются на месте, а не мигают заново скелетом.
+const { data: orders, refresh } = useFetch<Order[]>('/api/orders', {
   query: {
     q: search,
     status,
@@ -80,10 +84,7 @@ const doneCount = computed(() =>
     <div class="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3">
       <IconField class="w-full sm:max-w-80">
         <InputIcon>
-          <svg width="15" height="15" viewBox="0 0 20 20" fill="none">
-            <circle cx="9" cy="9" r="6" stroke="currentColor" stroke-width="1.6" />
-            <path d="M13.5 13.5 17 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-          </svg>
+          <Icon name="ph:magnifying-glass" size="15" />
         </InputIcon>
         <InputText v-model="q" placeholder="Номер заказа или клиент" fluid />
       </IconField>
@@ -101,7 +102,20 @@ const doneCount = computed(() =>
       </div>
     </div>
 
-    <template v-if="board">
+    <!-- Скелет только на первой загрузке — данных ещё нет вовсе.
+         SPA отдаёт пустой экран, пока не пришёл ответ API; блоки-заглушки
+         занимают место будущих колонок и строк, чтобы страница не мигала
+         пустотой между переходом и данными. -->
+    <div v-if="orders === undefined" class="board-scroll">
+      <div class="board" aria-hidden="true">
+        <div v-for="col in 3" :key="col" class="board-col p-4">
+          <Skeleton width="60%" height="1.1rem" class="mb-4" />
+          <Skeleton v-for="card in 2" :key="card" height="5.5rem" class="mb-3" border-radius="12px" />
+        </div>
+      </div>
+    </div>
+
+    <template v-else-if="board">
       <OrderBoard
         :orders="orders ?? []"
         :statuses="statuses ?? []"

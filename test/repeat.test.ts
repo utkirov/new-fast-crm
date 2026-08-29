@@ -56,14 +56,14 @@ describe('Повтор заказа: цены и скидка берутся с�
     const first = await newOrder(db(), client, '2026-03-01', [
       { priceItemId: flyer, qty: 500, price: null },
     ])
-    expect((await one(db(), 'select discount_percent from orders where id = $1', [first.id])).discount_percent).toBe(1)
+    expect((await one(db(), 'select discount_percent from orders where id = $1', [first.id])).discount_percent).toBe(0)
 
     await db().query('update clients set manual_discount = 10 where id = $1', [client])
     const { made: second } = await repeatOf(first.id, client, '2026-06-01')
 
     expect((await one(db(), 'select discount_percent from orders where id = $1', [second.id])).discount_percent).toBe(10)
-    // Исходный остаётся с единицей: скидка в заказе заморожена навсегда.
-    expect((await one(db(), 'select discount_percent from orders where id = $1', [first.id])).discount_percent).toBe(1)
+    // Исходный остаётся на нуле: скидка в заказе заморожена навсегда.
+    expect((await one(db(), 'select discount_percent from orders where id = $1', [first.id])).discount_percent).toBe(0)
   })
 
   it('позицию, убранную из прайса, повторять не из чего — её пропускают', async () => {

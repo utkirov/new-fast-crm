@@ -23,6 +23,7 @@ export interface ReceiptStrings {
   discount: string
   total: string
   paid: string
+  bonusRedeemed: string
   due: string
   currency: string
   thanks: string
@@ -45,6 +46,7 @@ export const T: Record<Lang, ReceiptStrings> = {
     discount: 'Скидка',
     total: 'К оплате',
     paid: 'Внесено',
+    bonusRedeemed: 'Списано бонусом',
     due: 'Остаток к оплате',
     currency: 'сум',
     thanks: 'Спасибо за заказ.',
@@ -65,6 +67,7 @@ export const T: Record<Lang, ReceiptStrings> = {
     discount: 'Chegirma',
     total: 'Toʻlovga',
     paid: 'Toʻlangan',
+    bonusRedeemed: 'Bonusdan yechildi',
     due: 'Toʻlanmagan qoldiq',
     currency: 'soʻm',
     thanks: 'Buyurtmangiz uchun rahmat.',

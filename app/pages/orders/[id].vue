@@ -11,15 +11,18 @@ const canEdit = computed(() => user.value?.role === 'director' || user.value?.ro
 const canStepBack = computed(() => user.value?.role === 'director')
 const canSeeFinance = computed(() => user.value?.role === 'director' || user.value?.role === 'finance')
 
-const tab = ref<'items' | 'finance'>('items')
+const tab = ref<'items' | 'finance' | 'audit'>('items')
 const tabs = computed(() => [
   { key: 'items' as const, label: 'Состав' },
   ...(canSeeFinance.value ? [{ key: 'finance' as const, label: 'Финансы' }] : []),
+  { key: 'audit' as const, label: 'Журнал' },
 ])
 
-const { data: order, refresh } = await useFetch<Order>(`/api/orders/${route.params.id}`)
-const { data: statuses } = await useFetch<OrderStatus[]>('/api/statuses')
-const { data: priceItems, refresh: refreshPrice } = await useFetch<PriceItem[]>('/api/price')
+// Без await — заказ открывают чаще всего кликом из списка или доски,
+// и первым делом на экране должен появиться скелет, а не пустота.
+const { data: order, refresh } = useFetch<Order>(`/api/orders/${route.params.id}`)
+const { data: statuses } = useFetch<OrderStatus[]>('/api/statuses')
+const { data: priceItems, refresh: refreshPrice } = useFetch<PriceItem[]>('/api/price')
 
 const error = ref('')
 const busy = ref(false)
@@ -103,6 +106,35 @@ const repeatOpen = ref(false)
 const repeatDeadline = ref<Date | null>(null)
 const repeatError = ref('')
 
+/**
+ * Списание бонуса — доступно и менеджеру, хотя вкладку «Финансы» он не
+ * видит: заказчик прямо попросил менеджера в числе тех, кто может списать.
+ * Поэтому кнопка стоит рядом со сведениями о заказе, а не внутри OrderFinance.
+ */
+const canRedeemBonus = computed(() =>
+  user.value?.role === 'director' || user.value?.role === 'finance' || user.value?.role === 'manager')
+
+const bonusOpen = ref(false)
+const bonusAmount = ref('')
+const bonusError = ref('')
+
+async function redeemBonus() {
+  bonusError.value = ''
+  busy.value = true
+  try {
+    await $fetch<{ id: number }>(`/api/orders/${route.params.id}/bonus-redeem`, {
+      method: 'POST', body: { amount: unmask(bonusAmount.value) },
+    })
+    await refresh()
+    bonusOpen.value = false
+    bonusAmount.value = ''
+  } catch (e) {
+    bonusError.value = apiError(e)
+  } finally {
+    busy.value = false
+  }
+}
+
 async function repeat() {
   repeatError.value = ''
   busy.value = true
@@ -158,6 +190,9 @@ const totals = computed(() => {
     { k: `Скидка ${percent(o.discount_percent)}`, v: `−${money(Number(o.subtotal) - Number(o.total))}`, strong: false, flag: false, rule: false },
     { k: 'Сумма договора', v: money(o.total), strong: true, flag: false, rule: true },
     { k: 'Поступило', v: money(o.paid), strong: false, flag: false, rule: false },
+    ...(Number(o.bonus_redeemed) > 0
+      ? [{ k: 'Списано бонусом', v: `−${money(o.bonus_redeemed)}`, strong: false, flag: false, rule: false }]
+      : []),
     { k: 'Остаток к оплате', v: money(o.due), strong: true, flag: Number(o.due) > 0, rule: true },
   ]
 })
@@ -239,9 +274,11 @@ const totals = computed(() => {
         <span class="label">Срок готовности нового заказа</span>
         <DatePicker v-model="repeatDeadline" date-format="dd.mm.yy" show-icon fluid class="mt-1" />
       </label>
-      <Message v-if="repeatError" severity="error" variant="simple" size="small" class="mt-4">
-        {{ repeatError }}
-      </Message>
+      <Transition name="form-error">
+        <div v-if="repeatError" class="mt-4">
+          <Message severity="error" variant="simple" size="small">{{ repeatError }}</Message>
+        </div>
+      </Transition>
       <template #footer>
         <Button label="Отмена" severity="secondary" outlined @click="repeatOpen = false" />
         <Button
@@ -281,7 +318,8 @@ const totals = computed(() => {
               @changed="refresh"
             />
           </template>
-          <OrderFinance v-else :order-id="order.id" @changed="refresh" />
+          <OrderFinance v-else-if="tab === 'finance'" :order-id="order.id" @changed="refresh" />
+          <OrderAudit v-else :order-id="order.id" />
         </div>
       </div>
 
@@ -336,15 +374,81 @@ const totals = computed(() => {
               :style="t.flag ? { color: 'var(--color-flag)' } : undefined"
             >{{ t.v }}</span>
           </div>
-          <div class="p-4 pt-3">
+          <div class="flex flex-col gap-2 p-4 pt-3">
             <Button
               v-if="canSeeFinance" fluid label="Внести оплату" @click="tab = 'finance'"
+            />
+            <Button
+              v-if="canRedeemBonus && Number(order.client_bonus_balance) > 0 && Number(order.due) > 0"
+              fluid label="Списать бонус" severity="secondary" outlined
+              @click="bonusOpen = true; bonusAmount = ''"
             />
           </div>
         </div>
       </div>
     </div>
 
-    <Message v-if="error" severity="error" variant="simple" size="small" class="mt-4">{{ error }}</Message>
+    <Dialog v-model:visible="bonusOpen" modal header="Списать бонус" style="width: 26rem">
+      <p class="mb-4 text-sm text-ink70">
+        На счету клиента {{ money(order.client_bonus_balance) }}. Спишите часть или всё
+        в счёт остатка по этому заказу — {{ money(order.due) }}.
+      </p>
+      <label class="block">
+        <span class="label">Сумма списания</span>
+        <InputText
+          class="num mt-1" inputmode="numeric" fluid autofocus
+          :model-value="bonusAmount" @update:model-value="bonusAmount = maskMoney(String($event ?? ''))"
+        />
+      </label>
+      <button
+        type="button" class="mt-2 text-xs text-ink45 underline"
+        @click="bonusAmount = maskMoney(String(Math.min(Number(order.client_bonus_balance), Number(order.due))))"
+      >Списать максимум</button>
+      <Transition name="form-error">
+        <div v-if="bonusError" class="mt-4">
+          <Message severity="error" variant="simple" size="small">{{ bonusError }}</Message>
+        </div>
+      </Transition>
+      <template #footer>
+        <Button label="Отмена" severity="secondary" outlined @click="bonusOpen = false" />
+        <Button label="Списать" :loading="busy" :disabled="!unmask(bonusAmount)" @click="redeemBonus" />
+      </template>
+    </Dialog>
+
+    <Transition name="form-error">
+      <div v-if="error" class="mt-4">
+        <Message severity="error" variant="simple" size="small">{{ error }}</Message>
+      </div>
+    </Transition>
+  </div>
+
+  <!-- Скелет формы заказа: та же полоса действий и та же сетка «состав
+       + сведения», просто без данных. Заказ открывают чаще всего кликом
+       из списка — пустой экран между переходом и ответом сервера читался
+       бы как зависание. -->
+  <div v-else aria-hidden="true">
+    <div class="p-card-plain mb-4 flex flex-wrap items-center gap-x-7 gap-y-4 px-5 py-4 sm:px-6">
+      <div>
+        <Skeleton width="4rem" height="0.8rem" class="mb-2" />
+        <Skeleton width="9rem" height="1.6rem" />
+      </div>
+      <div class="hidden h-11 w-px bg-rule sm:block" />
+      <Skeleton width="14rem" height="2rem" />
+      <Skeleton width="7rem" height="2.5rem" class="sm:ml-auto" />
+    </div>
+
+    <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div class="p-card-plain p-6">
+        <Skeleton v-for="i in 4" :key="i" height="2.75rem" class="mb-3" />
+      </div>
+      <div class="flex flex-col gap-4">
+        <div class="p-card-plain p-5">
+          <Skeleton v-for="i in 3" :key="i" height="1.25rem" class="mb-3" />
+        </div>
+        <div class="p-card-plain p-5">
+          <Skeleton v-for="i in 4" :key="i" height="1.1rem" class="mb-3" />
+        </div>
+      </div>
+    </div>
   </div>
 </template>

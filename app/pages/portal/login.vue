@@ -52,7 +52,11 @@ async function submit() {
         />
       </label>
 
-      <Message v-if="error" severity="error" variant="simple" size="small">{{ error }}</Message>
+      <Transition name="form-error">
+        <div v-if="error">
+          <Message severity="error" variant="simple" size="small">{{ error }}</Message>
+        </div>
+      </Transition>
 
       <Button type="submit" label="Войти" :loading="busy" class="mt-1" />
     </form>

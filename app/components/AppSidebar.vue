@@ -15,8 +15,19 @@ const GROUPS = [
   { title: 'Управление', paths: ['/summary', '/settings'] },
 ] as const
 
+/** Иконка раздела — по пути, а не по отдельному полю в NAV: разделов пять,
+    заводить под это ещё один справочник незачем. */
+const NAV_ICONS: Record<string, string> = {
+  '/orders': 'ph:receipt',
+  '/clients': 'ph:users',
+  '/price': 'ph:tag',
+  '/summary': 'ph:chart-bar',
+  '/settings': 'ph:gear',
+}
+
 const { user, clear } = useUserSession()
 const open = useNavDrawer()
+const { theme, cycle, label } = useColorTheme()
 
 // Переход по разделу закрывает ящик: иначе на телефоне он остался бы
 // поверх страницы, ради которой его и открыли.
@@ -68,11 +79,22 @@ async function logout() {
       <template v-for="g in groups" :key="g.title">
         <div class="side-group">{{ g.title }}</div>
         <NuxtLink v-for="i in g.items" :key="i.path" :to="i.path" class="side-link">
-          <NavIcon :path="i.path" />
+          <Icon :name="NAV_ICONS[i.path] ?? 'ph:dot'" size="18" />
           <span>{{ i.label }}</span>
         </NuxtLink>
       </template>
     </nav>
+
+    <button
+      type="button" class="side-link mx-3 mb-1"
+      v-tooltip.top="'Сменить тему: ' + label" @click="cycle"
+    >
+      <Icon
+        :name="theme === 'system' ? 'ph:monitor' : theme === 'light' ? 'ph:sun' : 'ph:moon'"
+        size="16"
+      />
+      <span>{{ label }}</span>
+    </button>
 
     <div v-if="user" class="side-user">
       <span class="side-avatar">{{ initials }}</span>
@@ -90,10 +112,7 @@ async function logout() {
         v-tooltip.top="'Выйти'"
         @click="logout"
       >
-        <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5">
-          <path d="M12.5 6V4.5A1.5 1.5 0 0 0 11 3H5a1.5 1.5 0 0 0-1.5 1.5v11A1.5 1.5 0 0 0 5 17h6a1.5 1.5 0 0 0 1.5-1.5V14" stroke-linecap="round" />
-          <path d="M8 10h9m0 0-2.5-2.5M17 10l-2.5 2.5" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+        <Icon name="ph:sign-out" size="17" />
       </Button>
     </div>
   </aside>

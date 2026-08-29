@@ -25,7 +25,7 @@ describe('Фаза 2, сценарии 15–18: оплаты, расходы, н
 
     const listed = Number((await one(db(), 'select price_for($1, 1000) p', [cards])).p)
     const total = Number((await one(db(), 'select total from order_finance where id = $1', [id])).total)
-    expect(total).toBe(Math.round(listed * 1000 * 0.99))
+    expect(total).toBe(listed * 1000)
     expect((await debtors(db())).map(r => Number(r.id))).toContain(client)
 
     // Платим частями: остаток должен уменьшаться, а не перескакивать в ноль.
@@ -47,7 +47,7 @@ describe('Фаза 2, сценарии 15–18: оплаты, расходы, н
       select column_name from information_schema.columns
        where table_name = 'order_finance_public'`)
     const names = cols.map(c => c.column_name).sort()
-    expect(names).toEqual(['due', 'id', 'paid', 'subtotal', 'total'])
+    expect(names).toEqual(['bonus_redeemed', 'due', 'id', 'paid', 'subtotal', 'total'])
   })
 
   it('17: сумма показанных строк сходится с subtotal при дробном количестве', async () => {
@@ -73,7 +73,7 @@ describe('Фаза 2, сценарии 15–18: оплаты, расходы, н
     const { id } = await newOrder(db(), client, '2026-12-31', [
       { priceItemId: cards, qty: 1000, price: 1000 },
     ])
-    const total = Math.round(1_000_000 * 0.99)
+    const total = 1_000_000
 
     await db().query(
       "insert into expenses (order_id, category, amount) values ($1,'paper',300000), ($1,'ink',100000)",
@@ -93,7 +93,7 @@ describe('Фаза 2, сценарии 15–18: оплаты, расходы, н
     const old = await newOrder(db(), client, '2026-12-31', [
       { priceItemId: cards, qty: 4000, price: 500 },
     ])
-    expect((await one(db(), 'select discount_percent p from orders where id = $1', [old.id])).p).toBe(1)
+    expect((await one(db(), 'select discount_percent p from orders where id = $1', [old.id])).p).toBe(0)
 
     await db().query(
       "insert into payments (order_id, amount, kind, method) values ($1,1500000,'prepay','transfer')",
@@ -105,7 +105,7 @@ describe('Фаза 2, сценарии 15–18: оплаты, расходы, н
 
     const fresh = await newOrder(db(), client, '2026-12-31', [{ priceItemId: cards, qty: 10, price: null }])
     expect((await one(db(), 'select discount_percent p from orders where id = $1', [fresh.id])).p).toBe(5)
-    expect((await one(db(), 'select discount_percent p from orders where id = $1', [old.id])).p).toBe(1)
+    expect((await one(db(), 'select discount_percent p from orders where id = $1', [old.id])).p).toBe(0)
 
     await db().query('delete from discount_tiers where min_amount = 1000000')
   })
