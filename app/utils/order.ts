@@ -1,10 +1,16 @@
+import { unmask } from './mask'
+
 /**
  * Сумма строки заказа. Округление на уровне строки — ровно так же, как
  * generated-колонка order_items.sum в базе: иначе сумма показанных строк
  * не сойдётся с показанным итогом.
+ *
+ * unmask(), а не Number() напрямую: price приходит из поля с маской —
+ * «50 000» с неразрывным пробелом-разрядом, — и голый Number() на нём
+ * спотыкается в NaN, а `|| 0` тихо превращал это в нулевую сумму строки.
  */
 export const rowSum = (qty: unknown, price: unknown) =>
-  Math.round((Number(qty) || 0) * (Number(price) || 0))
+  Math.round(unmask(qty) * unmask(price))
 
 /** Строка состава в форме. Цена и количество живут строками — их правят руками. */
 export interface ItemRow {

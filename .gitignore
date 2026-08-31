@@ -8,6 +8,10 @@ dist
 .DS_Store
 .claude/launch.json
 
+# Локальная привязка CLI к сайту Netlify (siteId) — машинное состояние,
+# не часть проекта; появляется после `netlify link` / деплоя через MCP.
+.netlify/
+
 # Собранный холст дизайна — генерируется из design/*.dc.html
 design/*.html
 !design/*.dc.html
