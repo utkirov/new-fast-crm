@@ -15,7 +15,7 @@ export default defineNuxtConfig({
   // а это лишняя пауза с пустым местом между ними на каждый переход.
   // Одновременный кроссфейд короче и незаметнее. Классы .page-* — в main.css.
   app: { pageTransition: { name: 'page' } },
-  modules: ['@vueuse/nuxt', 'nuxt-auth-utils', '@primevue/nuxt-module', '@nuxt/icon'],
+  modules: ['@vueuse/nuxt', 'nuxt-auth-utils', '@primevue/nuxt-module', '@nuxt/icon', '@nuxtjs/i18n'],
   // Иконки — Phosphor через @iconify-json/ph, установлен локально: сборка
   // не ходит в сеть ни на билде, ни в рантайме, что важно на serverless.
   // mode: 'svg' — компонент рисует настоящий <svg>, а не <span class="iconify">
@@ -23,6 +23,22 @@ export default defineNuxtConfig({
   // `.side-link svg { color: ... }`: переписывать их точечно под класс
   // .iconify дороже, чем одна строка конфига.
   icon: { provider: 'server', mode: 'svg' },
+
+  // Двуязычный интерфейс: русский и узбекский (латиница). strategy: 'no_prefix' —
+  // система целиком за логином, отдельные /uz-адреса ей не нужны, переключение
+  // языка не должно перестраивать маршруты, как и у переключателя темы рядом.
+  // Выбор хранится в cookie — тот же принцип, что useLocalStorage у темы, но
+  // инструментом самого модуля, а не вручную.
+  i18n: {
+    locales: [
+      { code: 'ru', name: 'Русский', file: 'ru.json' },
+      { code: 'uz', name: 'Oʻzbekcha', file: 'uz.json' },
+    ],
+    defaultLocale: 'ru',
+    langDir: 'locales/',
+    strategy: 'no_prefix',
+    detectBrowserLanguage: { useCookie: true, cookieKey: 'insaff-locale' },
+  },
 
   primevue: {
     autoImport: true,

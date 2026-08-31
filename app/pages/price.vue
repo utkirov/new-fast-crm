@@ -3,8 +3,9 @@ import type { TreeNode } from 'primevue/treenode'
 import type { PriceItem, PriceGroup, PriceCategory } from '~~/shared/types'
 import { money } from '~~/shared/format'
 
-definePageMeta({ title: 'Прайс' })
+definePageMeta({ title: 'nav.price' })
 
+const { t } = useI18n()
 const { user } = useUserSession()
 const canEdit = computed(() => user.value?.role === 'director')
 // Закупочная цена — то же, что расход и прибыль: менеджеру её не отдаёт сервер,
@@ -84,10 +85,10 @@ const treeNodes = computed<TreeNode[]>(() => {
   const cats = new Map<string, { label: string, groups: Map<string, { label: string, items: PriceItem[] }> }>()
   for (const i of draft.value) {
     const ck = catKey(i.category_id)
-    if (!cats.has(ck)) cats.set(ck, { label: i.category_name ?? 'Без категории', groups: new Map() })
+    if (!cats.has(ck)) cats.set(ck, { label: i.category_name ?? t('price.noCategory'), groups: new Map() })
     const cat = cats.get(ck)!
     const gk = groupKey(i.category_id, i.group_id)
-    if (!cat.groups.has(gk)) cat.groups.set(gk, { label: i.group_name ?? 'Без группы', items: [] })
+    if (!cat.groups.has(gk)) cat.groups.set(gk, { label: i.group_name ?? t('price.noGroup'), items: [] })
     cat.groups.get(gk)!.items.push(i)
   }
   return [...cats].map(([ck, cat]) => ({
@@ -188,18 +189,16 @@ const moveGroup = (groupId: number, categoryId: number | null) => act(() =>
   $fetch<{ ok: boolean }>(`/api/price-groups/${groupId}`, { method: 'PATCH', body: { category_id: categoryId } }))
 
 const categoryOptions = computed(() => [
-  { id: null as number | null, name: 'Без категории' },
+  { id: null as number | null, name: t('price.noCategory') },
   ...(categories.value ?? []),
 ])
 </script>
 
 <template>
   <div>
-    <h1 class="text-2xl font-medium">Прайс</h1>
+    <h1 class="text-2xl font-medium">{{ t('nav.price') }}</h1>
     <p class="mt-2 max-w-prose text-sm text-ink70">
-      Слева услуги по категориям и группам, справа выбранная — целиком. У позиции есть
-      розничная цена и, если нужно, сетка тиражей: «от такого количества — такая цена
-      за единицу». Есть тиражи — в заказ подставится цена по тиражу, нет — розничная.
+      {{ t('price.intro') }}
     </p>
 
     <Transition name="form-error">
@@ -229,13 +228,13 @@ const categoryOptions = computed(() => [
       <Card class="p-card-plain">
         <template #content>
           <Button
-            v-if="canEdit" label="Новая услуга" severity="secondary" outlined
+            v-if="canEdit" :label="t('price.newItem')" severity="secondary" outlined
             class="mb-3 w-full" @click="startNew"
           />
 
           <Tree
             v-model:expanded-keys="expandedKeys" :selection-keys="selectionKeys"
-            :value="treeNodes" selection-mode="single" filter filter-placeholder="Поиск по услуге"
+            :value="treeNodes" selection-mode="single" filter :filter-placeholder="t('price.searchPlaceholder')"
             scroll-height="30rem" class="!border-0 !p-0"
             @node-select="onNodeSelect" @filter="onTreeFilter"
           >
@@ -247,34 +246,34 @@ const categoryOptions = computed(() => [
               </span>
             </template>
             <template #empty>
-              <span v-if="filtering" class="text-ink70">Ничего не нашлось.</span>
+              <span v-if="filtering" class="text-ink70">{{ t('price.noMatch') }}</span>
               <span v-else class="text-ink70">
-                Прайс пуст. Добавьте первую услугу — она появится в выборе позиций заказа.
+                {{ t('price.empty') }}
               </span>
             </template>
           </Tree>
 
           <template v-if="canEdit">
             <form class="mt-3 border-t border-rule pt-4" @submit.prevent="addGroup">
-              <label class="label" for="new-group">Новая группа</label>
+              <label class="label" for="new-group">{{ t('price.newGroup') }}</label>
               <div class="mt-1 flex flex-col gap-2">
-                <InputText id="new-group" v-model="freshGroup" required placeholder="Баннеры" fluid />
+                <InputText id="new-group" v-model="freshGroup" required :placeholder="t('price.newGroupPlaceholder')" fluid />
                 <div class="flex gap-2">
                   <Select
                     v-model="freshGroupCategory" :options="categoryOptions" option-label="name"
-                    option-value="id" placeholder="Категория" fluid
+                    option-value="id" :placeholder="t('common.category')" fluid
                   />
-                  <Button type="submit" label="Создать" severity="secondary" outlined :loading="busy" />
+                  <Button type="submit" :label="t('common.create')" severity="secondary" outlined :loading="busy" />
                 </div>
               </div>
             </form>
 
             <details class="mt-4 border-t border-rule pt-4">
-              <summary class="label cursor-pointer">Категории и раскладка групп</summary>
+              <summary class="label cursor-pointer">{{ t('price.categoriesDetails') }}</summary>
 
               <form class="mt-3 flex gap-2" @submit.prevent="addCategory">
-                <InputText v-model="freshCategory" required placeholder="Новая категория" fluid size="small" />
-                <Button type="submit" label="Добавить" severity="secondary" text size="small" :loading="busy" />
+                <InputText v-model="freshCategory" required :placeholder="t('price.newCategoryPlaceholder')" fluid size="small" />
+                <Button type="submit" :label="t('common.add')" severity="secondary" text size="small" :loading="busy" />
               </form>
 
               <div class="mt-3 flex max-h-60 flex-col gap-2 overflow-y-auto">
@@ -303,7 +302,7 @@ const categoryOptions = computed(() => [
       <Card v-else class="p-card-plain">
         <template #content>
           <p class="py-12 text-center text-ink70">
-            Прайс пуст. Добавьте первую услугу — она появится в выборе позиций заказа.
+            {{ t('price.empty') }}
           </p>
         </template>
       </Card>

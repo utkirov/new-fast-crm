@@ -14,6 +14,7 @@ import { money, date } from '~~/shared/format'
  * а законченное копится месяцами и оттеснило бы живое за край экрана.
  * Последний статус получают кнопкой «Выдать» — перетаскивать некуда.
  */
+const { t } = useI18n()
 const props = defineProps<{ orders: Order[], statuses: OrderStatus[] }>()
 const emit = defineEmits<{ changed: [] }>()
 
@@ -64,7 +65,7 @@ async function move(order: Order, to: number, offerUndo = true) {
   const refusal = statusMoveError(
     props.statuses.map(s => s.code), from, to, canStepBack.value,
   )
-  if (refusal) return say(refusal)
+  if (refusal) return say(t('order.moveError.' + refusal))
 
   busy.value = true
   try {
@@ -72,7 +73,7 @@ async function move(order: Order, to: number, offerUndo = true) {
       method: 'PATCH', body: { status: to },
     })
     say(
-      `${order.number} → ${props.statuses[target]!.name}`,
+      `${order.number} → ${t('status.' + props.statuses[target]!.code)}`,
       offerUndo ? { order: { ...order, status: to }, to: from } : null,
     )
     emit('changed')
@@ -117,7 +118,7 @@ function drop(code: number) {
           <template #header>
             <div class="w-full">
               <div class="flex items-center gap-2">
-                <OrderStage :milestone="s.milestone" :name="s.name" />
+                <OrderStage :milestone="s.milestone" :code="s.code" />
                 <span class="num ml-auto text-sm text-ink45">{{ inColumn(s.code).length }}</span>
               </div>
               <div class="num !text-left mt-1 text-xs text-ink45">{{ money(columnSum(s.code)) }}</div>
@@ -149,15 +150,15 @@ function drop(code: number) {
                 <span class="num ml-auto">{{ money(o.total) }}</span>
               </div>
               <div class="num mt-0.5 text-xs" :style="Number(o.due) > 0 ? { color: 'var(--color-flag)' } : { color: 'var(--color-ink45)' }">
-                {{ Number(o.due) > 0 ? `остаток ${money(o.due)}` : 'оплачен' }}
+                {{ Number(o.due) > 0 ? t('order.boardDue', { amount: money(o.due) }) : t('order.boardPaid') }}
               </div>
 
               <!-- Готовность по чек-листу: «в работе» ничего не говорит о том,
                    сколько позиций из семи уже сделано. -->
               <div v-if="Number(o.items_total) > 0" class="mt-2.5">
                 <div class="flex items-baseline justify-between text-xs text-ink45">
-                  <span>Готово</span>
-                  <span class="num">{{ o.items_done }} из {{ o.items_total }}</span>
+                  <span>{{ t('order.doneHeader') }}</span>
+                  <span class="num">{{ t('order.doneOfTotal', { done: o.items_done, total: o.items_total }) }}</span>
                 </div>
                 <ProgressBar
                   :value="Math.round(Number(o.progress ?? 0) * 100)"
@@ -169,28 +170,29 @@ function drop(code: number) {
                 <Button
                   label="←" size="small" severity="secondary" outlined
                   :disabled="busy || stepOf(o.status) === 0 || !canStepBack"
-                  v-tooltip.top="canStepBack ? 'Вернуть на шаг назад' : 'Вернуть на шаг назад может только директор'"
+                  :aria-label="canStepBack ? t('order.stepBack') : t('order.stepBackDirectorOnly')"
+                  v-tooltip.top="canStepBack ? t('order.stepBack') : t('order.stepBackDirectorOnly')"
                   @click="move(o, statuses[stepOf(o.status) - 1]!.code)"
                 />
                 <Button
                   v-if="o.status !== lastColumn"
-                  label="→" size="small" severity="secondary" outlined
+                  label="→" :aria-label="t('order.stepForward')" size="small" severity="secondary" outlined
                   :disabled="busy"
-                  v-tooltip.top="'Передвинуть на следующий этап'"
+                  v-tooltip.top="t('order.stepForward')"
                   @click="move(o, statuses[stepOf(o.status) + 1]!.code)"
                 />
                 <Button
                   v-else-if="final"
-                  :label="final.name" size="small" :disabled="busy"
-                  v-tooltip.top="'Заказ уходит с доски и остаётся в списке'"
+                  :label="t('status.' + final.code)" size="small" :disabled="busy"
+                  v-tooltip.top="t('order.finalStepTooltip')"
                   @click="move(o, final.code)"
                 />
-                <span class="label board-drag-hint ml-auto">или перетащите</span>
+                <span class="label board-drag-hint ml-auto">{{ t('order.dragHint') }}</span>
               </div>
             </article>
 
             <p v-if="!inColumn(s.code).length" class="px-1 py-1 text-xs text-ink45">
-              {{ canMove ? 'Пусто. Перетащите сюда карточку.' : 'Пусто.' }}
+              {{ canMove ? t('order.emptyColumnDraggable') : t('order.emptyColumn') }}
             </p>
           </div>
         </Panel>
@@ -207,7 +209,7 @@ function drop(code: number) {
           <button
             v-if="undo" type="button" class="board-undo" :disabled="busy"
             @click="undoMove"
-          >Вернуть</button>
+          >{{ t('order.undoButton') }}</button>
         </span>
       </Message>
     </Transition>

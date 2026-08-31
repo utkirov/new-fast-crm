@@ -29,7 +29,8 @@ export const toItemsPayload = (rows: ItemRow[]) =>
     .map(r => ({ priceItemId: r.priceItemId, qty: r.qty, price: r.price }))
 
 /**
- * Можно ли перевести заказ в этот статус. Возвращает текст отказа или null.
+ * Можно ли перевести заказ в этот статус. Возвращает код причины отказа
+ * (текст — забота вызывающей стороны, у неё есть t()) или null.
  *
  * Сервер проверяет ровно то же самое и остаётся единственной защитой —
  * здесь правило повторено, чтобы объяснить отказ сразу, не гоняя запрос
@@ -37,17 +38,19 @@ export const toItemsPayload = (rows: ItemRow[]) =>
  * по коду: промежуточные статусы встанут на 22 и 25, и шаг перестанет
  * равняться десяти.
  */
+export type StatusMoveError = 'one-step' | 'director-only'
+
 export function statusMoveError(
   codes: number[],
   from: number,
   to: number,
   canStepBack: boolean,
-): string | null {
+): StatusMoveError | null {
   const a = codes.indexOf(from)
   const b = codes.indexOf(to)
   if (a < 0 || b < 0 || a === b) return null
-  if (Math.abs(b - a) !== 1) return 'Статус меняется только на один шаг'
-  if (b < a && !canStepBack) return 'Вернуть заказ на шаг назад может только директор'
+  if (Math.abs(b - a) !== 1) return 'one-step'
+  if (b < a && !canStepBack) return 'director-only'
   return null
 }
 

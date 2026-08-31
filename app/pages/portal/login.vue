@@ -1,6 +1,7 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'portal', title: 'Вход в кабинет' })
+definePageMeta({ layout: 'portal', title: 'portal.loginTitle' })
 
+const { t } = useI18n()
 const phone = ref('')
 const password = ref('')
 const error = ref('')
@@ -27,15 +28,14 @@ async function submit() {
 
 <template>
   <div class="mx-auto max-w-sm py-8">
-    <h1 class="text-2xl font-medium">Вход в кабинет</h1>
+    <h1 class="text-2xl font-medium">{{ t('portal.loginTitle') }}</h1>
     <p class="mt-2 text-sm text-ink70">
-      Телефон и пароль выдаёт менеджер типографии. В кабинете видны ваши заказы,
-      их готовность и остаток к оплате.
+      {{ t('portal.loginIntro') }}
     </p>
 
     <form class="mt-7 flex flex-col gap-4" @submit.prevent="submit">
       <label class="block">
-        <span class="label">Телефон</span>
+        <span class="label">{{ t('common.phone') }}</span>
         <InputText
           class="num !text-left mt-1" inputmode="tel" placeholder="+998 90 000-00-00"
           autocomplete="username" required fluid
@@ -44,9 +44,9 @@ async function submit() {
         />
       </label>
       <label class="block">
-        <span class="label">Пароль</span>
+        <span class="label">{{ t('client.password') }}</span>
         <Password
-          prompt-label="Введите пароль"
+          :prompt-label="t('client.enterPassword')"
           v-model="password" :feedback="false" toggle-mask fluid class="mt-1"
           input-class="w-full" autocomplete="current-password" required
         />
@@ -58,7 +58,7 @@ async function submit() {
         </div>
       </Transition>
 
-      <Button type="submit" label="Войти" :loading="busy" class="mt-1" />
+      <Button type="submit" :label="t('auth.submit')" :loading="busy" class="mt-1" />
     </form>
   </div>
 </template>

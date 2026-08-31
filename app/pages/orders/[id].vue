@@ -3,8 +3,9 @@ import type { Order, OrderStatus, PriceItem } from '~~/shared/types'
 import type { ItemRow } from '~/utils/order'
 import { money, date, percent, toIsoDate, fromIsoDate } from '~~/shared/format'
 
-definePageMeta({ title: 'Заказ' })
+definePageMeta({ title: 'page.order' })
 
+const { t } = useI18n()
 const route = useRoute()
 const { user } = useUserSession()
 const canEdit = computed(() => user.value?.role === 'director' || user.value?.role === 'manager')
@@ -13,9 +14,9 @@ const canSeeFinance = computed(() => user.value?.role === 'director' || user.val
 
 const tab = ref<'items' | 'finance' | 'audit'>('items')
 const tabs = computed(() => [
-  { key: 'items' as const, label: 'Состав' },
-  ...(canSeeFinance.value ? [{ key: 'finance' as const, label: 'Финансы' }] : []),
-  { key: 'audit' as const, label: 'Журнал' },
+  { key: 'items' as const, label: t('order.tabItems') },
+  ...(canSeeFinance.value ? [{ key: 'finance' as const, label: t('order.tabFinance') }] : []),
+  { key: 'audit' as const, label: t('order.tabAudit') },
 ])
 
 // Без await — заказ открывают чаще всего кликом из списка или доски,
@@ -92,7 +93,7 @@ const saveAll = () => act(async () => {
 })
 
 function cancelEdit() {
-  if (dirty.value && !confirm('Отменить правку? Несохранённые изменения пропадут.')) return
+  if (dirty.value && !confirm(t('order.confirmCancelEdit'))) return
   resetDraft()
   editing.value = false
   error.value = ''
@@ -178,7 +179,7 @@ const detailsDirty = computed(() =>
 const dirty = computed(() => itemsDirty.value || detailsDirty.value)
 
 onBeforeRouteLeave(() => dirty.value
-  ? confirm('В заказе есть несохранённые изменения. Уйти и потерять их?')
+  ? confirm(t('order.confirmLeaveDirty'))
   : true)
 
 /** Итоги справа: подписи, значения и то, какие строки выделены. */
@@ -186,14 +187,14 @@ const totals = computed(() => {
   const o = order.value
   if (!o) return []
   return [
-    { k: 'Сумма позиций', v: money(o.subtotal), strong: false, flag: false, rule: false },
-    { k: `Скидка ${percent(o.discount_percent)}`, v: `−${money(Number(o.subtotal) - Number(o.total))}`, strong: false, flag: false, rule: false },
-    { k: 'Сумма договора', v: money(o.total), strong: true, flag: false, rule: true },
-    { k: 'Поступило', v: money(o.paid), strong: false, flag: false, rule: false },
+    { k: t('order.subtotal'), v: money(o.subtotal), strong: false, flag: false, rule: false },
+    { k: t('order.discountLine', { percent: percent(o.discount_percent) }), v: `−${money(Number(o.subtotal) - Number(o.total))}`, strong: false, flag: false, rule: false },
+    { k: t('common.contractTotal'), v: money(o.total), strong: true, flag: false, rule: true },
+    { k: t('order.paidIn'), v: money(o.paid), strong: false, flag: false, rule: false },
     ...(Number(o.bonus_redeemed) > 0
-      ? [{ k: 'Списано бонусом', v: `−${money(o.bonus_redeemed)}`, strong: false, flag: false, rule: false }]
+      ? [{ k: t('order.bonusRedeemedLine'), v: `−${money(o.bonus_redeemed)}`, strong: false, flag: false, rule: false }]
       : []),
-    { k: 'Остаток к оплате', v: money(o.due), strong: true, flag: Number(o.due) > 0, rule: true },
+    { k: t('common.due'), v: money(o.due), strong: true, flag: Number(o.due) > 0, rule: true },
   ]
 })
 </script>
@@ -201,14 +202,14 @@ const totals = computed(() => {
 <template>
   <div v-if="order">
     <div class="label mb-1">
-      <NuxtLink to="/orders" class="hover:text-ink">Заказы</NuxtLink>
+      <NuxtLink to="/orders" class="hover:text-ink">{{ t('nav.orders') }}</NuxtLink>
     </div>
 
     <!-- Полоса действий: всё, что делают с заказом, собрано в один ряд,
          чтобы до кнопки этапа не приходилось прокручивать страницу. -->
     <div class="p-card-plain mb-4 flex flex-wrap items-center gap-x-7 gap-y-4 px-5 py-4 sm:px-6">
       <div>
-        <div class="label">Заказ</div>
+        <div class="label">{{ t('page.order') }}</div>
         <div class="num !text-left mt-1 text-2xl font-medium">{{ order.number }}</div>
       </div>
 
@@ -217,61 +218,60 @@ const totals = computed(() => {
       <!-- Шкала из четырёх клеток шире телефона: пусть едет она, а не карточка.
            Без этого «Выдан» уходил за край и был недостижим. -->
       <div class="min-w-0 max-w-full">
-        <div class="label mb-1.5">Этап</div>
+        <div class="label mb-1.5">{{ t('order.stage') }}</div>
         <div class="flex items-center gap-3 overflow-x-auto pb-1">
-          <OrderStage :milestone="order.milestone" :name="order.status_name" large />
+          <OrderStage :milestone="order.milestone" :code="order.status" large />
         </div>
       </div>
 
       <div v-if="canEdit" class="flex gap-2">
         <Button
           v-if="prev && canStepBack" severity="secondary" outlined :disabled="busy"
-          :label="`← ${prev.name}`" @click="setStatus(prev.code)"
+          :label="'← ' + t('status.' + prev.code)" @click="setStatus(prev.code)"
         />
-        <Button v-if="next" :loading="busy" :label="`${next.name} →`" @click="setStatus(next.code)" />
+        <Button v-if="next" :loading="busy" :label="t('status.' + next.code) + ' →'" @click="setStatus(next.code)" />
       </div>
 
       <div v-if="order.overdue" class="px-3 py-1.5 text-sm" style="color: var(--color-flag); box-shadow: inset 0 0 0 1px var(--color-flag); border-radius: 8px">
-        Просрочен
+        {{ t('order.overdueBadge') }}
       </div>
 
       <div class="flex flex-wrap gap-2 sm:ml-auto">
         <template v-if="canEdit">
           <Button
-            v-if="!editing" label="Редактировать" severity="secondary" outlined
-            v-tooltip.top="'Открыть состав и сведения для правки'"
+            v-if="!editing" :label="t('common.edit')" severity="secondary" outlined
+            v-tooltip.top="t('order.editTooltip')"
             @click="editing = true"
           />
           <template v-else>
-            <Button :loading="busy" :disabled="!dirty" label="Сохранить" @click="saveAll" />
-            <Button label="Отмена" severity="secondary" text :disabled="busy" @click="cancelEdit" />
+            <Button :loading="busy" :disabled="!dirty" :label="t('common.save')" @click="saveAll" />
+            <Button :label="t('common.cancel')" severity="secondary" text :disabled="busy" @click="cancelEdit" />
           </template>
         </template>
         <Button
-          v-if="canEdit && !editing" label="Повторить" severity="secondary" outlined
-          v-tooltip.top="'Создать такой же заказ на этого клиента'"
+          v-if="canEdit && !editing" :label="t('order.repeat')" severity="secondary" outlined
+          v-tooltip.top="t('order.repeatTooltip')"
           @click="repeatOpen = true"
         />
         <!-- Просмотр отдельной кнопкой: чек уходит клиенту в мессенджер,
              и перед отправкой его хочется увидеть, а не найти в «Загрузках». -->
         <Button
           as="a" :href="`/api/orders/${order.id}/receipt.pdf?view=1`" target="_blank"
-          label="Чек" severity="secondary" outlined
+          :label="t('order.receipt')" severity="secondary" outlined
         />
         <Button
           as="a" :href="`/api/orders/${order.id}/receipt.pdf`"
-          label="Скачать" severity="secondary" outlined
+          :label="t('order.download')" severity="secondary" outlined
         />
       </div>
     </div>
 
-    <Dialog v-model:visible="repeatOpen" modal header="Повторить заказ" style="width: 26rem">
+    <Dialog v-model:visible="repeatOpen" modal :header="t('order.repeatDialogTitle')" style="width: 26rem">
       <p class="mb-5 text-sm text-ink70">
-        Создадим новый заказ на того же клиента с тем же составом. Цены
-        подставятся текущие из прайса, скидка — по сегодняшнему уровню клиента.
+        {{ t('order.repeatDialogBody') }}
       </p>
       <label class="block">
-        <span class="label">Срок готовности нового заказа</span>
+        <span class="label">{{ t('order.repeatDeadlineLabel') }}</span>
         <DatePicker v-model="repeatDeadline" date-format="dd.mm.yy" show-icon fluid class="mt-1" />
       </label>
       <Transition name="form-error">
@@ -280,10 +280,10 @@ const totals = computed(() => {
         </div>
       </Transition>
       <template #footer>
-        <Button label="Отмена" severity="secondary" outlined @click="repeatOpen = false" />
+        <Button :label="t('common.cancel')" severity="secondary" outlined @click="repeatOpen = false" />
         <Button
           :loading="busy" :disabled="!repeatDeadline"
-          label="Создать повтор" @click="repeat"
+          :label="t('order.repeatSubmit')" @click="repeat"
         />
       </template>
     </Dialog>
@@ -309,7 +309,7 @@ const totals = computed(() => {
                 :disabled="!canEdit" @price-added="() => refreshPrice()"
               />
               <p v-if="itemsDirty" class="mt-4 text-xs" style="color: var(--color-flag)">
-                Состав изменён и ещё не сохранён — нажмите «Сохранить» наверху.
+                {{ t('order.itemsDirtyHint') }}
               </p>
             </template>
             <OrderChecklist
@@ -325,22 +325,22 @@ const totals = computed(() => {
 
       <div class="flex flex-col gap-4">
         <div class="p-card-plain p-5">
-          <div class="label mb-3.5">Сведения</div>
+          <div class="label mb-3.5">{{ t('order.details') }}</div>
           <div class="flex flex-col gap-3 text-sm">
             <div class="flex items-baseline gap-3">
-              <span class="w-28 flex-none text-ink45">Клиент</span>
+              <span class="w-28 flex-none text-ink45">{{ t('common.client') }}</span>
               <ClientContact :order="order" />
             </div>
             <div class="flex items-baseline gap-3">
-              <span class="w-28 flex-none text-ink45">Менеджер</span>
-              <span>{{ order.manager_name || '—' }}</span>
+              <span class="w-28 flex-none text-ink45">{{ t('common.manager') }}</span>
+              <span>{{ order.manager_name || t('common.notSet') }}</span>
             </div>
             <div class="flex items-baseline gap-3">
-              <span class="w-28 flex-none text-ink45">Создан</span>
+              <span class="w-28 flex-none text-ink45">{{ t('common.created') }}</span>
               <span class="num !text-left">{{ date(order.created_at) }}</span>
             </div>
             <label class="flex items-baseline gap-3">
-              <span class="w-28 flex-none text-ink45">Срок</span>
+              <span class="w-28 flex-none text-ink45">{{ t('common.deadline') }}</span>
               <DatePicker
                 v-if="editing" v-model="details.deadline" date-format="dd.mm.yy" fluid size="small"
               />
@@ -349,18 +349,18 @@ const totals = computed(() => {
               </span>
             </label>
             <label class="flex items-baseline gap-3">
-              <span class="w-28 flex-none text-ink45">Комментарий</span>
+              <span class="w-28 flex-none text-ink45">{{ t('common.comment') }}</span>
               <InputText v-if="editing" v-model="details.comment" placeholder="—" fluid size="small" />
-              <span v-else :class="order.comment ? '' : 'text-ink45'">{{ order.comment || '—' }}</span>
+              <span v-else :class="order.comment ? '' : 'text-ink45'">{{ order.comment || t('common.notSet') }}</span>
             </label>
           </div>
           <p v-if="editing && detailsDirty" class="mt-3 text-xs" style="color: var(--color-flag)">
-            Не сохранено.
+            {{ t('order.notSaved') }}
           </p>
         </div>
 
         <div class="p-card-plain overflow-hidden">
-          <div class="label px-5 pb-2 pt-4">Деньги по заказу</div>
+          <div class="label px-5 pb-2 pt-4">{{ t('order.money') }}</div>
           <div
             v-for="(t, i) in totals"
             :key="i"
@@ -376,11 +376,11 @@ const totals = computed(() => {
           </div>
           <div class="flex flex-col gap-2 p-4 pt-3">
             <Button
-              v-if="canSeeFinance" fluid label="Внести оплату" @click="tab = 'finance'"
+              v-if="canSeeFinance" fluid :label="t('order.addPayment')" @click="tab = 'finance'"
             />
             <Button
               v-if="canRedeemBonus && Number(order.client_bonus_balance) > 0 && Number(order.due) > 0"
-              fluid label="Списать бонус" severity="secondary" outlined
+              fluid :label="t('order.redeemBonus')" severity="secondary" outlined
               @click="bonusOpen = true; bonusAmount = ''"
             />
           </div>
@@ -388,13 +388,12 @@ const totals = computed(() => {
       </div>
     </div>
 
-    <Dialog v-model:visible="bonusOpen" modal header="Списать бонус" style="width: 26rem">
+    <Dialog v-model:visible="bonusOpen" modal :header="t('order.bonusDialogTitle')" style="width: 26rem">
       <p class="mb-4 text-sm text-ink70">
-        На счету клиента {{ money(order.client_bonus_balance) }}. Спишите часть или всё
-        в счёт остатка по этому заказу — {{ money(order.due) }}.
+        {{ t('order.bonusDialogBody', { balance: money(order.client_bonus_balance), due: money(order.due) }) }}
       </p>
       <label class="block">
-        <span class="label">Сумма списания</span>
+        <span class="label">{{ t('order.bonusAmountLabel') }}</span>
         <InputText
           class="num mt-1" inputmode="numeric" fluid autofocus
           :model-value="bonusAmount" @update:model-value="bonusAmount = maskMoney(String($event ?? ''))"
@@ -403,15 +402,15 @@ const totals = computed(() => {
       <button
         type="button" class="mt-2 text-xs text-ink45 underline"
         @click="bonusAmount = maskMoney(String(Math.min(Number(order.client_bonus_balance), Number(order.due))))"
-      >Списать максимум</button>
+      >{{ t('order.redeemMax') }}</button>
       <Transition name="form-error">
         <div v-if="bonusError" class="mt-4">
           <Message severity="error" variant="simple" size="small">{{ bonusError }}</Message>
         </div>
       </Transition>
       <template #footer>
-        <Button label="Отмена" severity="secondary" outlined @click="bonusOpen = false" />
-        <Button label="Списать" :loading="busy" :disabled="!unmask(bonusAmount)" @click="redeemBonus" />
+        <Button :label="t('common.cancel')" severity="secondary" outlined @click="bonusOpen = false" />
+        <Button :label="t('order.redeemSubmit')" :loading="busy" :disabled="!unmask(bonusAmount)" @click="redeemBonus" />
       </template>
     </Dialog>
 

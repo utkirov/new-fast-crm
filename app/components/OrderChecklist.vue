@@ -13,6 +13,7 @@ import { money, num } from '~~/shared/format'
  * Галка и заметка живут на строке состава: «в работе» ничего не говорит
  * о том, сколько позиций из семи уже готово.
  */
+const { t } = useI18n()
 const props = defineProps<{
   orderId: number
   items: OrderItem[]
@@ -55,8 +56,8 @@ const saveNote = (item: OrderItem, value: string) => {
   <div>
     <div v-if="items.length" class="mb-4">
       <div class="mb-1.5 flex items-baseline justify-between">
-        <span class="label">Готовность</span>
-        <span class="num text-sm">{{ done }} из {{ items.length }}</span>
+        <span class="label">{{ t('order.readiness') }}</span>
+        <span class="num text-sm">{{ t('order.doneOfTotal', { done, total: items.length }) }}</span>
       </div>
       <ProgressBar :value="Math.round(ratio * 100)" :show-value="false" style="height: 6px" />
     </div>
@@ -64,61 +65,60 @@ const saveNote = (item: OrderItem, value: string) => {
     <DataTable :value="items" data-key="id">
       <template #empty>
         <span class="text-ink70">
-          В заказе пока нет позиций. Нажмите «Редактировать состав» и добавьте
-          первую — сумма договора и чек посчитаются сами.
+          {{ t('order.itemsEmpty') }}
         </span>
       </template>
 
       <Column v-if="canTick" style="width: 52px">
         <template #header>
-          <span class="sr-only">Готово</span>
+          <span class="sr-only">{{ t('order.doneHeader') }}</span>
         </template>
         <template #body="{ data }">
           <Checkbox
             :model-value="data.done" binary :disabled="busy > 0"
-            :aria-label="`Готово: ${data.name_snapshot}`"
+            :aria-label="t('order.doneAria', { name: data.name_snapshot })"
             @update:model-value="tick(data, $event)"
           />
         </template>
       </Column>
 
-      <Column header="Услуга">
+      <Column :header="t('order.serviceColumn')">
         <template #body="{ data }">
           <div class="flex flex-wrap items-center gap-2">
             <span
               class="checklist-name"
               :class="data.done ? 'text-ink45 line-through' : ''"
             >{{ data.name_snapshot }}</span>
-            <Tag v-if="data.price_changed" value="цена изменена" severity="warn" />
+            <Tag v-if="data.price_changed" :value="t('order.priceChangedTag')" severity="warn" />
           </div>
         </template>
       </Column>
 
-      <Column header="Кол-во" style="width: 110px">
+      <Column :header="t('summary.qty')" style="width: 110px">
         <template #body="{ data }">
           <span class="num block">{{ num(Number(data.qty)) }} {{ data.unit }}</span>
         </template>
       </Column>
 
-      <Column header="Цена" style="width: 150px">
+      <Column :header="t('order.priceColumn')" style="width: 150px">
         <template #body="{ data }"><span class="num block">{{ money(data.price) }}</span></template>
       </Column>
 
-      <Column header="Сумма" style="width: 160px">
+      <Column :header="t('finance.amount')" style="width: 160px">
         <template #body="{ data }">
           <span class="num block font-medium">{{ money(data.sum) }}</span>
         </template>
       </Column>
 
-      <Column header="Заметка" style="width: 230px">
+      <Column :header="t('common.note')" style="width: 230px">
         <template #body="{ data }">
           <InputText
             v-if="canTick" :default-value="data.note ?? ''" fluid size="small"
-            placeholder="Плёнка кончилась, ждём"
-            :aria-label="`Заметка: ${data.name_snapshot}`"
+            :placeholder="t('order.notePlaceholder')"
+            :aria-label="t('order.noteAria', { name: data.name_snapshot })"
             @change="saveNote(data, ($event.target as HTMLInputElement).value)"
           />
-          <span v-else class="text-sm text-ink70">{{ data.note || '—' }}</span>
+          <span v-else class="text-sm text-ink70">{{ data.note || t('common.notSet') }}</span>
         </template>
       </Column>
     </DataTable>

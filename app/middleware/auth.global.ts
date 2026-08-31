@@ -45,9 +45,12 @@ export default defineNuxtRouteMiddleware((to) => {
   const section = NAV.find(i => to.path === i.path || to.path.startsWith(`${i.path}/`))
   const role = (user.value as SessionUser | null)?.role
   if (section && role && !(section.roles as readonly string[]).includes(role)) {
+    // Без имени раздела: useI18n() здесь недоступен — глобальный миддлвар
+    // отрабатывает раньше, чем встаёт плагин i18n, и валит инициализацию
+    // приложения на каждой странице, а не только на этой редкой ошибке.
     throw createError({
       statusCode: 403,
-      message: `Раздел «${section.label}» доступен другим ролям.`,
+      message: 'Этот раздел доступен другим ролям.',
       fatal: true,
     })
   }

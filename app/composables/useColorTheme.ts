@@ -1,7 +1,6 @@
 export type ColorTheme = 'system' | 'light' | 'dark'
 
 const NEXT: Record<ColorTheme, ColorTheme> = { system: 'light', light: 'dark', dark: 'system' }
-const LABELS: Record<ColorTheme, string> = { system: 'Как в системе', light: 'Светлая', dark: 'Тёмная' }
 
 /**
  * Тема оформления. Цвета для обоих режимов не дублируются — они заданы
@@ -24,7 +23,6 @@ export function useColorTheme() {
   }, { immediate: true })
 
   const cycle = () => { theme.value = NEXT[theme.value] }
-  const label = computed(() => LABELS[theme.value])
 
-  return { theme, cycle, label }
+  return { theme, cycle }
 }

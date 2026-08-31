@@ -1,7 +1,7 @@
 import type { Db } from '../db/types'
 import { escapeHtml } from '../utils/telegram'
 import { money, date } from '../../shared/format'
-import { PAYMENT_KINDS, PAYMENT_METHODS, type PaymentKind, type PaymentMethod } from '../../shared/types'
+import type { PaymentKind, PaymentMethod } from '../../shared/types'
 
 /**
  * Тексты уведомлений.
@@ -12,7 +12,13 @@ import { PAYMENT_KINDS, PAYMENT_METHODS, type PaymentKind, type PaymentMethod } 
  *
  * Функции возвращают null, когда сообщать нечего: пустых сообщений в чат
  * не шлём.
+ *
+ * Язык фиксированный — русский, независимо от языка интерфейса у того, кто
+ * совершил действие: чат общий на всех, а не персональный экран одного
+ * пользователя. Тот же принцип, что у audit_log (см. ROLE_NAMES_RU).
  */
+export const PAYMENT_KIND_RU: Record<PaymentKind, string> = { prepay: 'Аванс', postpay: 'Оплата' }
+export const PAYMENT_METHOD_RU: Record<PaymentMethod, string> = { cash: 'Наличные', transfer: 'Перечисление', card: 'Карта' }
 
 export async function orderCreatedMessage(db: Db, orderId: number): Promise<string | null> {
   const { rows } = await db.query<any>(
@@ -51,8 +57,8 @@ export async function paymentMessage(db: Db, paymentId: number): Promise<string 
   const p = rows[0]
   if (!p) return null
 
-  const kind = PAYMENT_KINDS[p.kind as PaymentKind].toLowerCase()
-  const method = PAYMENT_METHODS[p.method as PaymentMethod].toLowerCase()
+  const kind = PAYMENT_KIND_RU[p.kind as PaymentKind].toLowerCase()
+  const method = PAYMENT_METHOD_RU[p.method as PaymentMethod].toLowerCase()
   const closed = Number(p.due) <= 0
 
   return [

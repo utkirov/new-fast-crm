@@ -10,25 +10,34 @@
  * Плотный вид — ProgressBar в строке таблицы и в шапке колонки на доске.
  * Крупный — Stepper в карточке заказа: там видно не только «сколько
  * пройдено», но и какой этап следующий.
+ *
+ * Название этапа переводится по code (10/20/30/40), а не приходит текстом
+ * с сервера: server/db хранит русское order_statuses.name для БД и audit_log,
+ * а интерфейсу нужен ключ i18n. Список кодов здесь захардкожен — четыре
+ * статуса фиксированы, а появление промежуточных (22, 25…) правило 15
+ * оставляет правкой данных и добавлением ключа status.<code>, не сюда.
  */
-withDefaults(defineProps<{
+const { t } = useI18n()
+
+const props = withDefaults(defineProps<{
   milestone: number
-  name: string
+  code: number
   /** true — крупный вид со всеми этапами */
   large?: boolean
-  stages?: string[]
 }>(), {
   large: false,
-  stages: () => ['Новый', 'В работе', 'Готов', 'Выдан'],
 })
 
 const STEPS = 4
+const CODES = [10, 20, 30, 40]
+
+const name = computed(() => t(`status.${props.code}`))
 </script>
 
 <template>
   <Stepper v-if="large" :value="String(milestone)" class="order-stage-full">
     <StepList>
-      <Step v-for="(s, i) in stages" :key="s" :value="String(i + 1)">{{ s }}</Step>
+      <Step v-for="(c, i) in CODES" :key="c" :value="String(i + 1)">{{ t(`status.${c}`) }}</Step>
     </StepList>
   </Stepper>
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 definePageMeta({ layout: 'blank' })
 
+const { t } = useI18n()
 const { fetch: refreshSession } = useUserSession()
 const login = ref('')
 const password = ref('')
@@ -15,7 +16,7 @@ async function submit() {
     await refreshSession()
     await navigateTo('/orders')
   } catch (e: any) {
-    error.value = e?.data?.message ?? 'Не удалось войти'
+    error.value = e?.data?.message ?? t('auth.loginFailed')
   } finally {
     busy.value = false
   }
@@ -27,20 +28,20 @@ async function submit() {
     <div class="mb-7 flex items-center gap-2.5">
       <span class="brand-mark">IN</span>
       <span>
-        <span class="block text-sm font-semibold leading-tight">INSAFF</span>
-        <span class="block text-xs leading-tight text-ink45">Типография</span>
+        <span class="block text-sm font-semibold leading-tight">{{ t('app.brand') }}</span>
+        <span class="block text-xs leading-tight text-ink45">{{ t('app.tagline') }}</span>
       </span>
     </div>
 
     <label class="mb-4 block">
-      <span class="label">Логин</span>
+      <span class="label">{{ t('settings.login') }}</span>
       <InputText v-model="login" autofocus autocomplete="username" fluid class="mt-1" />
     </label>
 
     <label class="mb-6 block">
-      <span class="label">Пароль</span>
+      <span class="label">{{ t('client.password') }}</span>
       <Password
-        prompt-label="Введите пароль"
+        :prompt-label="t('client.enterPassword')"
         v-model="password" autocomplete="current-password"
         :feedback="false" toggle-mask fluid input-class="mt-1"
       />
@@ -54,7 +55,7 @@ async function submit() {
 
     <Button
       type="submit" :loading="busy" fluid
-      :label="busy ? 'Проверяем…' : 'Войти'"
+      :label="busy ? t('auth.checking') : t('auth.submit')"
     />
   </form>
 </template>

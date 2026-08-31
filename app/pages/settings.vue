@@ -1,20 +1,22 @@
 <script setup lang="ts">
-definePageMeta({ title: 'Настройки' })
+definePageMeta({ title: 'nav.settings' })
 
+const { t } = useI18n()
 // Уровней накопления не будет: скидка одна — 1% от суммы заказа.
 // Механизм уровней в базе остался (одна строка (0, 1)), интерфейс к нему убран.
-const TABS = [
-  { key: 'users', label: 'Пользователи' },
-  { key: 'audit', label: 'Журнал' },
-] as const
-const tab = ref<typeof TABS[number]['key']>('users')
+const TAB_KEYS = ['users', 'audit'] as const
+const tab = ref<typeof TAB_KEYS[number]>('users')
+const TABS = computed(() => [
+  { key: 'users' as const, label: t('settings.tabUsers') },
+  { key: 'audit' as const, label: t('order.tabAudit') },
+])
 </script>
 
 <template>
   <div>
     <div class="mb-6">
-      <div class="label mb-1">Управление</div>
-      <h1 class="text-2xl font-medium">Настройки</h1>
+      <div class="label mb-1">{{ t('nav.groupManage') }}</div>
+      <h1 class="text-2xl font-medium">{{ t('nav.settings') }}</h1>
     </div>
 
     <Tabs v-model:value="tab" class="mb-6">

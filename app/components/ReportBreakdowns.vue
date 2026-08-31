@@ -2,6 +2,7 @@
 import type { SummaryReport } from '~~/shared/types'
 import { money, num } from '~~/shared/format'
 
+const { t } = useI18n()
 const props = defineProps<{
   services: SummaryReport['top_services']
   categories: SummaryReport['by_category']
@@ -23,8 +24,8 @@ const statuses = computed(() => scaled(props.statuses.map(s => ({ ...s, value: s
 <template>
   <div class="grid items-start gap-6 lg:grid-cols-3">
     <div class="p-card-plain p-6">
-      <div class="label mb-4">Топ услуг за период</div>
-      <p v-if="!services.length" class="text-sm text-ink45">Позиций в заказах ещё не было.</p>
+      <div class="label mb-4">{{ t('summary.topServices') }}</div>
+      <p v-if="!services.length" class="text-sm text-ink45">{{ t('summary.noPositionsYet') }}</p>
       <ul v-else class="space-y-3">
         <li v-for="s in services" :key="s.name">
           <div class="flex justify-between gap-4 text-sm">
@@ -39,8 +40,8 @@ const statuses = computed(() => scaled(props.statuses.map(s => ({ ...s, value: s
     </div>
 
     <div class="p-card-plain p-6">
-      <div class="label mb-4">Выручка по категориям прайса</div>
-      <p v-if="!categories.length" class="text-sm text-ink45">Позиций в заказах ещё не было.</p>
+      <div class="label mb-4">{{ t('summary.revenueByCategory') }}</div>
+      <p v-if="!categories.length" class="text-sm text-ink45">{{ t('summary.noPositionsYet') }}</p>
       <ul v-else class="space-y-3">
         <li v-for="c in categories" :key="c.name">
           <div class="flex justify-between gap-4 text-sm">
@@ -55,11 +56,11 @@ const statuses = computed(() => scaled(props.statuses.map(s => ({ ...s, value: s
     </div>
 
     <div class="p-card-plain p-6">
-      <div class="label mb-4">Заказы по статусам</div>
+      <div class="label mb-4">{{ t('summary.ordersByStatus') }}</div>
       <ul class="space-y-3">
         <li v-for="s in statuses" :key="s.code">
           <div class="flex justify-between gap-4 text-sm">
-            <span class="text-ink70">{{ s.name }}</span>
+            <span class="text-ink70">{{ t('status.' + s.code) }}</span>
             <span class="num shrink-0">{{ num(s.orders_count) }}</span>
           </div>
           <div class="mt-1 h-1 rounded-full" style="background: var(--color-rule)">

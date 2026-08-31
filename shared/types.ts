@@ -7,35 +7,30 @@ export interface SessionUser {
   role: Role
 }
 
-export const ROLE_NAMES: Record<Role, string> = {
-  director: 'Директор',
-  finance: 'Финансист',
-  manager: 'Менеджер',
-}
+/** Для перебора (варианты роли в форме и т. п.) — подписи теперь в i18n, role.<значение>. */
+export const ROLES: readonly Role[] = ['director', 'finance', 'manager']
 
-/** Какие разделы видит роль. Меню строится отсюда, права проверяет сервер. */
+/**
+ * Какие разделы видит роль. Меню строится отсюда, права проверяет сервер.
+ * Подписи — в i18n (`nav.<путь без слэша>`), здесь только состав и права:
+ * второго перечня текста не заводим, ключ считается из path.
+ */
 export const NAV = [
-  { path: '/orders',   label: 'Заказы',   roles: ['director', 'finance', 'manager'] },
-  { path: '/clients',  label: 'Клиенты',  roles: ['director', 'finance', 'manager'] },
-  { path: '/price',    label: 'Прайс',    roles: ['director', 'finance', 'manager'] },
-  { path: '/summary',  label: 'Сводка',   roles: ['director', 'finance'] },
-  { path: '/settings', label: 'Настройки', roles: ['director'] },
-] as const satisfies ReadonlyArray<{ path: string, label: string, roles: readonly Role[] }>
+  { path: '/orders',   roles: ['director', 'finance', 'manager'] },
+  { path: '/clients',  roles: ['director', 'finance', 'manager'] },
+  { path: '/price',    roles: ['director', 'finance', 'manager'] },
+  { path: '/summary',  roles: ['director', 'finance'] },
+  { path: '/settings', roles: ['director'] },
+] as const satisfies ReadonlyArray<{ path: string, roles: readonly Role[] }>
 
 export const navFor = (role: Role) => NAV.filter(i => (i.roles as readonly Role[]).includes(role))
 
 export type ClientType = 'legal' | 'person'
 export type Lang = 'ru' | 'uz'
 
-export const CLIENT_TYPES: Record<ClientType, string> = {
-  legal: 'Юрлицо',
-  person: 'Физлицо',
-}
-
-export const LANGS: Record<Lang, string> = {
-  ru: 'Русский',
-  uz: 'Oʻzbekcha',
-}
+/** Для перебора — подписи в i18n, clientType.<значение> и lang.<значение>. */
+export const CLIENT_TYPES: readonly ClientType[] = ['legal', 'person']
+export const LANGS: readonly Lang[] = ['ru', 'uz']
 
 /** numeric приходит из Postgres строкой. Не приводим на границе — форматируем при выводе. */
 export type Money = string | number
@@ -191,17 +186,11 @@ export type PaymentMethod = 'cash' | 'transfer' | 'card'
  * Тип оплаты выводится, а не выбирается: первая оплата по заказу — аванс,
  * все следующие — просто оплата. Правило заказчика; руками его не ставят,
  * иначе три менеджера заполнят поле тремя способами.
+ *
+ * Для перебора — подписи в i18n, paymentKind.<значение> и paymentMethod.<значение>.
  */
-export const PAYMENT_KINDS: Record<PaymentKind, string> = {
-  prepay: 'Аванс',
-  postpay: 'Оплата',
-}
-
-export const PAYMENT_METHODS: Record<PaymentMethod, string> = {
-  cash: 'Наличные',
-  transfer: 'Перечисление',
-  card: 'Карта',
-}
+export const PAYMENT_KINDS: readonly PaymentKind[] = ['prepay', 'postpay']
+export const PAYMENT_METHODS: readonly PaymentMethod[] = ['cash', 'transfer', 'card']
 
 export interface Payment {
   id: number

@@ -3,8 +3,9 @@ import type { Client, PriceItem } from '~~/shared/types'
 import type { ItemRow } from '~/utils/order'
 import { money, percent, toIsoDate } from '~~/shared/format'
 
-definePageMeta({ title: 'Новый заказ' })
+definePageMeta({ title: 'page.newOrder' })
 
+const { t } = useI18n()
 const route = useRoute()
 const { data: clients } = await useFetch<Client[]>('/api/clients')
 const { data: priceItems } = await useFetch<PriceItem[]>('/api/price')
@@ -65,43 +66,43 @@ async function create() {
 <template>
   <form class="max-w-5xl" @submit.prevent="create">
     <div class="label mb-1">
-      <NuxtLink to="/orders" class="hover:text-ink">Заказы</NuxtLink>
+      <NuxtLink to="/orders" class="hover:text-ink">{{ t('nav.orders') }}</NuxtLink>
     </div>
-    <h1 class="mb-6 text-2xl font-medium">Новый заказ</h1>
+    <h1 class="mb-6 text-2xl font-medium">{{ t('page.newOrder') }}</h1>
 
     <div class="p-card-plain mb-6 p-6">
       <div class="grid grid-cols-3 gap-5">
         <label class="block">
-          <span class="label">Клиент</span>
+          <span class="label">{{ t('common.client') }}</span>
           <Select
             v-model="clientId" :options="activeClients" option-label="name" option-value="id"
-            placeholder="Выберите клиента" filter fluid class="mt-1"
+            :placeholder="t('orders.selectClient')" filter fluid class="mt-1"
           />
           <span v-if="client" class="mt-1 block text-xs text-ink45">
-            Скидка клиента {{ percent(client.discount) }} — она зафиксируется в заказе.
+            {{ t('orders.clientDiscountHint', { percent: percent(client.discount) }) }}
           </span>
           <NuxtLink v-else to="/clients/new" class="mt-1 block text-xs text-ink45 underline">
-            Нужного клиента нет? Заведите его.
+            {{ t('orders.noClientHint') }}
           </NuxtLink>
         </label>
 
         <label class="block">
-          <span class="label">Срок готовности</span>
+          <span class="label">{{ t('orders.readyDeadline') }}</span>
           <DatePicker v-model="deadline" date-format="dd.mm.yy" show-icon fluid class="mt-1" />
           <span v-if="deadlinePast" class="mt-1 block text-xs" style="color: var(--color-flag)">
-            Срок в прошлом — заказ сразу попадёт в просроченные.
+            {{ t('orders.deadlinePastHint') }}
           </span>
         </label>
 
         <label class="block">
-          <span class="label">Комментарий</span>
-          <InputText v-model="comment" placeholder="Необязательно" fluid class="mt-1" />
+          <span class="label">{{ t('common.comment') }}</span>
+          <InputText v-model="comment" :placeholder="t('common.optional')" fluid class="mt-1" />
         </label>
       </div>
     </div>
 
     <div class="p-card-plain p-6">
-      <div class="label mb-4">Состав</div>
+      <div class="label mb-4">{{ t('order.tabItems') }}</div>
       <OrderItemsEditor v-model="rows" :price-items="priceItems ?? []" />
     </div>
 
@@ -113,23 +114,23 @@ async function create() {
           </div>
         </Transition>
         <div class="flex gap-3">
-          <Button type="submit" :loading="busy" :label="busy ? 'Создаём…' : 'Создать заказ'" />
-          <Button label="Отмена" severity="secondary" outlined as="router-link" to="/orders" />
+          <Button type="submit" :loading="busy" :label="busy ? t('orders.creating') : t('orders.create')" />
+          <Button :label="t('common.cancel')" severity="secondary" outlined as="router-link" to="/orders" />
         </div>
       </div>
 
       <table class="p-card-plain text-sm" style="border-collapse: separate; border-spacing: 0; overflow: hidden; width: 320px">
         <tbody>
           <tr>
-            <td class="px-4 py-2 text-ink45">Сумма позиций</td>
+            <td class="px-4 py-2 text-ink45">{{ t('order.subtotal') }}</td>
             <td class="num px-4 py-2">{{ money(subtotal) }}</td>
           </tr>
           <tr>
-            <td class="px-4 py-2 text-ink45">Скидка {{ percent(client?.discount ?? 0) }}</td>
+            <td class="px-4 py-2 text-ink45">{{ t('order.discountLine', { percent: percent(client?.discount ?? 0) }) }}</td>
             <td class="num px-4 py-2">−{{ money(subtotal - total) }}</td>
           </tr>
           <tr class="border-t border-ink">
-            <td class="px-4 py-2 font-medium">К оплате</td>
+            <td class="px-4 py-2 font-medium">{{ t('common.payable') }}</td>
             <td class="num px-4 py-2 font-medium">{{ money(total) }}</td>
           </tr>
         </tbody>

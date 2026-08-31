@@ -1,9 +1,8 @@
 import { hash } from '@node-rs/argon2'
-import { requireRole } from '../../utils/auth'
+import { requireRole, ROLE_NAMES_RU } from '../../utils/auth'
 import { useDb } from '../../db/client'
 import { text, pick, id as parseId } from '../../utils/validate'
 import { audit } from '../../utils/audit'
-import { ROLE_NAMES } from '../../../shared/types'
 
 const MIN_PASSWORD = 8
 
@@ -41,7 +40,7 @@ export default defineEventHandler(async (event) => {
   if (!target) throw createError({ statusCode: 404, message: 'Пользователь не найден' })
 
   const what = [
-    `${name} (${target.login}), ${ROLE_NAMES[role]}`,
+    `${name} (${target.login}), ${ROLE_NAMES_RU[role]}`,
     active ? null : 'отключён',
     password ? 'сменён пароль' : null,
   ].filter(Boolean).join(', ')

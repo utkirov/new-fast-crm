@@ -9,6 +9,7 @@ import type { Order } from '~~/shared/types'
  * дороже, чем показать его здесь. Ссылка на карточку из окна никуда не делась.
  */
 const props = defineProps<{ order: Order }>()
+const { t } = useI18n()
 const open = ref(false)
 
 const legal = computed(() => props.order.client_type === 'legal')
@@ -34,14 +35,14 @@ const tgHref = computed(() => {
       @click="open = true"
     >{{ order.client_name }}</button>
 
-    <Dialog v-model:visible="open" modal header="Клиент" style="width: 27rem">
+    <Dialog v-model:visible="open" modal :header="t('page.client')" style="width: 27rem">
       <div class="text-lg font-medium">{{ order.client_name }}</div>
       <div class="mt-1 text-sm text-ink45">
-        {{ legal ? 'Юридическое лицо' : 'Физическое лицо' }}
+        {{ legal ? t('client.legalFull') : t('client.personFull') }}
       </div>
 
       <div v-if="legal && order.client_contact_name" class="mt-4">
-        <div class="label">Ответственное лицо</div>
+        <div class="label">{{ t('client.contactName') }}</div>
         <div class="mt-1">
           {{ order.client_contact_name }}<span v-if="order.client_contact_role" class="text-ink45">
             · {{ order.client_contact_role }}</span>
@@ -49,18 +50,18 @@ const tgHref = computed(() => {
       </div>
 
       <div class="mt-4">
-        <div class="label">Телефон</div>
-        <div class="num !text-left mt-1 text-lg">{{ order.client_phone || 'не указан' }}</div>
+        <div class="label">{{ t('common.phone') }}</div>
+        <div class="num !text-left mt-1 text-lg">{{ order.client_phone || t('common.notProvided') }}</div>
       </div>
 
       <div v-if="order.client_telegram" class="mt-4">
-        <div class="label">Телеграм</div>
+        <div class="label">{{ t('client.telegram') }}</div>
         <div class="mt-1">{{ order.client_telegram }}</div>
       </div>
 
       <div class="mt-6 flex flex-wrap gap-2">
         <Button
-          v-if="telHref" as="a" :href="telHref" label="Позвонить"
+          v-if="telHref" as="a" :href="telHref" :label="t('client.call')"
         >
           <template #icon>
             <Icon name="ph:phone" size="16" />
@@ -68,7 +69,7 @@ const tgHref = computed(() => {
         </Button>
         <Button
           v-if="tgHref" as="a" :href="tgHref" target="_blank" rel="noopener"
-          label="Написать в телеграм" severity="secondary" outlined
+          :label="t('client.messageTelegram')" severity="secondary" outlined
         >
           <template #icon>
             <Icon name="ph:telegram-logo" size="16" />
@@ -77,16 +78,15 @@ const tgHref = computed(() => {
       </div>
 
       <p v-if="!telHref && !tgHref" class="mt-6 text-sm text-ink70">
-        У клиента не записан ни телефон, ни телеграм. Добавьте их в карточке —
-        тогда звонить и писать можно будет отсюда.
+        {{ t('client.noContactHint') }}
       </p>
 
       <template #footer>
         <Button
           as="router-link" :to="`/clients/${order.client_id}`"
-          label="Открыть карточку клиента" severity="secondary" text
+          :label="t('client.openCard')" severity="secondary" text
         />
-        <Button label="Закрыть" severity="secondary" outlined @click="open = false" />
+        <Button :label="t('common.close')" severity="secondary" outlined @click="open = false" />
       </template>
     </Dialog>
   </div>

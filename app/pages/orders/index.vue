@@ -2,8 +2,9 @@
 import type { Order, OrderStatus } from '~~/shared/types'
 import { money, date, percent } from '~~/shared/format'
 
-definePageMeta({ title: 'Заказы' })
+definePageMeta({ title: 'nav.orders' })
 
+const { t } = useI18n()
 const { user } = useUserSession()
 const canEdit = computed(() => user.value?.role === 'director' || user.value?.role === 'manager')
 
@@ -27,7 +28,10 @@ const board = computed(() => route.query.view !== 'list')
 const setView = (v: 'list' | 'board') =>
   navigateTo({ query: { ...route.query, view: v === 'list' ? 'list' : undefined } })
 
-const VIEWS = [{ label: 'Доска', value: 'board' }, { label: 'Список', value: 'list' }]
+const VIEWS = computed(() => [
+  { label: t('orders.board'), value: 'board' },
+  { label: t('orders.list'), value: 'list' },
+])
 const viewModel = computed({
   get: () => (board.value ? 'board' : 'list'),
   set: (v: string) => setView(v === 'list' ? 'list' : 'board'),
@@ -35,7 +39,7 @@ const viewModel = computed({
 
 /** Пустой статус в Select значит «все» — 0 читалось бы как код статуса. */
 const statusOptions = computed(() => [
-  { code: 0, name: 'Все статусы' },
+  { code: 0, name: t('orders.allStatuses') },
   ...(statuses.value ?? []),
 ])
 
@@ -71,13 +75,13 @@ const doneCount = computed(() =>
 <template>
   <div>
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <h1 class="text-2xl font-medium">Заказы</h1>
+      <h1 class="text-2xl font-medium">{{ t('nav.orders') }}</h1>
       <div class="flex flex-wrap items-center gap-3">
         <SelectButton
           v-model="viewModel" :options="VIEWS" option-label="label" option-value="value"
           :allow-empty="false"
         />
-        <Button v-if="canEdit" label="Создать заказ" as="router-link" to="/orders/new" />
+        <Button v-if="canEdit" :label="t('orders.create')" as="router-link" to="/orders/new" />
       </div>
     </div>
 
@@ -86,7 +90,7 @@ const doneCount = computed(() =>
         <InputIcon>
           <Icon name="ph:magnifying-glass" size="15" />
         </InputIcon>
-        <InputText v-model="q" placeholder="Номер заказа или клиент" fluid />
+        <InputText v-model="q" :placeholder="t('orders.searchPlaceholder')" fluid />
       </IconField>
       <Select
         v-if="!board" v-model="status" :options="statusOptions"
@@ -94,11 +98,11 @@ const doneCount = computed(() =>
       />
       <div class="flex items-center gap-2">
         <Checkbox v-model="overdue" input-id="only-late" binary />
-        <label for="only-late" class="cursor-pointer text-sm">Только просроченные</label>
+        <label for="only-late" class="cursor-pointer text-sm">{{ t('orders.onlyOverdue') }}</label>
       </div>
       <div class="flex items-center gap-2">
         <Checkbox v-model="mine" input-id="only-mine" binary />
-        <label for="only-mine" class="cursor-pointer text-sm">Только мои</label>
+        <label for="only-mine" class="cursor-pointer text-sm">{{ t('orders.onlyMine') }}</label>
       </div>
     </div>
 
@@ -122,9 +126,9 @@ const doneCount = computed(() =>
         @changed="refresh"
       />
       <p v-if="doneCount" class="mt-4 text-sm text-ink45">
-        Выданных заказов: {{ doneCount }}. Их на доске нет —
+        {{ t('orders.doneOffBoard', { count: doneCount }) }}
         <button type="button" class="underline decoration-rule underline-offset-4 hover:decoration-ink"
-                @click="setView('list')">откройте список</button>.
+                @click="setView('list')">{{ t('orders.openList') }}</button>.
       </p>
     </template>
 
@@ -142,15 +146,15 @@ const doneCount = computed(() =>
       <template #empty>
         <span class="text-ink70">
           <template v-if="q || status || overdue">
-            Под фильтры ничего не подошло. Снимите часть условий.
+            {{ t('orders.emptyFiltered') }}
           </template>
           <template v-else>
-            Заказов пока нет. Создайте первый — номер и скидка проставятся сами.
+            {{ t('orders.emptyNone') }}
           </template>
         </span>
       </template>
 
-      <Column field="number" header="Номер" sortable style="width: 170px">
+      <Column field="number" :header="t('common.number')" sortable style="width: 170px">
         <template #body="{ data }">
           <NuxtLink
             :to="`/orders/${data.id}`"
@@ -159,15 +163,15 @@ const doneCount = computed(() =>
         </template>
       </Column>
 
-      <Column field="client_name" header="Клиент" sortable />
+      <Column field="client_name" :header="t('common.client')" sortable />
 
-      <Column field="manager_name" header="Менеджер" sortable style="width: 160px">
+      <Column field="manager_name" :header="t('common.manager')" sortable style="width: 160px">
         <template #body="{ data }">
-          <span :class="data.manager_name ? '' : 'text-ink45'">{{ data.manager_name ?? '—' }}</span>
+          <span :class="data.manager_name ? '' : 'text-ink45'">{{ data.manager_name ?? t('common.notSet') }}</span>
         </template>
       </Column>
 
-      <Column field="deadline" header="Срок" sortable style="width: 130px">
+      <Column field="deadline" :header="t('common.deadline')" sortable style="width: 130px">
         <template #body="{ data }">
           <span class="num !text-left" :style="data.overdue ? { color: 'var(--color-flag)' } : undefined">
             {{ date(data.deadline) }}
@@ -175,21 +179,21 @@ const doneCount = computed(() =>
         </template>
       </Column>
 
-      <Column field="status" header="Статус" sortable style="width: 210px">
+      <Column field="status" :header="t('common.status')" sortable style="width: 210px">
         <template #body="{ data }">
-          <OrderStage :milestone="data.milestone" :name="data.status_name" />
+          <OrderStage :milestone="data.milestone" :code="data.status" />
         </template>
       </Column>
 
-      <Column field="discount_percent" header="Скидка" sortable style="width: 100px">
+      <Column field="discount_percent" :header="t('common.discount')" sortable style="width: 100px">
         <template #body="{ data }"><span class="num block">{{ percent(data.discount_percent) }}</span></template>
       </Column>
 
-      <Column field="total" header="Сумма договора" sortable style="width: 180px">
+      <Column field="total" :header="t('common.contractTotal')" sortable style="width: 180px">
         <template #body="{ data }"><span class="num block">{{ money(data.total) }}</span></template>
       </Column>
 
-      <Column field="due" header="Остаток к оплате" sortable style="width: 180px">
+      <Column field="due" :header="t('common.due')" sortable style="width: 180px">
         <template #body="{ data }">
           <span class="num block" :style="Number(data.due) > 0 ? { color: 'var(--color-flag)' } : undefined">
             {{ money(data.due) }}

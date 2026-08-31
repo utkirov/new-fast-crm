@@ -18,16 +18,16 @@ describe('Доска: куда можно двигать заказ', () => {
   })
 
   it('шаг назад разрешён только директору', () => {
-    expect(asManager(20, 10)).toMatch(/только директор/)
-    expect(asManager(40, 30)).toMatch(/только директор/)
+    expect(asManager(20, 10)).toBe('director-only')
+    expect(asManager(40, 30)).toBe('director-only')
     expect(asDirector(20, 10)).toBeNull()
     expect(asDirector(40, 30)).toBeNull()
   })
 
   it('через ступень нельзя никому, даже директору', () => {
-    expect(asManager(10, 30)).toMatch(/на один шаг/)
-    expect(asDirector(10, 40)).toMatch(/на один шаг/)
-    expect(asDirector(40, 10)).toMatch(/на один шаг/)
+    expect(asManager(10, 30)).toBe('one-step')
+    expect(asDirector(10, 40)).toBe('one-step')
+    expect(asDirector(40, 10)).toBe('one-step')
   })
 
   it('перенос в ту же колонку — не ошибка, просто ничего не делаем', () => {
@@ -46,7 +46,7 @@ describe('Доска: куда можно двигать заказ', () => {
     const withStages = [10, 20, 22, 25, 30, 40]
     expect(statusMoveError(withStages, 20, 22, false)).toBeNull()
     expect(statusMoveError(withStages, 22, 25, false)).toBeNull()
-    expect(statusMoveError(withStages, 20, 25, false)).toMatch(/на один шаг/)
+    expect(statusMoveError(withStages, 20, 25, false)).toBe('one-step')
     // А 30→40 остаётся шагом, хотя разница кодов те же десять.
     expect(statusMoveError(withStages, 30, 40, false)).toBeNull()
   })

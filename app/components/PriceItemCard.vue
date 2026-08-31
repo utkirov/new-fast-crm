@@ -23,8 +23,10 @@ const props = defineProps<{
 }>()
 defineEmits<{ save: [], cancel: [] }>()
 
+const { t } = useI18n()
+
 const groupOptions = computed(() => [
-  { id: null as number | null, name: 'Без группы' },
+  { id: null as number | null, name: t('price.noGroup') },
   ...props.groups,
 ])
 
@@ -43,10 +45,10 @@ const itemMarkup = computed(() => markupOf(props.item.price, props.item.cost))
  * доступное в обоих случаях: у своих позиций тоже есть себестоимость
  * (бумага, краска), просто она не идёт в тот расчёт.
  */
-const outsourceOptions = [
-  { label: 'Печатаем сами', value: false },
-  { label: 'Аутсорс', value: true },
-]
+const outsourceOptions = computed(() => [
+  { label: t('price.printOurselves'), value: false },
+  { label: t('price.outsourceOption'), value: true },
+])
 
 const tiers = computed(() => props.item.tiers ?? [])
 
@@ -87,7 +89,7 @@ async function onImageChange(e: Event) {
   try {
     props.item.image = await resizeImage(file)
   } catch {
-    imageError.value = 'Не удалось обработать фото — попробуйте другой файл'
+    imageError.value = t('price.imageError')
   }
 }
 </script>
@@ -99,12 +101,12 @@ async function onImageChange(e: Event) {
         <div class="min-w-0 flex-1">
           <InputText
             v-if="canEdit" v-model="item.name" fluid
-            class="!text-lg !font-medium" placeholder="Печать баннера"
+            class="!text-lg !font-medium" :placeholder="t('price.namePlaceholder')"
           />
           <h2 v-else class="truncate text-xl font-medium">{{ item.name }}</h2>
         </div>
         <label v-if="canEdit" class="flex shrink-0 items-center gap-2 pt-2.5 text-sm">
-          <Checkbox v-model="item.active" binary /> В работе
+          <Checkbox v-model="item.active" binary /> {{ t('price.activeLabel') }}
         </label>
       </div>
 
@@ -114,29 +116,29 @@ async function onImageChange(e: Event) {
           option-label="label" option-value="value" :allow-empty="false"
         />
         <template v-else-if="!isNew">
-          <Tag v-if="item.is_outsource" value="подрядчик" severity="success" />
-          <Tag v-else value="печатаем сами" severity="secondary" />
+          <Tag v-if="item.is_outsource" :value="t('price.outsourceTag')" severity="success" />
+          <Tag v-else :value="t('price.ownTag')" severity="secondary" />
         </template>
-        <Tag v-if="!item.active" value="выключена" severity="danger" />
+        <Tag v-if="!item.active" :value="t('price.inactiveTag')" severity="danger" />
       </div>
 
       <div class="mt-5 grid grid-cols-2 gap-5">
         <label class="block">
-          <span class="label">Группа</span>
+          <span class="label">{{ t('price.groupLabel') }}</span>
           <Select
             v-model="item.group_id" :options="groupOptions" option-label="name"
             option-value="id" :disabled="!canEdit" fluid class="mt-1"
           />
         </label>
         <label class="block">
-          <span class="label">Единица</span>
-          <InputText v-model="item.unit" :disabled="!canEdit" fluid class="mt-1" placeholder="шт, м²" />
+          <span class="label">{{ t('price.unitLabel') }}</span>
+          <InputText v-model="item.unit" :disabled="!canEdit" fluid class="mt-1" :placeholder="t('price.unitPlaceholder')" />
         </label>
       </div>
 
       <div class="mt-5 grid grid-cols-2 gap-5">
         <div>
-          <span class="label">Фото</span>
+          <span class="label">{{ t('price.photoLabel') }}</span>
           <div class="mt-1 flex items-center gap-3">
             <Transition name="photo-fade" mode="out-in">
               <img
@@ -146,27 +148,27 @@ async function onImageChange(e: Event) {
               <div
                 v-else key="placeholder"
                 class="flex h-16 w-16 items-center justify-center rounded-lg border border-dashed border-rule text-xs text-ink45"
-              >нет фото</div>
+              >{{ t('price.noPhoto') }}</div>
             </Transition>
             <div v-if="canEdit" class="flex flex-col items-start gap-1.5">
               <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="onImageChange">
               <Button
-                label="Загрузить фото" size="small" severity="secondary" outlined
+                :label="t('price.uploadPhoto')" size="small" severity="secondary" outlined
                 @click="fileInput?.click()"
               />
               <button
                 v-if="item.image" type="button" class="text-xs text-ink45 underline"
                 @click="item.image = null"
-              >Убрать</button>
+              >{{ t('common.remove') }}</button>
             </div>
           </div>
           <p v-if="imageError" class="mt-1 text-xs" style="color: var(--color-flag)">{{ imageError }}</p>
         </div>
         <label class="block">
-          <span class="label">Цвета</span>
+          <span class="label">{{ t('price.colorsLabel') }}</span>
           <InputTags
             v-model="item.colors" :disabled="!canEdit" fluid class="mt-1"
-            placeholder="Добавьте цвет и нажмите Enter"
+            :placeholder="t('price.colorsPlaceholder')"
           />
         </label>
       </div>
@@ -175,7 +177,7 @@ async function onImageChange(e: Event) {
            для тех, кто видит финансы: это тот же класс данных, что прибыль. -->
       <div class="mt-5 grid gap-4" :class="canSeeCost ? 'grid-cols-3' : 'grid-cols-1'">
         <div class="rounded-xl border border-rule px-4 py-3">
-          <div class="label">Розница</div>
+          <div class="label">{{ t('price.retail') }}</div>
           <InputText
             v-if="canEdit" class="num mt-1" inputmode="numeric" fluid
             :model-value="String(item.price)"
@@ -185,7 +187,7 @@ async function onImageChange(e: Event) {
         </div>
         <template v-if="canSeeCost">
           <div class="rounded-xl border border-rule px-4 py-3">
-            <div class="label">Закупка</div>
+            <div class="label">{{ t('price.cost') }}</div>
             <InputText
               v-if="canEdit" class="num mt-1" inputmode="numeric" fluid
               placeholder="—"
@@ -197,7 +199,7 @@ async function onImageChange(e: Event) {
             </div>
           </div>
           <div class="rounded-xl border border-rule px-4 py-3">
-            <div class="label">Наценка</div>
+            <div class="label">{{ t('price.markup') }}</div>
             <div class="num mt-1 text-xl font-medium" :style="itemMarkup ? { color: 'var(--color-spot)' } : undefined">
               {{ times(itemMarkup) }}
             </div>
@@ -205,28 +207,26 @@ async function onImageChange(e: Event) {
         </template>
       </div>
 
-      <div class="label mb-2 mt-7">Тиражи · «от количества — цена за единицу»</div>
+      <div class="label mb-2 mt-7">{{ t('price.tiersLabel') }}</div>
 
       <DataTable :value="tiers" data-key="__k">
         <template #empty>
           <span v-if="unmask(item.price)" class="text-ink70">
-            Тиражей нет — в заказ пойдёт розничная цена {{ money(item.price) }}, сколько бы ни
-            заказали. Добавьте ступень, если у подрядчика есть скидка за объём.
+            {{ t('price.noTiersWithPrice', { price: money(item.price) }) }}
           </span>
           <span v-else class="text-ink70">
-            Укажите розничную цену — она пойдёт в заказ при любом количестве. Ступени
-            нужны, только если у подрядчика есть скидка за объём.
+            {{ t('price.noTiersNoPrice') }}
           </span>
         </template>
 
-        <Column header="Тираж" style="width: 190px">
+        <Column :header="t('price.tierColumn')" style="width: 190px">
           <template #body="{ index }">
             <div class="flex items-center gap-2">
-              <span class="text-sm text-ink45">от</span>
+              <span class="text-sm text-ink45">{{ t('price.from') }}</span>
               <InputText
                 class="num" style="width: 96px" inputmode="decimal" :disabled="!canEdit"
                 :model-value="String(tiers[index]!.min_qty)"
-                :aria-label="`Тираж, строка ${index + 1}`"
+                :aria-label="t('price.tierRowAria', { row: index + 1 })"
                 @update:model-value="tiers[index]!.min_qty = maskQty(String($event ?? ''))"
               />
               <span class="text-sm text-ink45">{{ item.unit }}</span>
@@ -234,30 +234,30 @@ async function onImageChange(e: Event) {
           </template>
         </Column>
 
-        <Column v-if="canSeeCost" header="Закупка" style="width: 150px">
+        <Column v-if="canSeeCost" :header="t('price.cost')" style="width: 150px">
           <template #body="{ index, data }">
             <InputText
               v-if="canEdit" class="num" inputmode="numeric" fluid placeholder="—"
               :model-value="String(tiers[index]!.cost ?? '')"
-              :aria-label="`Закупка, строка ${index + 1}`"
+              :aria-label="t('price.costRowAria', { row: index + 1 })"
               @update:model-value="tiers[index]!.cost = maskMoney(String($event ?? ''))"
             />
             <span v-else class="num block text-ink70">{{ data.cost == null ? '—' : money(data.cost) }}</span>
           </template>
         </Column>
 
-        <Column header="Продажа" style="width: 170px">
+        <Column :header="t('price.saleColumn')" style="width: 170px">
           <template #body="{ index }">
             <InputText
               class="num" inputmode="numeric" fluid :disabled="!canEdit"
               :model-value="String(tiers[index]!.price)"
-              :aria-label="`Цена, строка ${index + 1}`"
+              :aria-label="t('price.priceRowAria', { row: index + 1 })"
               @update:model-value="tiers[index]!.price = maskMoney(String($event ?? ''))"
             />
           </template>
         </Column>
 
-        <Column v-if="canSeeCost" header="Наценка" style="width: 110px">
+        <Column v-if="canSeeCost" :header="t('price.markup')" style="width: 110px">
           <template #body="{ data }">
             <span class="num block" :style="data.cost ? { color: 'var(--color-spot)' } : undefined">
               {{ times(markupOf(data.price, data.cost)) }}
@@ -268,12 +268,12 @@ async function onImageChange(e: Event) {
         <Column style="width: 130px">
           <template #body="{ index }">
             <div class="flex items-center justify-end gap-1">
-              <Tag v-if="risesAt(index)" value="дороже" severity="danger"
-                   v-tooltip.left="'Цена выше предыдущей ступени — проверьте прайс'" />
+              <Tag v-if="risesAt(index)" :value="t('price.pricierTag')" severity="danger"
+                   v-tooltip.left="t('price.pricierTooltip')" />
               <Button
                 v-if="canEdit" severity="danger" text rounded size="small"
-                :aria-label="`Убрать тираж, строка ${index + 1}`"
-                v-tooltip.top="'Убрать тираж'" @click="dropTier(index)"
+                :aria-label="t('price.removeTierAria', { row: index + 1 })"
+                v-tooltip.top="t('price.removeTierTooltip')" @click="dropTier(index)"
               >✕</Button>
             </div>
           </template>
@@ -281,11 +281,11 @@ async function onImageChange(e: Event) {
       </DataTable>
 
       <div v-if="canEdit" class="mt-5 flex flex-wrap items-center gap-2 border-t border-rule pt-5">
-        <Button :label="isNew ? 'Создать услугу' : 'Сохранить'" :loading="busy" @click="$emit('save')" />
-        <Button v-if="isNew" label="Отмена" severity="secondary" text @click="$emit('cancel')" />
-        <Button label="Добавить тираж" severity="secondary" outlined @click="addTier" />
+        <Button :label="isNew ? t('price.createItem') : t('common.save')" :loading="busy" @click="$emit('save')" />
+        <Button v-if="isNew" :label="t('common.cancel')" severity="secondary" text @click="$emit('cancel')" />
+        <Button :label="t('price.addTier')" severity="secondary" outlined @click="addTier" />
         <Button
-          v-if="canSeeCost" label="Наценка ×1,5 на все ступени"
+          v-if="canSeeCost" :label="t('price.applyMarkupButton')"
           severity="secondary" outlined @click="applyMarkup()"
         />
       </div>

@@ -3,6 +3,7 @@ import type { PriceItem, PriceGroup } from '~~/shared/types'
 import type { ItemRow } from '~/utils/order'
 import { money, num } from '~~/shared/format'
 
+const { t } = useI18n()
 const rows = defineModel<ItemRow[]>({ required: true })
 const props = defineProps<{ priceItems: PriceItem[], disabled?: boolean }>()
 const emit = defineEmits<{ priceAdded: [id: number] }>()
@@ -19,7 +20,7 @@ const canAddToPrice = computed(() => user.value?.role === 'director')
 
 const { data: groups } = await useFetch<PriceGroup[]>('/api/price-groups')
 const groupOptions = computed(() => [
-  { id: null as number | null, name: 'Без группы' },
+  { id: null as number | null, name: t('price.noGroup') },
   ...(groups.value ?? []),
 ])
 
@@ -102,12 +103,11 @@ const changed = (r: ItemRow) => {
     <DataTable :value="rows" data-key="__i">
       <template #empty>
         <span class="text-ink70">
-          В заказе пока нет позиций. Добавьте первую — цена подставится из прайса,
-          её можно поправить под тираж.
+          {{ t('order.editorEmpty') }}
         </span>
       </template>
 
-      <Column header="Позиция">
+      <Column :header="t('order.itemColumn')">
         <template #body="{ index }">
           <button
             type="button" :disabled="disabled"
@@ -115,14 +115,14 @@ const changed = (r: ItemRow) => {
             @click="openPicker(index)"
           >
             <span class="min-w-0 truncate" :class="{ 'text-ink45': !rows[index]!.priceItemId }">
-              {{ byId.get(Number(rows[index]!.priceItemId))?.name ?? 'Выберите из прайса' }}
+              {{ byId.get(Number(rows[index]!.priceItemId))?.name ?? t('order.pickFromPrice') }}
             </span>
             <Icon v-if="!disabled" name="ph:caret-right" size="14" class="shrink-0 text-ink45" />
           </button>
         </template>
       </Column>
 
-      <Column header="Количество" style="width: 130px">
+      <Column :header="t('order.qtyColumn')" style="width: 130px">
         <template #body="{ index }">
           <InputText
             class="num" inputmode="decimal" :disabled="disabled" fluid
@@ -132,22 +132,22 @@ const changed = (r: ItemRow) => {
         </template>
       </Column>
 
-      <Column header="Ед." style="width: 80px">
-        <template #body="{ data: r }"><span class="text-ink45">{{ unit(r) || '—' }}</span></template>
+      <Column :header="t('order.unitColumn')" style="width: 80px">
+        <template #body="{ data: r }"><span class="text-ink45">{{ unit(r) || t('common.notSet') }}</span></template>
       </Column>
 
-      <Column header="Цена" style="width: 160px">
+      <Column :header="t('order.priceColumn')" style="width: 160px">
         <template #body="{ data: r, index }">
           <InputText
             class="num" inputmode="numeric" :disabled="disabled" fluid
             :model-value="r.price"
             @update:model-value="rows[index]!.price = maskMoney(String($event ?? ''))"
           />
-          <Tag v-if="changed(r)" value="цена изменена" severity="warn" class="mt-1" />
+          <Tag v-if="changed(r)" :value="t('order.priceChangedTag')" severity="warn" class="mt-1" />
         </template>
       </Column>
 
-      <Column header="Сумма" style="width: 160px">
+      <Column :header="t('finance.amount')" style="width: 160px">
         <template #body="{ data: r }">
           <span class="num block">{{ num(rowSum(r.qty, r.price)) }}</span>
         </template>
@@ -156,8 +156,8 @@ const changed = (r: ItemRow) => {
       <Column style="width: 60px">
         <template #body="{ index }">
           <Button
-            v-if="!disabled" label="✕" text rounded severity="danger" size="small"
-            v-tooltip.top="'Убрать позицию'" @click="remove(index)"
+            v-if="!disabled" label="✕" :aria-label="t('order.removeItem')" text rounded severity="danger" size="small"
+            v-tooltip.top="t('order.removeItem')" @click="remove(index)"
           />
         </template>
       </Column>
@@ -165,44 +165,43 @@ const changed = (r: ItemRow) => {
 
     <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
       <div v-if="!disabled" class="flex flex-wrap items-center gap-2">
-        <Button label="Добавить позицию" severity="secondary" outlined @click="add" />
+        <Button :label="t('order.addItem')" severity="secondary" outlined @click="add" />
         <Button
-          v-if="canAddToPrice" label="Новая услуга в прайсе" severity="secondary" text
-          v-tooltip.top="'Завести услугу и сразу поставить её в заказ'"
+          v-if="canAddToPrice" :label="t('order.newPriceItem')" severity="secondary" text
+          v-tooltip.top="t('order.newPriceItemTooltip')"
           @click="freshOpen = true"
         />
-        <span v-else class="text-xs text-ink45">Нужной услуги нет? Её заводит директор.</span>
+        <span v-else class="text-xs text-ink45">{{ t('order.noPriceItemHint') }}</span>
       </div>
       <div v-else />
       <div class="text-sm">
-        <span class="label">Сумма позиций</span>
+        <span class="label">{{ t('order.subtotal') }}</span>
         <span class="num ml-3 text-base">{{ money(itemsSubtotal(rows)) }}</span>
       </div>
     </div>
 
-    <Dialog v-model:visible="freshOpen" modal header="Новая услуга в прайсе" style="width: 30rem">
+    <Dialog v-model:visible="freshOpen" modal :header="t('order.newPriceItem')" style="width: 30rem">
       <p class="mb-5 text-sm text-ink70">
-        Услуга попадёт в общий прайс и сразу встанет строкой в этот заказ.
-        Сетку тиражей можно задать потом, на странице прайса.
+        {{ t('order.newPriceItemBody') }}
       </p>
       <div class="grid grid-cols-2 gap-4">
         <label class="col-span-2 block">
-          <span class="label">Наименование</span>
-          <InputText v-model="fresh.name" placeholder="Печать баннера" fluid class="mt-1" />
+          <span class="label">{{ t('order.itemNameLabel') }}</span>
+          <InputText v-model="fresh.name" :placeholder="t('price.namePlaceholder')" fluid class="mt-1" />
         </label>
         <label class="block">
-          <span class="label">Группа</span>
+          <span class="label">{{ t('price.groupLabel') }}</span>
           <Select
             v-model="fresh.group_id" :options="groupOptions" option-label="name"
             option-value="id" fluid class="mt-1"
           />
         </label>
         <label class="block">
-          <span class="label">Единица</span>
-          <InputText v-model="fresh.unit" placeholder="шт, м²" fluid class="mt-1" />
+          <span class="label">{{ t('price.unitLabel') }}</span>
+          <InputText v-model="fresh.unit" :placeholder="t('price.unitPlaceholder')" fluid class="mt-1" />
         </label>
         <label class="col-span-2 block">
-          <span class="label">Цена за единицу</span>
+          <span class="label">{{ t('order.unitPriceLabel') }}</span>
           <InputText
             class="num mt-1" inputmode="numeric" fluid
             :model-value="fresh.price"
@@ -216,9 +215,9 @@ const changed = (r: ItemRow) => {
         </div>
       </Transition>
       <template #footer>
-        <Button label="Отмена" severity="secondary" outlined @click="freshOpen = false" />
+        <Button :label="t('common.cancel')" severity="secondary" outlined @click="freshOpen = false" />
         <Button
-          label="Завести и добавить" :loading="freshBusy"
+          :label="t('order.createAndAdd')" :loading="freshBusy"
           :disabled="!fresh.name.trim() || !fresh.price"
           @click="createPriceItem"
         />

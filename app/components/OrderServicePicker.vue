@@ -11,6 +11,7 @@ import { money } from '~~/shared/format'
  * количество, цена, сумма, — а узнавать услугу по картинке нужно один раз,
  * в момент выбора, а не потом на каждый взгляд на строку.
  */
+const { t } = useI18n()
 const props = defineProps<{ items: PriceItem[] }>()
 const visible = defineModel<boolean>('visible', { required: true })
 const emit = defineEmits<{ select: [item: PriceItem] }>()
@@ -26,14 +27,14 @@ watch(visible, (v) => {
 
 const categories = computed(() => {
   const names = new Set<string>()
-  for (const i of props.items) names.add(i.category_name ?? 'Без категории')
+  for (const i of props.items) names.add(i.category_name ?? t('price.noCategory'))
   return [...names]
 })
 
 const filtered = computed(() => {
   const q = search.value.trim().toLocaleLowerCase('ru')
   return props.items.filter((i) => {
-    if (category.value !== null && (i.category_name ?? 'Без категории') !== category.value) return false
+    if (category.value !== null && (i.category_name ?? t('price.noCategory')) !== category.value) return false
     return !q || i.name.toLocaleLowerCase('ru').includes(q)
   })
 })
@@ -42,7 +43,7 @@ const filtered = computed(() => {
 const groups = computed(() => {
   const byGroup = new Map<string, PriceItem[]>()
   for (const i of filtered.value) {
-    const label = i.group_name ?? 'Без группы'
+    const label = i.group_name ?? t('price.noGroup')
     if (!byGroup.has(label)) byGroup.set(label, [])
     byGroup.get(label)!.push(i)
   }
@@ -56,18 +57,18 @@ function pick(item: PriceItem) {
 </script>
 
 <template>
-  <Dialog v-model:visible="visible" modal header="Выбрать услугу" style="width: 46rem">
+  <Dialog v-model:visible="visible" modal :header="t('order.pickServiceTitle')" style="width: 46rem">
     <div class="flex flex-col gap-4">
       <IconField>
         <InputIcon>
           <Icon name="ph:magnifying-glass" size="15" />
         </InputIcon>
-        <InputText ref="searchBox" v-model="search" placeholder="Поиск по услуге" fluid />
+        <InputText ref="searchBox" v-model="search" :placeholder="t('price.searchPlaceholder')" fluid />
       </IconField>
 
       <div v-if="categories.length > 1" class="flex flex-wrap gap-2">
         <Button
-          label="Все" size="small" :outlined="category !== null"
+          :label="t('common.all')" size="small" :outlined="category !== null"
           :severity="category === null ? undefined : 'secondary'" @click="category = null"
         />
         <Button
@@ -78,7 +79,7 @@ function pick(item: PriceItem) {
 
       <div class="max-h-[24rem] overflow-y-auto pr-1">
         <p v-if="!filtered.length" class="py-10 text-center text-sm text-ink70">
-          Ничего не нашлось — попробуйте другое слово или категорию.
+          {{ t('order.pickerNoMatch') }}
         </p>
         <template v-for="g in groups" :key="g.label">
           <div class="label mb-2 mt-4 first:mt-0">{{ g.label }}</div>
@@ -90,7 +91,7 @@ function pick(item: PriceItem) {
             >
               <div class="flex h-16 items-center justify-center overflow-hidden rounded-lg border border-dashed border-rule">
                 <img v-if="it.image" :src="it.image" alt="" class="h-full w-full object-cover">
-                <span v-else class="text-xs text-ink45">нет фото</span>
+                <span v-else class="text-xs text-ink45">{{ t('price.noPhoto') }}</span>
               </div>
               <span class="truncate text-sm font-medium">{{ it.name }}</span>
               <span class="num text-sm text-ink70">{{ money(it.price) }}</span>

@@ -1,9 +1,8 @@
 import { hash } from '@node-rs/argon2'
-import { requireRole } from '../../utils/auth'
+import { requireRole, ROLE_NAMES_RU } from '../../utils/auth'
 import { useDb } from '../../db/client'
 import { text, pick } from '../../utils/validate'
 import { audit } from '../../utils/audit'
-import { ROLE_NAMES } from '../../../shared/types'
 
 const MIN_PASSWORD = 8
 
@@ -28,6 +27,6 @@ export default defineEventHandler(async (event) => {
     [login, await hash(password), name, role],
   )
   const id = Number(rows[0]!.id)
-  await audit(db, user, 'create', 'user', id, `Пользователь ${name} (${login}), ${ROLE_NAMES[role]}`)
+  await audit(db, user, 'create', 'user', id, `Пользователь ${name} (${login}), ${ROLE_NAMES_RU[role]}`)
   return { id }
 })

@@ -44,6 +44,18 @@ export async function requireOwnOrder(db: Queryable, user: SessionUser, orderId:
   }
 }
 
+/**
+ * Название роли для журнала событий. Только для audit_log: запись — снимок
+ * на момент события, как и user_name там же, и не должна задним числом
+ * менять язык вместе с переключателем интерфейса. Подписи для интерфейса —
+ * в i18n (`role.<значение>`), это разные вещи с разным временем жизни.
+ */
+export const ROLE_NAMES_RU: Record<Role, string> = {
+  director: 'Директор',
+  finance: 'Финансист',
+  manager: 'Менеджер',
+}
+
 /** Видит ли роль расходы, прибыль и маржу. */
 export const canSeeFinance = (role: Role) => role === 'director' || role === 'finance'
 

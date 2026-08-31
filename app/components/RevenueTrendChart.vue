@@ -8,7 +8,14 @@ import { money, date } from '~~/shared/format'
  *
  * Точный подсчёт — в native <title> на каждом столбце, а не в своей
  * всплывашке: это доступнее и не тянет JS-обработку наведения.
+ *
+ * <title> читает только мышь: у SVG-фигуры своего фокуса нет, и с
+ * клавиатуры до конкретного дня было не добраться. Тот же текст — ещё
+ * и в aria-label с tabindex на каждом столбце: фокус подсвечивается
+ * общим :focus-visible из main.css, а скринридер объявляет ровно то,
+ * что видит наводящий мышь.
  */
+const { t } = useI18n()
 const props = defineProps<{
   points: { day: string, revenue: number | string, orders_count: number }[]
 }>()
@@ -33,7 +40,7 @@ const bars = computed(() => {
       y: H - h,
       w: Math.max(0, w - GAP),
       h,
-      title: `${date(p.day)}: ${money(v)} · ${p.orders_count} ${p.orders_count === 1 ? 'заказ' : 'заказов'}`,
+      title: `${date(p.day)}: ${money(v)} · ${p.orders_count} ${t(p.orders_count === 1 ? 'summary.trendOrdersOne' : 'summary.trendOrdersMany')}`,
     }
   })
 })
@@ -50,17 +57,20 @@ const axis = computed(() => {
 
 <template>
   <div>
-    <svg v-if="hasData" :viewBox="`0 0 ${W} ${H}`" class="block w-full" style="height: 120px" preserveAspectRatio="none">
+    <svg
+      v-if="hasData" :viewBox="`0 0 ${W} ${H}`" class="block w-full" style="height: 120px"
+      preserveAspectRatio="none" role="group" :aria-label="t('summary.trendAriaLabel')"
+    >
       <line x1="0" :y1="H - 0.5" :x2="W" :y2="H - 0.5" stroke="var(--color-rule)" />
       <rect
-        v-for="b in bars" :key="b.key"
+        v-for="b in bars" :key="b.key" tabindex="0" role="img" :aria-label="b.title"
         :x="b.x" :y="b.y" :width="b.w" :height="b.h" rx="1.5"
         fill="var(--color-spot)"
       >
         <title>{{ b.title }}</title>
       </rect>
     </svg>
-    <p v-else class="py-8 text-center text-sm text-ink45">Заказов за период не было.</p>
+    <p v-else class="py-8 text-center text-sm text-ink45">{{ t('summary.trendEmpty') }}</p>
 
     <div v-if="hasData" class="mt-2 flex justify-between text-xs text-ink45">
       <span v-for="a in axis" :key="a.i">{{ a.label }}</span>

@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import { toIsoDate, fromIsoDate } from '~~/shared/format'
 
-definePageMeta({ title: 'Сводка' })
+definePageMeta({ title: 'nav.summary' })
 
+const { t } = useI18n()
 const { data: period } = await useFetch<{ from: string, to: string }>('/api/period')
 const from = ref(period.value?.from ?? '')
 const to = ref(period.value?.to ?? '')
 
-const TABS = [
-  { key: 'summary', label: 'Сводка' },
-  { key: 'clients', label: 'По клиентам' },
-  { key: 'managers', label: 'По менеджерам' },
-  { key: 'deviations', label: 'Отклонения цен' },
-] as const
-const tab = ref<typeof TABS[number]['key']>('summary')
+const TAB_KEYS = ['summary', 'clients', 'managers', 'deviations'] as const
+const tab = ref<typeof TAB_KEYS[number]>('summary')
+const TABS = computed(() => [
+  { key: 'summary' as const, label: t('nav.summary') },
+  { key: 'clients' as const, label: t('summary.tabClients') },
+  { key: 'managers' as const, label: t('summary.tabManagers') },
+  { key: 'deviations' as const, label: t('summary.tabDeviations') },
+])
 
 // DatePicker работает с Date, адрес выгрузки — со строкой ГГГГ-ММ-ДД.
 const fromDate = computed(() => fromIsoDate(from.value))
@@ -27,22 +29,22 @@ const exportUrl = computed(() =>
   <div>
     <div class="mb-6 flex items-end justify-between gap-4">
       <div>
-        <div class="label mb-1">Отчёты</div>
-        <h1 class="text-2xl font-medium">Сводка</h1>
+        <div class="label mb-1">{{ t('summary.eyebrow') }}</div>
+        <h1 class="text-2xl font-medium">{{ t('nav.summary') }}</h1>
       </div>
-      <Button as="a" :href="exportUrl" label="Выгрузить в Excel" severity="secondary" outlined />
+      <Button as="a" :href="exportUrl" :label="t('summary.exportExcel')" severity="secondary" outlined />
     </div>
 
     <div class="mb-6 flex flex-wrap items-end gap-4">
       <label style="width: 180px">
-        <span class="label">Период с</span>
+        <span class="label">{{ t('summary.periodFrom') }}</span>
         <DatePicker
           :model-value="fromDate" date-format="dd.mm.yy" show-icon fluid class="mt-1"
           @update:model-value="from = toIsoDate($event as Date)"
         />
       </label>
       <label style="width: 180px">
-        <span class="label">по</span>
+        <span class="label">{{ t('summary.periodTo') }}</span>
         <DatePicker
           :model-value="toDate" date-format="dd.mm.yy" show-icon fluid class="mt-1"
           @update:model-value="to = toIsoDate($event as Date)"

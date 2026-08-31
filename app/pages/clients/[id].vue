@@ -2,8 +2,9 @@
 import { type Client, type Order, CLIENT_TYPES, LANGS } from '~~/shared/types'
 import { money, date, percent, toIsoDate, fromIsoDate } from '~~/shared/format'
 
-definePageMeta({ title: 'Клиент' })
+definePageMeta({ title: 'page.client' })
 
+const { t } = useI18n()
 const route = useRoute()
 const { user } = useUserSession()
 const isDirector = computed(() => user.value?.role === 'director')
@@ -25,9 +26,9 @@ const portal = ref(false)
 /** Физлицо и юрлицо различаются набором полей, а не отдельной сущностью. */
 const legal = computed(() => form.type === 'legal')
 
-// Select ждёт массив объектов, а не словарь.
-const typeOptions = Object.entries(CLIENT_TYPES).map(([value, label]) => ({ value, label }))
-const langOptions = Object.entries(LANGS).map(([value, label]) => ({ value, label }))
+// Select ждёт массив объектов, подписи — из словаря по коду.
+const typeOptions = computed(() => CLIENT_TYPES.map(value => ({ value, label: t('clientType.' + value) })))
+const langOptions = computed(() => LANGS.map(value => ({ value, label: t('lang.' + value) })))
 
 if (!isNew.value) {
   const { data } = await useFetch<Client>(`/api/clients/${route.params.id}`)
@@ -78,9 +79,7 @@ async function portalAct(body: Record<string, unknown>) {
     })
     portal.value = r.portal
     portalPassword.value = ''
-    portalNote.value = r.portal
-      ? 'Пароль сохранён. Передайте его клиенту — входить он будет по своему телефону.'
-      : 'Доступ отозван.'
+    portalNote.value = r.portal ? t('client.portalSaved') : t('client.portalRevoked')
   } catch (e) {
     error.value = apiError(e)
   } finally {
@@ -117,33 +116,31 @@ async function save() {
 <template>
   <div class="max-w-3xl">
     <div class="label mb-1">
-      <NuxtLink to="/clients" class="hover:text-ink">Клиенты</NuxtLink>
+      <NuxtLink to="/clients" class="hover:text-ink">{{ t('nav.clients') }}</NuxtLink>
     </div>
-    <h1 class="mb-6 text-2xl font-medium">{{ isNew ? 'Новый клиент' : form.name }}</h1>
+    <h1 class="mb-6 text-2xl font-medium">{{ isNew ? t('client.newTitle') : form.name }}</h1>
 
     <div v-if="client" class="p-card-plain mb-6 flex flex-wrap gap-10 px-5 py-4">
       <div>
-        <div class="label">Накоплено за всё время</div>
+        <div class="label">{{ t('clients.statAccumulated') }}</div>
         <div class="num mt-1 text-lg">{{ money(client.accumulated) }}</div>
       </div>
       <div>
-        <div class="label">Бонус к списанию</div>
+        <div class="label">{{ t('client.bonusBalance') }}</div>
         <div class="num mt-1 text-lg" style="color: var(--color-spot)">{{ money(client.bonus_balance) }}</div>
       </div>
       <div v-if="client.discount">
-        <div class="label">Скидка</div>
+        <div class="label">{{ t('common.discount') }}</div>
         <div class="num mt-1 text-lg">{{ percent(client.discount) }}</div>
       </div>
       <p class="max-w-xs self-center text-sm text-ink70">
-        1% с каждой оплаты копится на бонусный счёт — списать можно на любом
-        будущем заказе, целиком или частично. Заработано
-        {{ money(client.bonus_earned) }}, списано {{ money(client.bonus_spent) }}.
+        {{ t('client.bonusExplain', { earned: money(client.bonus_earned), spent: money(client.bonus_spent) }) }}
       </p>
     </div>
 
     <form class="p-card-plain p-6" @submit.prevent="save">
       <label class="mb-5 block max-w-56">
-        <span class="label">Тип клиента</span>
+        <span class="label">{{ t('client.typeLabel') }}</span>
         <Select
           v-model="form.type" :options="typeOptions"
           option-label="label" option-value="value" fluid class="mt-1"
@@ -152,26 +149,26 @@ async function save() {
 
       <div class="grid grid-cols-2 gap-5">
         <label class="col-span-2 block">
-          <span class="label">{{ legal ? 'Название компании' : 'ФИО' }}</span>
+          <span class="label">{{ legal ? t('client.companyName') : t('client.fullName') }}</span>
           <InputText
             v-model="form.name" required fluid class="mt-1"
-            :placeholder="legal ? 'ООО «Ромашка»' : 'Каримов Алишер Бахтиярович'"
+            :placeholder="legal ? t('client.companyNamePlaceholder') : t('client.fullNamePlaceholder')"
           />
         </label>
 
         <template v-if="legal">
           <label class="block">
-            <span class="label">Ответственное лицо</span>
-            <InputText v-model="form.contact_name" placeholder="Каримов Алишер" fluid class="mt-1" />
+            <span class="label">{{ t('client.contactName') }}</span>
+            <InputText v-model="form.contact_name" :placeholder="t('client.contactNamePlaceholder')" fluid class="mt-1" />
           </label>
           <label class="block">
-            <span class="label">Роль</span>
-            <InputText v-model="form.contact_role" placeholder="Директор, снабженец" fluid class="mt-1" />
+            <span class="label">{{ t('client.contactRole') }}</span>
+            <InputText v-model="form.contact_role" :placeholder="t('client.contactRolePlaceholder')" fluid class="mt-1" />
           </label>
         </template>
 
         <label class="block">
-          <span class="label">Телефон</span>
+          <span class="label">{{ t('common.phone') }}</span>
           <InputText
             class="num !text-left mt-1" inputmode="tel" placeholder="+998 90 000-00-00" fluid
             :model-value="form.phone"
@@ -180,7 +177,7 @@ async function save() {
         </label>
 
         <label class="block">
-          <span class="label">Телеграм</span>
+          <span class="label">{{ t('client.telegram') }}</span>
           <InputText
             class="mt-1" placeholder="@username" fluid
             :model-value="form.telegram"
@@ -189,52 +186,52 @@ async function save() {
         </label>
 
         <label class="block">
-          <span class="label">Кто привёл</span>
-          <InputText v-model="form.referred_by" placeholder="Имя, компания или «сам нашёл»" fluid class="mt-1" />
+          <span class="label">{{ t('client.referredBy') }}</span>
+          <InputText v-model="form.referred_by" :placeholder="t('client.referredByPlaceholder')" fluid class="mt-1" />
         </label>
 
         <label class="block">
-          <span class="label">{{ legal ? 'Дата рождения контакта' : 'Дата рождения' }}</span>
+          <span class="label">{{ legal ? t('client.contactBirthday') : t('client.birthday') }}</span>
           <DatePicker v-model="form.birthday" date-format="dd.mm.yy" show-icon fluid class="mt-1" />
         </label>
 
         <label class="col-span-2 block">
-          <span class="label">Заметка</span>
+          <span class="label">{{ t('common.note') }}</span>
           <Textarea
             v-model="form.note" rows="2" fluid class="mt-1"
-            placeholder="Что важно помнить: как принимает работу, особые требования"
+            :placeholder="t('client.notePlaceholder')"
           />
         </label>
       </div>
 
       <!-- Реквизиты нужны под счета и ЭСФ, но в ежедневной работе не участвуют. -->
       <details v-if="legal" class="mt-6 border-t border-rule pt-5">
-        <summary class="label cursor-pointer select-none">Реквизиты для счетов</summary>
+        <summary class="label cursor-pointer select-none">{{ t('client.billingDetails') }}</summary>
         <div class="mt-4 grid grid-cols-2 gap-5">
           <label class="block">
-            <span class="label">ИНН</span>
+            <span class="label">{{ t('client.inn') }}</span>
             <InputText
-              class="num !text-left mt-1" inputmode="numeric" placeholder="9 цифр" fluid
+              class="num !text-left mt-1" inputmode="numeric" :placeholder="t('client.innPlaceholder')" fluid
               :model-value="form.inn"
               @update:model-value="form.inn = maskInn(String($event ?? ''))"
             />
           </label>
           <label class="block">
-            <span class="label">Язык чека</span>
+            <span class="label">{{ t('client.receiptLang') }}</span>
             <Select
               v-model="form.lang" :options="langOptions"
               option-label="label" option-value="value" fluid class="mt-1"
             />
           </label>
           <label class="col-span-2 block">
-            <span class="label">Банковские реквизиты</span>
+            <span class="label">{{ t('client.bankDetails') }}</span>
             <Textarea v-model="form.bank_details" rows="2" fluid class="mt-1" />
           </label>
         </div>
       </details>
 
       <label v-if="!legal" class="mt-6 block max-w-56">
-        <span class="label">Язык чека</span>
+        <span class="label">{{ t('client.receiptLang') }}</span>
         <Select
           v-model="form.lang" :options="langOptions"
           option-label="label" option-value="value" fluid class="mt-1"
@@ -243,52 +240,50 @@ async function save() {
 
       <div v-if="isDirector" class="mt-6 grid grid-cols-2 gap-5 border-t border-rule pt-5">
         <label class="block">
-          <span class="label">Оборот до системы</span>
+          <span class="label">{{ t('client.startAmount') }}</span>
           <InputText
             class="num mt-1" inputmode="numeric" placeholder="0" fluid
             :model-value="form.start_amount"
             @update:model-value="form.start_amount = maskMoney(String($event ?? ''))"
           />
-          <span class="mt-1 block text-xs text-ink45">Идёт в накопление клиента.</span>
+          <span class="mt-1 block text-xs text-ink45">{{ t('client.startAmountHint') }}</span>
         </label>
         <label class="block">
-          <span class="label">Индивидуальная скидка, %</span>
+          <span class="label">{{ t('client.manualDiscount') }}</span>
           <InputText
             class="num mt-1" inputmode="numeric" placeholder="1" fluid
             :model-value="form.manual_discount"
             @update:model-value="form.manual_discount = maskPercent(String($event ?? ''))"
           />
-          <span class="mt-1 block text-xs text-ink45">Пусто — обычный 1%.</span>
+          <span class="mt-1 block text-xs text-ink45">{{ t('client.manualDiscountHint') }}</span>
         </label>
       </div>
 
       <div v-if="isDirector && !isNew" class="mt-6 border-t border-rule pt-5">
         <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span class="label">Кабинет клиента</span>
-          <Tag v-if="portal" value="доступ выдан" severity="success" />
-          <Tag v-else value="доступа нет" severity="secondary" />
+          <span class="label">{{ t('client.portalTitle') }}</span>
+          <Tag v-if="portal" :value="t('client.portalGranted')" severity="success" />
+          <Tag v-else :value="t('client.portalNotGranted')" severity="secondary" />
         </div>
         <p class="mt-1.5 max-w-prose text-xs text-ink45">
-          Клиент входит на <span class="num">/portal</span> по своему телефону и этому паролю.
-          Видит только свои заказы, накопление и остаток к оплате — расходов и прибыли
-          в кабинете нет. Без телефона доступ выдать нельзя: входить будет нечем.
+          {{ t('client.portalExplain') }}
         </p>
         <div class="mt-3 flex flex-wrap items-end gap-3">
           <label class="block" style="width: 230px">
-            <span class="label">{{ portal ? 'Новый пароль' : 'Пароль' }}</span>
+            <span class="label">{{ portal ? t('client.newPassword') : t('client.password') }}</span>
             <Password
-              prompt-label="Введите пароль"
+              :prompt-label="t('client.enterPassword')"
               v-model="portalPassword" :feedback="false" toggle-mask fluid class="mt-1"
               input-class="w-full" autocomplete="new-password"
             />
           </label>
           <Button
-            :label="portal ? 'Сменить пароль' : 'Выдать доступ'" severity="secondary" outlined
+            :label="portal ? t('client.changePassword') : t('client.grantAccess')" severity="secondary" outlined
             :loading="portalBusy" :disabled="!portalPassword"
             @click="portalAct({ password: portalPassword })"
           />
           <Button
-            v-if="portal" label="Отозвать" severity="danger" text :loading="portalBusy"
+            v-if="portal" :label="t('client.revoke')" severity="danger" text :loading="portalBusy"
             @click="portalAct({ revoke: true })"
           />
         </div>
@@ -297,7 +292,7 @@ async function save() {
 
       <div v-if="!isNew" class="mt-5 flex items-center gap-2">
         <Checkbox v-model="form.active" input-id="client-active" binary />
-        <label for="client-active" class="cursor-pointer text-sm">Клиент работает с нами</label>
+        <label for="client-active" class="cursor-pointer text-sm">{{ t('client.activeLabel') }}</label>
       </div>
 
       <Transition name="form-error">
@@ -309,9 +304,9 @@ async function save() {
       <div class="mt-6 flex gap-3">
         <Button
           type="submit" :loading="busy"
-          :label="busy ? 'Сохраняем…' : isNew ? 'Создать клиента' : 'Сохранить'"
+          :label="busy ? t('client.saving') : isNew ? t('client.create') : t('common.save')"
         />
-        <Button label="Отмена" severity="secondary" outlined as="router-link" to="/clients" />
+        <Button :label="t('common.cancel')" severity="secondary" outlined as="router-link" to="/clients" />
       </div>
     </form>
 
@@ -320,9 +315,9 @@ async function save() {
          и искать по имени. -->
     <section v-if="!isNew" class="mt-6">
       <div class="mb-3 flex items-end justify-between gap-4">
-        <h2 class="text-lg font-medium">Заказы клиента</h2>
+        <h2 class="text-lg font-medium">{{ t('client.ordersTitle') }}</h2>
         <Button
-          label="Создать заказ" size="small" severity="secondary" outlined
+          :label="t('orders.create')" size="small" severity="secondary" outlined
           as="router-link" :to="`/orders/new?clientId=${route.params.id}`"
         />
       </div>
@@ -330,10 +325,10 @@ async function save() {
       <div class="p-card-plain overflow-hidden">
         <DataTable :value="orders ?? []" data-key="id" sort-field="deadline" :sort-order="-1" removable-sort>
           <template #empty>
-            <span class="text-ink70">Заказов у этого клиента ещё не было.</span>
+            <span class="text-ink70">{{ t('client.noOrders') }}</span>
           </template>
 
-          <Column field="number" header="Номер" sortable style="width: 160px">
+          <Column field="number" :header="t('common.number')" sortable style="width: 160px">
             <template #body="{ data }">
               <NuxtLink
                 :to="`/orders/${data.id}`"
@@ -342,7 +337,7 @@ async function save() {
             </template>
           </Column>
 
-          <Column field="deadline" header="Срок" sortable style="width: 120px">
+          <Column field="deadline" :header="t('common.deadline')" sortable style="width: 120px">
             <template #body="{ data }">
               <span class="num !text-left" :style="data.overdue ? { color: 'var(--color-flag)' } : undefined">
                 {{ date(data.deadline) }}
@@ -350,17 +345,17 @@ async function save() {
             </template>
           </Column>
 
-          <Column field="status" header="Статус" sortable style="width: 190px">
+          <Column field="status" :header="t('common.status')" sortable style="width: 190px">
             <template #body="{ data }">
-              <OrderStage :milestone="data.milestone" :name="data.status_name" />
+              <OrderStage :milestone="data.milestone" :code="data.status" />
             </template>
           </Column>
 
-          <Column field="total" header="Сумма договора" sortable style="width: 160px">
+          <Column field="total" :header="t('common.contractTotal')" sortable style="width: 160px">
             <template #body="{ data }"><span class="num block">{{ money(data.total) }}</span></template>
           </Column>
 
-          <Column field="due" header="Остаток" sortable style="width: 150px">
+          <Column field="due" :header="t('client.dueColumn')" sortable style="width: 150px">
             <template #body="{ data }">
               <span class="num block" :style="Number(data.due) > 0 ? { color: 'var(--color-flag)' } : undefined">
                 {{ money(data.due) }}
