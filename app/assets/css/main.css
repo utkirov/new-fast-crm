@@ -12,43 +12,41 @@
    и от npm-пакета не зависят. */
 @import "@fontsource-variable/manrope";
 
-/* Оформление «Тихий»: тёплая бумага вместо белого листа, приглушённые
-   хвойный и глиняный вместо яркого зелёного с оранжевым, синего нет —
-   третья величина (маржа) получает не яркий, а такой же приглушённый
-   грифельно-синий. Для менеджера, который смотрит в этот экран весь
-   рабочий день: ниже контраст фона, крупнее скругления, больше воздуха.
-
-   Тёмный вариант — та же тёплая нейтраль на другой яркости, не холодный
-   серый: пары заданы через light-dark(светлое, тёмное), значение токена
-   одно независимо от режима. Все пары посчитаны по формуле WCAG и потом
-   перепроверены в браузере: текстовые — не ниже 4.5:1 к своему фону. */
+/* Редизайн-ветка (сравнение с «Тихим», см. PRODUCT.md): обычный
+   современный дашборд — холодный нейтральный slate вместо тёплой бумаги,
+   один уверенный синий акцент вместо приглушённого хвойного, карточки
+   на сером холсте вместо одного сплошного листа. Тот же механизм
+   light-dark(), та же роль каждого токена — меняются только значения,
+   не архитектура: любая правка отсюда работает и в app/theme.ts, где
+   те же цвета продублированы для пресета PrimeVue. */
 @theme {
-  --color-ink:   light-dark(#221f1b, #f1ece3);   /* основной текст, крупные числа */
-  --color-ink70: light-dark(#56514a, #bcb2a2);   /* вторичный текст — 7.7:1 / 8.0:1 */
-  /* Тёплый серый подписей: 4.98:1 к светлому листу, 5.35:1 к тёмной
-     карточке — оба с запасом над порогом 4.5:1, не впритык. */
-  --color-ink45: light-dark(#746e64, #9c9080);   /* подписи, метки, шапка таблицы */
-  --color-rule:  light-dark(#e4ded4, #443a2e);   /* линии и рамки карточек */
-  --color-paper: light-dark(#f0ece6, #1a1713);   /* фон страницы под оболочкой */
-  --color-sheet: light-dark(#fffdfa, #211d18);   /* оболочка, карточки, таблицы */
-  --color-sage:  light-dark(#e4ded4, #443a2e);   /* незаполненная часть шкал и полос — тот же тон, что рамки: Тихий экономит на числе серых */
+  --color-ink:   light-dark(#0f172a, #f1f5f9);   /* основной текст, крупные числа */
+  --color-ink70: light-dark(#475569, #94a3b8);   /* вторичный текст */
+  --color-ink45: light-dark(#64748b, #7c8aa3);   /* подписи, метки, шапка таблицы */
+  --color-rule:  light-dark(#e2e8f0, #334155);   /* линии и рамки карточек */
+  --color-paper: light-dark(#f1f5f9, #0b1220);   /* серый холст под карточками */
+  --color-sheet: light-dark(#ffffff, #0f172a);   /* карточки, таблицы, панели */
+  --color-sage:  light-dark(#e2e8f0, #334155);   /* незаполненная часть шкал и полос — тот же тон, что рамки */
 
-  /* Хвойный — основной акцент: primary-кнопка, выполненные этапы, рост.
-     В тёмном режиме взят светлее — тусклый на тёмном фоне читался бы хуже.
-     5.9:1 / 6.3:1 к своему листу — проходит и как текст, не только заливкой. */
-  --color-spot:      light-dark(#4a6b57, #7fa88f);
-  --color-spot-soft: light-dark(#e6ede8, #1e2b23);
+  /* Синий — основной акцент: primary-кнопка, активный пункт меню,
+     выполненные этапы. В тёмном режиме взят светлее — тусклый на тёмном
+     фоне читался бы хуже, тот же приём, что был у прежнего хвойного. */
+  --color-spot:      light-dark(#2563eb, #60a5fa);
+  --color-spot-soft: light-dark(#eff6ff, #16233b);
 
-  /* Глиняный — просрочка, долг, падение. Один оттенок на текст и на
-     заливку: в отличие от прежнего оранжевого «Bloom», этот проходит
-     4.5:1 сам по себе (5.2:1 / 7.0:1) — второй, более яркий вариант
-     только для заливки здесь не нужен. */
-  --color-flag:      light-dark(#a8543a, #dd9772);
-  --color-flag-fill: light-dark(#a8543a, #dd9772);
+  /* Красный — просрочка и долг, один тон на текст и на заливку. */
+  --color-flag:      light-dark(#dc2626, #f87171);
+  --color-flag-fill: light-dark(#dc2626, #f87171);
 
-  /* Третья величина (маржа) — приглушённый грифельно-синий, не яркий
-     синий «Bloom»: два цвета вместо трёх — часть того же «оба приглушены». */
-  --color-info: light-dark(#4d6b86, #93b3ce);
+  /* Третья величина (маржа) — фиолетовый: с синим уже занятым под
+     primary, ей нужен свой, а не третий оттенок того же синего. */
+  --color-info: light-dark(#7c3aed, #a78bfa);
+
+  /* Тень карточки: на «Тихом» её не было вовсе — карточка была того же
+     тона, что лист под ней. Здесь карточка стоит на сером холсте и без
+     тени не отделилась бы от него одной только рамкой. */
+  --shadow-card: 0 1px 2px light-dark(rgba(15,23,42,0.06), rgba(0,0,0,0.3)),
+                 0 1px 3px light-dark(rgba(15,23,42,0.08), rgba(0,0,0,0.4));
 
   --font-sans: "Manrope Variable", "Manrope", system-ui, sans-serif;
 
@@ -63,10 +61,10 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 
-  /* Форма. Крупнее, чем в «Bloom» (16/10): «Тихий» смягчает силуэт
-     наравне с палитрой, а не только цветом. */
-  --radius-card: 18px;
-  --radius-field: 11px;
+  /* Форма. Обычный дашборд держит скругление меньше и площе, чем
+     «Тихий» (18/11): плотнее, деловитее. */
+  --radius-card: 12px;
+  --radius-field: 8px;
 }
 
 /* Переключатель темы. По умолчанию — как в системе: браузер сам решает,
@@ -80,10 +78,9 @@
 
 html, body, #__nuxt { height: 100%; }
 
-/* Поле вокруг оболочки — отступом контейнера, а не полем самой оболочки:
-   верхнее поле схлопнулось бы с полем body и добавило странице лишние
-   20px прокрутки. box-sizing: border-box стоит глобально из preflight. */
-#__nuxt { padding: 1.25rem; }
+/* Обычный дашборд не плавает белым листом на сером поле — меню и шапка
+   стоят впритык к краю окна, без отступа и скругления оболочки. */
+#__nuxt { padding: 0; }
 
 body {
   background: var(--color-paper);
@@ -104,9 +101,7 @@ body {
 .shell {
   display: flex;
   height: 100%;
-  background: var(--color-sheet);
-  border: 1px solid var(--color-rule);
-  border-radius: 22px;
+  background: var(--color-paper);
   overflow: hidden;
 }
 
@@ -115,6 +110,7 @@ body {
   flex: none;
   display: flex;
   flex-direction: column;
+  background: var(--color-sheet);
   border-right: 1px solid var(--color-rule);
 }
 
@@ -125,7 +121,9 @@ body {
   flex-direction: column;
 }
 
-.shell-scroll { flex: 1; overflow: auto; padding: 1.75rem 2rem 2.25rem; }
+/* Рабочая область — серый холст: карточки на ней стоят отдельными
+   листами (фон + рамка + тень), а не сливаются с оболочкой в одно целое. */
+.shell-scroll { flex: 1; overflow: auto; padding: 1.75rem 2rem 2.25rem; background: var(--color-paper); }
 
 /* Хлебные крошки. Липкие внутри рабочей области, а не на странице. */
 .shell-top {
@@ -135,6 +133,7 @@ body {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  background: var(--color-sheet);
   border-bottom: 1px solid var(--color-rule);
 }
 
@@ -150,7 +149,7 @@ body {
   background: var(--color-spot);
   /* Не белый напрямую: тёмный spot ярче светлого, и белый на нём линяет
      (2.66:1) — тот же расчёт, что у текста на primary-кнопке. */
-  color: light-dark(#fff, #221f1b);
+  color: light-dark(#fff, #0f172a);
   font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -181,7 +180,7 @@ body {
   color: var(--color-ink70);
   transition: color 120ms var(--ease-out), background-color 120ms var(--ease-out);
 }
-.side-link:hover { color: var(--color-ink); background: light-dark(#f7f4ee, #2a251e); }
+.side-link:hover { color: var(--color-ink); background: light-dark(#f8fafc, #16202f); }
 .side-link.router-link-active {
   color: var(--color-ink);
   background: var(--color-spot-soft);
@@ -210,20 +209,24 @@ body {
   /* ink — это «самый сильный нейтральный тон», а не буквально «тёмный»:
      в тёмном режиме он сам становится светлым, и буквы должны стать
      тёмными следом, а не остаться белыми на белом. */
-  color: light-dark(#fff, #221f1b);
+  color: light-dark(#fff, #0f172a);
   font-size: 0.75rem;
   font-weight: 500;
 }
 
 /* ── Карточка ───────────────────────────────────────────────────
 
-   Белая, с рамкой и без тени — теней в референсе нет ни одной,
-   границы делают всю работу.                                      */
+   Белый лист на сером холсте, с рамкой и мягкой тенью — тень здесь
+   не декор, а единственное, что отделяет карточку от фона рабочей
+   области: тон у них теперь разный (--color-sheet против --color-paper),
+   но на глаз разница в один соседний оттенок серого без тени читалась
+   бы нечётко.                                                       */
 
 .p-card-plain {
   background: var(--color-sheet);
   border: 1px solid var(--color-rule);
   border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
 }
 
 /* Иконка в шапке карточки: квадрат со скруглением, как в референсе. */
@@ -342,7 +345,7 @@ body {
 .board-col { min-height: 26rem; border-radius: var(--radius-card); }
 .board-col .p-panel-header {
   padding: 0.875rem 1rem;
-  background: light-dark(#f8f5f0, #272219);
+  background: light-dark(#f8fafc, #16202f);
   border-bottom: 1px solid var(--color-rule);
 }
 .board-col .p-panel-content { padding: 0; }
@@ -358,13 +361,16 @@ body {
 .board-card {
   background: var(--color-sheet);
   border: 1px solid var(--color-rule);
-  border-radius: 13px;
+  border-radius: 10px;
   padding: 0.75rem 0.875rem;
+  box-shadow: var(--shadow-card);
 }
 .board-card[draggable="true"] { cursor: grab; }
 .board-card[draggable="true"]:active { cursor: grabbing; }
 .board-card.dragging { opacity: 0.4; }
-.board-card.overdue { box-shadow: inset 3px 0 0 var(--color-flag); }
+/* Полоса просрочки досаживается к обычной тени карточки, а не заменяет
+   её: box-shadow не суммируется между правилами, только внутри одного. */
+.board-card.overdue { box-shadow: inset 3px 0 0 var(--color-flag), var(--shadow-card); }
 
 .board-move {
   margin-top: 0.625rem;
@@ -466,9 +472,6 @@ body {
    375 пикселях рамка вокруг листа съедает седьмую часть ширины. */
 
 @media (max-width: 47rem) {
-  #__nuxt { padding: 0; }
-  .shell { border: 0; border-radius: 0; }
-
   .shell-side {
     position: fixed;
     z-index: 60;
@@ -522,9 +525,7 @@ body {
 
 .portal {
   min-height: 100%;
-  background: var(--color-sheet);
-  border: 1px solid var(--color-rule);
-  border-radius: 22px;
+  background: var(--color-paper);
   display: flex;
   flex-direction: column;
 }
@@ -536,6 +537,7 @@ body {
   gap: 0.75rem;
   height: 4rem;
   padding: 0 1.5rem;
+  background: var(--color-sheet);
   border-bottom: 1px solid var(--color-rule);
 }
 
@@ -548,7 +550,6 @@ body {
 }
 
 @media (max-width: 47rem) {
-  .portal { border: 0; border-radius: 0; }
   .portal-top { padding: 0 1rem; }
   .portal-body { padding: 1.25rem 1rem 2.5rem; }
 }
