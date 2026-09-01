@@ -25,6 +25,10 @@ export async function summaryReport(db: Db, from: string, to: string) {
   const one = async (sql: string, params: unknown[] = []) =>
     (await db.query<any>(sql, params)).rows[0]
 
+  // cancelled_at is null всюду в этом файле — разумное умолчание по открытому
+  // вопросу CLAUDE.md об отмене заказа: отменённый заказ не считается ни
+  // выручкой, ни долгом ни в одном сквозном отчёте. У себя на странице заказ
+  // сохраняет настоящие paid/due — обрезано только здесь, в агрегатах.
   const orders = await one(
     `select count(*)::int                as orders_count,
             coalesce(sum(f.subtotal), 0) as subtotal,
@@ -32,7 +36,8 @@ export async function summaryReport(db: Db, from: string, to: string) {
             coalesce(sum(f.spent), 0)    as spent,
             coalesce(sum(f.profit), 0)   as profit
        from orders o join order_finance f on f.id = o.id
-      where (o.created_at at time zone 'Asia/Tashkent')::date between $1 and $2`,
+      where (o.created_at at time zone 'Asia/Tashkent')::date between $1 and $2
+        and o.cancelled_at is null`,
     [from, to],
   )
 
@@ -44,9 +49,10 @@ export async function summaryReport(db: Db, from: string, to: string) {
 
   // Долг и просрочка — состояние на сейчас, от выбранного периода не зависят.
   const now = await one(
-    `select coalesce((select sum(due) from order_finance), 0)                       as debt,
+    `select coalesce((select sum(due) from order_finance f
+                        join orders o on o.id = f.id where o.cancelled_at is null), 0) as debt,
             (select count(*)::int from orders
-              where deadline < app_today() and status < 40)                          as overdue_count`,
+              where deadline < app_today() and status < 40 and cancelled_at is null)   as overdue_count`,
   )
 
   const byCategory = (await db.query<any>(
@@ -68,6 +74,7 @@ export async function summaryReport(db: Db, from: string, to: string) {
             count(o.id)::int          as orders_count
        from generate_series($1::date, $2::date, interval '1 day') d
        left join orders o on (o.created_at at time zone 'Asia/Tashkent')::date = d::date
+                          and o.cancelled_at is null
        left join order_finance f on f.id = o.id
       group by d
       order by d`,
@@ -84,6 +91,7 @@ export async function summaryReport(db: Db, from: string, to: string) {
        from order_items i
        join orders o on o.id = i.order_id
       where (o.created_at at time zone 'Asia/Tashkent')::date between $1 and $2
+        and o.cancelled_at is null
       group by i.name_snapshot
       order by revenue desc
       limit 8`,
@@ -99,6 +107,7 @@ export async function summaryReport(db: Db, from: string, to: string) {
        left join price_groups pg on pg.id = pi.group_id
        left join price_categories cat on cat.id = pg.category_id
       where (o.created_at at time zone 'Asia/Tashkent')::date between $1 and $2
+        and o.cancelled_at is null
       group by cat.name
      having coalesce(sum(i.sum), 0) > 0
       order by revenue desc`,
@@ -112,6 +121,7 @@ export async function summaryReport(db: Db, from: string, to: string) {
        left join orders o
               on o.status = os.code
              and (o.created_at at time zone 'Asia/Tashkent')::date between $1 and $2
+             and o.cancelled_at is null
       group by os.code, os.name
       order by os.code`,
     [from, to],
@@ -153,6 +163,7 @@ export async function clientsReport(db: Db, from: string, to: string) {
        left join orders o
               on o.client_id = c.id
              and (o.created_at at time zone 'Asia/Tashkent')::date between $1 and $2
+             and o.cancelled_at is null
        left join order_finance f on f.id = o.id
       group by c.id, c.name, s.accumulated
      having count(o.id) > 0 or coalesce(sum(f.due), 0) <> 0
@@ -185,11 +196,36 @@ export async function managersReport(db: Db, from: string, to: string) {
        left join orders o
               on o.manager_id = u.id
              and (o.created_at at time zone 'Asia/Tashkent')::date between $1 and $2
+             and o.cancelled_at is null
        left join order_finance f on f.id = o.id
       where u.role = 'manager'
       group by u.id, u.name
       order by revenue desc, u.name`,
     [from, to],
+  )
+  return rows
+}
+
+/**
+ * Источники привлечения. У поля нет периода — как и накопление, это
+ * не «сколько приведено за месяц», а «сколько всего стоит за этим именем»
+ * с учётом всех заказов клиента за всё время его работы с нами.
+ *
+ * `referred_by` — свободный текст, не справочник: «Иван» и «иван» лягут
+ * в разные строки. Разводить это по написанию — отдельная задача, не эта.
+ * Пустое значение не выбрасывается, а идёт своей строкой: «источник не
+ * указан» — тоже полезный факт, а не шум для скрытия.
+ */
+export async function referralsReport(db: Db) {
+  const { rows } = await db.query<any>(
+    `select nullif(trim(c.referred_by), '') as source,
+            count(*)::int              as clients_count,
+            coalesce(sum(s.accumulated), 0) as accumulated
+       from clients c
+       join client_stats s on s.id = c.id
+      where c.active
+      group by nullif(trim(c.referred_by), '')
+      order by accumulated desc, source`,
   )
   return rows
 }
@@ -214,6 +250,7 @@ export async function deviationsReport(db: Db, from: string, to: string) {
        join clients c on c.id = o.client_id
       where i.price_changed
         and (o.created_at at time zone 'Asia/Tashkent')::date between $1 and $2
+        and o.cancelled_at is null
       order by abs(round(i.qty * (i.price - i.list_price))) desc, i.id`,
     [from, to],
   )

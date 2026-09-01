@@ -1,8 +1,8 @@
 import ExcelJS from 'exceljs'
 import type { Db } from '../db/types'
-import { summaryReport, clientsReport, deviationsReport, managersReport } from './queries'
+import { summaryReport, clientsReport, deviationsReport, managersReport, referralsReport } from './queries'
 
-export type ReportKind = 'summary' | 'clients' | 'deviations' | 'managers'
+export type ReportKind = 'summary' | 'clients' | 'deviations' | 'managers' | 'referrals'
 
 const MONEY = '#,##0'
 const SHARE = '0.0%'
@@ -135,6 +135,16 @@ export async function buildWorkbook(
         Number(r.profit), Number(r.debt), Number(r.overdue_count),
       ])
       for (const i of [3, 4, 5, 6]) row.getCell(i).numFmt = MONEY
+    }
+  }
+
+  if (report === 'referrals') {
+    const rows = await referralsReport(db)
+    const sheet = wb.addWorksheet('Источники')
+    header(sheet, ['Источник', 'Клиентов', 'Накоплено'], [34, 12, 18])
+    for (const r of rows) {
+      const row = sheet.addRow([r.source ?? 'Источник не указан', Number(r.clients_count), Number(r.accumulated)])
+      row.getCell(3).numFmt = MONEY
     }
   }
 

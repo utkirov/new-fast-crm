@@ -100,6 +100,34 @@ describe('Бонусный счёт', () => {
     expect(Number((await one(db(), 'select bonus_redeemed from order_finance where id = $1', [second.id])).bonus_redeemed)).toBe(1500)
   })
 
+  it('отмена списания (DELETE /api/bonus-redemptions/:id) возвращает бонус на счёт', async () => {
+    // Механика — та же, что у отмены оплаты/расхода: удаление строки
+    // журнала, а не встречная запись. client_bonus и order_finance —
+    // представления, они это подхватят сами, роуту нечего пересчитывать.
+    const client = await newClient(db(), { name: 'ООО «Передумали»' })
+    const cards = await priceId(db(), 'Визитки 90×50, 4+4')
+    const { id } = await newOrder(db(), client, '2026-12-31', [
+      { priceItemId: cards, qty: 200, price: 1000 },
+    ])
+    await db().query(
+      "insert into payments (order_id, amount, kind, method) values ($1,100000,'prepay','cash')", [id])
+
+    const { rows } = await db().query<{ id: string }>(
+      'insert into bonus_redemptions (order_id, client_id, amount) values ($1,$2,700) returning id',
+      [id, client])
+    const redemptionId = Number(rows[0]!.id)
+    expect(Number((await one(db(), 'select balance from client_bonus where id = $1', [client])).balance)).toBe(300)
+
+    await db().query('delete from bonus_redemptions where id = $1', [redemptionId])
+
+    const bonus = await one(db(), 'select spent, balance from client_bonus where id = $1', [client])
+    expect(Number(bonus.spent)).toBe(0)
+    expect(Number(bonus.balance)).toBe(1000)
+    const f = await one(db(), 'select bonus_redeemed, due from order_finance where id = $1', [id])
+    expect(Number(f.bonus_redeemed)).toBe(0)
+    expect(Number(f.due)).toBe(200_000 - 100_000)
+  })
+
   it('нулевое и отрицательное списание отклоняет база', async () => {
     const client = await newClient(db(), { name: 'ООО «Ноль»' })
     const { id } = await newOrder(db(), client, '2026-12-31')

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import ExcelJS from 'exceljs'
 import { freshDb, rows, one, newClient, newOrder, priceId } from './helpers'
-import { summaryReport, clientsReport, deviationsReport, resolvePeriod } from '../server/reports/queries'
+import { summaryReport, clientsReport, deviationsReport, referralsReport, resolvePeriod } from '../server/reports/queries'
 import { buildWorkbook } from '../server/reports/workbook'
 import { audit } from '../server/utils/audit'
 import type { SessionUser } from '../shared/types'
@@ -120,6 +120,27 @@ describe('Фаза 3, сценарий 19 и отчёты', () => {
     expect(Number(mine[0]!.diff_share)).toBeCloseTo(-0.2, 4)
   })
 
+  it('источники привлечения группируют клиентов по полю, а не по регистру', async () => {
+    const fresh = await freshDb()
+    const a = await newClient(fresh.db, { name: 'ООО «Иванов клиент»' })
+    const b = await newClient(fresh.db, { name: 'ООО «Второй от Иванова»' })
+    const noSource = await newClient(fresh.db, { name: 'ООО «Ниоткуда»', start_amount: 500 })
+    await fresh.db.query("update clients set referred_by = 'Иванов' where id = $1", [a])
+    // Другой регистр — сознательно другая строка: поле свободное, не справочник.
+    await fresh.db.query("update clients set referred_by = 'иванов' where id = $1", [b])
+
+    const list = await referralsReport(fresh.db)
+    expect(list.find(r => r.source === 'Иванов')).toBeTruthy()
+    expect(list.find(r => r.source === 'иванов')).toBeTruthy()
+    // Пустое поле — своя строка с source: null, а не выброшено из отчёта.
+    const empty = list.find(r => r.source === null)!
+    expect(empty).toBeTruthy()
+    expect(Number(empty.accumulated)).toBeGreaterThanOrEqual(500)
+    expect(list.every(r => r.clients_count >= 1)).toBe(true)
+    void noSource
+    await fresh.close()
+  })
+
   it('журнал пишет, кто и что сделал', async () => {
     await audit(db(), DIRECTOR, 'update', 'client', 7, 'Индивидуальная скидка: по уровню → 10%')
     const last = await one(db(), 'select * from audit_log order by id desc limit 1')
@@ -129,8 +150,8 @@ describe('Фаза 3, сценарий 19 и отчёты', () => {
     expect(last.summary).toContain('10%')
   })
 
-  it('Excel собирается для всех трёх отчётов и содержит числа, а не строки', async () => {
-    for (const report of ['summary', 'clients', 'deviations'] as const) {
+  it('Excel собирается для всех отчётов и содержит числа, а не строки', async () => {
+    for (const report of ['summary', 'clients', 'deviations', 'managers', 'referrals'] as const) {
       const buf = await buildWorkbook(db(), report, period.from, period.to)
       expect(buf.length).toBeGreaterThan(1000)
 

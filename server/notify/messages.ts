@@ -44,6 +44,18 @@ export async function orderCreatedMessage(db: Db, orderId: number): Promise<stri
   ].filter(Boolean).join('\n')
 }
 
+/**
+ * Отмена заказа — синхронная, без своего запроса: роут её вызывает уже
+ * после того, как сам прочитал number и client_name для журнала, второй
+ * раз спрашивать базу о том же незачем.
+ */
+export function orderCancelledMessage(number: string, clientName: string): string {
+  return [
+    `⛔ <b>Заказ отменён</b>`,
+    `${escapeHtml(number)} — ${escapeHtml(clientName)}`,
+  ].join('\n')
+}
+
 export async function paymentMessage(db: Db, paymentId: number): Promise<string | null> {
   const { rows } = await db.query<any>(
     `select p.amount, p.kind, p.method, o.number, c.name as client_name, f.due
@@ -69,9 +81,10 @@ export async function paymentMessage(db: Db, paymentId: number): Promise<string 
 }
 
 /**
- * Ежедневная сводка: что сдаём завтра и что уже просрочено. Одним сообщением,
- * а не двумя, — чтобы утро не начиналось с двух почти одинаковых уведомлений.
- * «Завтра» и «просрочено» считаются от app_today(), то есть по Ташкенту.
+ * Ежедневная сводка: что сдаём завтра, что уже просрочено, и дни рождения
+ * клиентов на неделю вперёд. Одним сообщением, а не отдельными, — чтобы
+ * утро не начиналось с трёх почти одинаковых уведомлений. Всё считается
+ * от app_today(), то есть по Ташкенту.
  */
 export async function dailyMessage(db: Db): Promise<string | null> {
   const tomorrow = (await db.query<any>(
@@ -79,7 +92,7 @@ export async function dailyMessage(db: Db): Promise<string | null> {
        from orders o
        join clients c on c.id = o.client_id
        join order_finance_public f on f.id = o.id
-      where o.deadline = app_today() + 1 and o.status < 40
+      where o.deadline = app_today() + 1 and o.status < 40 and o.cancelled_at is null
       order by o.number`,
   )).rows
 
@@ -89,11 +102,36 @@ export async function dailyMessage(db: Db): Promise<string | null> {
        from orders o
        join clients c on c.id = o.client_id
        join order_statuses st on st.code = o.status
-      where o.deadline < app_today() and o.status < 40
+      where o.deadline < app_today() and o.status < 40 and o.cancelled_at is null
       order by o.deadline, o.number`,
   )).rows
 
-  if (!tomorrow.length && !late.length) return null
+  /**
+   * Ближайшее наступление дня рождения — от смещения внутри года, а не от
+   * make_date(год, месяц, день): у клиента с датой 29 февраля make_date упал
+   * бы с ошибкой в первый же невисокосный год и обрушил бы всю сводку, не
+   * только этого клиента. Два кандидата — «в этом году» и «в следующем» —
+   * закрывают переход через Новый год без единой ручной даты.
+   */
+  const birthdays = (await db.query<any>(
+    `select id, name, phone, occ from (
+       select c.id, c.name, c.phone,
+              date_trunc('year', app_today())::date
+                + (c.birthday - date_trunc('year', c.birthday)::date) as occ
+         from clients c
+        where c.birthday is not null and c.active
+        union all
+       select c.id, c.name, c.phone,
+              (date_trunc('year', app_today()) + interval '1 year')::date
+                + (c.birthday - date_trunc('year', c.birthday)::date) as occ
+         from clients c
+        where c.birthday is not null and c.active
+     ) next_occurrence
+     where occ >= app_today() and occ < app_today() + 7
+     order by occ, name`,
+  )).rows
+
+  if (!tomorrow.length && !late.length && !birthdays.length) return null
 
   const blocks: string[] = []
 
@@ -113,6 +151,14 @@ export async function dailyMessage(db: Db): Promise<string | null> {
       ...late.map(o =>
         `${escapeHtml(o.number)} — ${escapeHtml(o.client_name)}, срок ${date(o.deadline)}`
         + ` (${o.days} дн.), ${escapeHtml(o.status_name).toLowerCase()}`),
+    ].join('\n'))
+  }
+
+  if (birthdays.length) {
+    blocks.push([
+      `🎂 <b>Дни рождения — ${birthdays.length}</b>`,
+      ...birthdays.map(c =>
+        `${escapeHtml(c.name)}${c.phone ? `, ${escapeHtml(c.phone)}` : ''} — ${date(c.occ)}`),
     ].join('\n'))
   }
 

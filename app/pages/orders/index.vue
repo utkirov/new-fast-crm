@@ -18,6 +18,10 @@ const status = ref(0)
 const overdue = ref(route.query.overdue === '1')
 // «Мои» решает сервер по сессии: интерфейсу не нужно знать свой id.
 const mine = ref(false)
+// Отменённые прячутся так же, как выданные с доски: не мешать под ногами,
+// но не терять из виду. Актуально только для списка — на доске им не место
+// в любом случае, поэтому переключение на доску галку сбрасывает.
+const showCancelled = ref(false)
 
 /**
  * Доска — вид по умолчанию: список открывают, чтобы понять, что горит,
@@ -47,7 +51,7 @@ const statusOptions = computed(() => [
 const rowClass = (o: Order) => (o.overdue ? 'overdue' : '')
 
 // На доске колонки и есть статусы — фильтр по статусу оставил бы её однорукой.
-watch(board, on => { if (on) status.value = 0 })
+watch(board, on => { if (on) { status.value = 0; showCancelled.value = false } })
 
 const { data: statuses } = useFetch<OrderStatus[]>('/api/statuses')
 // Без await: страница рисует свой каркас сразу, а список встаёт на место,
@@ -60,6 +64,7 @@ const { data: orders, refresh } = useFetch<Order[]>('/api/orders', {
     status,
     overdue: computed(() => (overdue.value ? '1' : '')),
     mine: computed(() => (mine.value ? '1' : '')),
+    showCancelled: computed(() => (showCancelled.value ? '1' : '')),
   },
 })
 
@@ -103,6 +108,10 @@ const doneCount = computed(() =>
       <div class="flex items-center gap-2">
         <Checkbox v-model="mine" input-id="only-mine" binary />
         <label for="only-mine" class="cursor-pointer text-sm">{{ t('orders.onlyMine') }}</label>
+      </div>
+      <div v-if="!board" class="flex items-center gap-2">
+        <Checkbox v-model="showCancelled" input-id="show-cancelled" binary />
+        <label for="show-cancelled" class="cursor-pointer text-sm">{{ t('orders.showCancelled') }}</label>
       </div>
     </div>
 
@@ -160,6 +169,7 @@ const doneCount = computed(() =>
             :to="`/orders/${data.id}`"
             class="num !text-left font-medium underline decoration-rule underline-offset-4 hover:decoration-ink"
           >{{ data.number }}</NuxtLink>
+          <Tag v-if="data.cancelled_at" :value="t('order.cancelledBadge')" severity="danger" class="ml-2" />
         </template>
       </Column>
 

@@ -23,6 +23,7 @@ interface PortalOrder {
   status: number
   status_name: string
   milestone: number
+  cancelled_at: string | null
   overdue: boolean
   comment: string | null
   discount_percent: number
@@ -48,6 +49,7 @@ const { data: order } = await useFetch<PortalOrder>(`/api/portal/orders/${route.
     <div class="flex flex-wrap items-baseline gap-x-4 gap-y-2">
       <h1 class="num !text-left text-2xl font-medium">{{ order.number }}</h1>
       <Tag :value="t('status.' + order.status)" severity="secondary" />
+      <Tag v-if="order.cancelled_at" :value="t('order.cancelledBadge')" severity="danger" />
       <span
         class="num ml-auto text-sm"
         :style="order.overdue ? { color: 'var(--color-flag)' } : undefined"

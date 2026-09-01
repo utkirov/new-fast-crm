@@ -12,6 +12,16 @@ const canEdit = computed(() => user.value?.role === 'director' || user.value?.ro
 const canStepBack = computed(() => user.value?.role === 'director')
 const canSeeFinance = computed(() => user.value?.role === 'director' || user.value?.role === 'finance')
 
+/**
+ * Отмена — разумное умолчание по открытому вопросу CLAUDE.md, не решённый
+ * вопрос заказчика. cancelled_at замораживает заказ: ни статус, ни состав
+ * дальше не трогаются — только повтор остаётся доступен, это отдельная,
+ * осмысленная операция даже для отменённого заказа.
+ */
+const isCancelled = computed(() => !!order.value?.cancelled_at)
+const canCancel = computed(() =>
+  user.value?.role === 'director' && !isCancelled.value && Number(order.value?.status ?? 0) < 40)
+
 const tab = ref<'items' | 'finance' | 'audit'>('items')
 const tabs = computed(() => [
   { key: 'items' as const, label: t('order.tabItems') },
@@ -75,6 +85,11 @@ async function act(fn: () => Promise<unknown>) {
 
 const setStatus = (status: number) =>
   act(() => $fetch<{ ok: boolean }>(`/api/orders/${route.params.id}/status`, { method: 'PATCH', body: { status } }))
+
+function cancelOrder() {
+  if (!confirm(t('order.confirmCancel', { number: order.value!.number }))) return
+  return act(() => $fetch<{ ok: boolean }>(`/api/orders/${route.params.id}/cancel`, { method: 'POST' }))
+}
 
 /** Сохраняем обе части одной кнопкой — режим правки у них общий. */
 const saveAll = () => act(async () => {
@@ -224,7 +239,7 @@ const totals = computed(() => {
         </div>
       </div>
 
-      <div v-if="canEdit" class="flex gap-2">
+      <div v-if="canEdit && !isCancelled" class="flex gap-2">
         <Button
           v-if="prev && canStepBack" severity="secondary" outlined :disabled="busy"
           :label="'← ' + t('status.' + prev.code)" @click="setStatus(prev.code)"
@@ -235,9 +250,12 @@ const totals = computed(() => {
       <div v-if="order.overdue" class="px-3 py-1.5 text-sm" style="color: var(--color-flag); box-shadow: inset 0 0 0 1px var(--color-flag); border-radius: 8px">
         {{ t('order.overdueBadge') }}
       </div>
+      <div v-if="isCancelled" class="px-3 py-1.5 text-sm" style="color: var(--color-flag); box-shadow: inset 0 0 0 1px var(--color-flag); border-radius: 8px">
+        {{ t('order.cancelledBadge') }}
+      </div>
 
       <div class="flex flex-wrap gap-2 sm:ml-auto">
-        <template v-if="canEdit">
+        <template v-if="canEdit && !isCancelled">
           <Button
             v-if="!editing" :label="t('common.edit')" severity="secondary" outlined
             v-tooltip.top="t('order.editTooltip')"
@@ -262,6 +280,11 @@ const totals = computed(() => {
         <Button
           as="a" :href="`/api/orders/${order.id}/receipt.pdf`"
           :label="t('order.download')" severity="secondary" outlined
+        />
+        <Button
+          v-if="canCancel" :label="t('order.cancelOrder')" severity="danger" text :loading="busy"
+          v-tooltip.top="t('order.cancelOrderTooltip')"
+          @click="cancelOrder"
         />
       </div>
     </div>
@@ -314,7 +337,7 @@ const totals = computed(() => {
             </template>
             <OrderChecklist
               v-else
-              :order-id="order.id" :items="order.items ?? []" :can-tick="canEdit"
+              :order-id="order.id" :items="order.items ?? []" :can-tick="canEdit && !isCancelled"
               @changed="refresh"
             />
           </template>

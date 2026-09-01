@@ -104,6 +104,37 @@ describe('Фаза 4: тексты уведомлений', () => {
     await fresh.close()
   })
 
+  it('сводка собирает дни рождения на неделю вперёд', async () => {
+    const fresh = await freshDb()
+    const soon = await newClient(fresh.db, { name: 'ООО «Скоро»' })
+    const far = await newClient(fresh.db, { name: 'ООО «Далеко»', phone: '+998901234567' })
+    const today = await newClient(fresh.db, { name: 'ООО «Сегодня»' })
+
+    // Смещения от app_today() — тест не зависит от того, в каком месяце
+    // реально запускается: через 3 дня входит в окно, через 10 — нет.
+    await fresh.db.query("update clients set birthday = app_today() + 3 where id = $1", [soon])
+    await fresh.db.query("update clients set birthday = app_today() + 10 where id = $1", [far])
+    await fresh.db.query("update clients set birthday = app_today() where id = $1", [today])
+
+    const text = (await dailyMessage(fresh.db))!
+    expect(text).toContain('Дни рождения — 2')
+    expect(text).toContain('ООО «Скоро»')
+    expect(text).toContain('ООО «Сегодня»')
+    expect(text).not.toContain('ООО «Далеко»')
+    await fresh.close()
+  })
+
+  it('день рождения 29 февраля не роняет сводку в невисокосный год', async () => {
+    const fresh = await freshDb()
+    const client = await newClient(fresh.db, { name: 'ООО «Високос»' })
+    await fresh.db.query("update clients set birthday = '1996-02-29' where id = $1", [client])
+
+    // Не важно, что покажет сводка — важно, что она вообще досчиталась
+    // до конца, а не упала на make_date(невисокосный_год, 2, 29).
+    await expect(dailyMessage(fresh.db)).resolves.toBeDefined()
+    await fresh.close()
+  })
+
   it('имя клиента экранируется: разметку сообщения сломать нельзя', async () => {
     const fresh = await freshDb()
     const client = await newClient(fresh.db, { name: 'ООО <b>Хитрый</b> & Ко' })

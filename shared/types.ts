@@ -146,6 +146,8 @@ export interface Order {
   status_name: string
   milestone: number
   is_final?: boolean
+  /** Отменён ли заказ — независимо от status: отмена возможна с любого шага. */
+  cancelled_at?: string | null
   overdue: boolean
   /** Готовность по чек-листу состава: сколько позиций из скольких. */
   items_total?: number
@@ -168,7 +170,10 @@ export interface Order {
   client_bonus_balance: Money
   subtotal: Money
   total: Money
+  /** уже за вычетом возвратов по этому заказу */
   paid: Money
+  /** возвращено клиенту по этому заказу */
+  refunded: Money
   /** списано с бонусного счёта клиента в счёт этого заказа */
   bonus_redeemed: Money
   due: Money
@@ -220,6 +225,7 @@ export interface OrderFinance {
   subtotal: Money
   total: Money
   paid: Money
+  refunded: Money
   bonus_redeemed: Money
   due: Money
   spent: Money
@@ -227,6 +233,8 @@ export interface OrderFinance {
   margin: Money | null
   payments: Payment[]
   expenses: Expense[]
+  bonus_redemptions: { id: number, date: string, amount: Money }[]
+  refunds: { id: number, date: string, amount: Money, note: string | null }[]
 }
 
 export interface SummaryReport {
@@ -290,6 +298,12 @@ export interface DeviationRow {
   diff_per_unit: Money
   diff_total: Money
   diff_share: number | null
+}
+
+export interface ReferralRow {
+  source: string | null
+  clients_count: number
+  accumulated: Money
 }
 
 export interface DiscountTier {

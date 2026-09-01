@@ -10,17 +10,17 @@ export default defineEventHandler(async (event) => {
 
   const view = financeView(user.role)
   const money = canSeeFinance(user.role)
-    ? 'f.subtotal, f.total, f.paid, f.bonus_redeemed, f.due, f.spent, f.profit, f.margin'
-    : 'f.subtotal, f.total, f.paid, f.bonus_redeemed, f.due'
+    ? 'f.subtotal, f.total, f.paid, f.refunded, f.bonus_redeemed, f.due, f.spent, f.profit, f.margin'
+    : 'f.subtotal, f.total, f.paid, f.refunded, f.bonus_redeemed, f.due'
 
   const { rows } = await db.query(
-    `select o.id, o.number, o.created_at, o.deadline, o.status, o.discount_percent, o.comment,
+    `select o.id, o.number, o.created_at, o.deadline, o.status, o.cancelled_at, o.discount_percent, o.comment,
             c.id as client_id, c.name as client_name, c.phone as client_phone, c.lang as client_lang,
             c.type as client_type, c.telegram as client_telegram,
             c.contact_name as client_contact_name, c.contact_role as client_contact_role,
             u.name as manager_name,
             st.name as status_name, st.milestone, st.is_final,
-            (o.deadline < app_today() and o.status < 40) as overdue,
+            (o.deadline < app_today() and o.status < 40 and o.cancelled_at is null) as overdue,
             b.balance as client_bonus_balance,
             ${money}
        from orders o

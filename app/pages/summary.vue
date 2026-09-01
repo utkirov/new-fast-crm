@@ -8,12 +8,13 @@ const { data: period } = await useFetch<{ from: string, to: string }>('/api/peri
 const from = ref(period.value?.from ?? '')
 const to = ref(period.value?.to ?? '')
 
-const TAB_KEYS = ['summary', 'clients', 'managers', 'deviations'] as const
+const TAB_KEYS = ['summary', 'clients', 'managers', 'referrals', 'deviations'] as const
 const tab = ref<typeof TAB_KEYS[number]>('summary')
 const TABS = computed(() => [
   { key: 'summary' as const, label: t('nav.summary') },
   { key: 'clients' as const, label: t('summary.tabClients') },
   { key: 'managers' as const, label: t('summary.tabManagers') },
+  { key: 'referrals' as const, label: t('summary.tabReferrals') },
   { key: 'deviations' as const, label: t('summary.tabDeviations') },
 ])
 
@@ -62,6 +63,7 @@ const exportUrl = computed(() =>
       <ReportSummary v-if="tab === 'summary'" :from="from" :to="to" />
       <ReportClients v-else-if="tab === 'clients'" :from="from" :to="to" />
       <ReportManagers v-else-if="tab === 'managers'" :from="from" :to="to" />
+      <ReportReferrals v-else-if="tab === 'referrals'" />
       <ReportDeviations v-else :from="from" :to="to" />
     </template>
   </div>

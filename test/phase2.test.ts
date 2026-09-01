@@ -47,7 +47,7 @@ describe('Фаза 2, сценарии 15–18: оплаты, расходы, н
       select column_name from information_schema.columns
        where table_name = 'order_finance_public'`)
     const names = cols.map(c => c.column_name).sort()
-    expect(names).toEqual(['bonus_redeemed', 'due', 'id', 'paid', 'subtotal', 'total'])
+    expect(names).toEqual(['bonus_redeemed', 'due', 'id', 'paid', 'refunded', 'subtotal', 'total'])
   })
 
   it('17: сумма показанных строк сходится с subtotal при дробном количестве', async () => {

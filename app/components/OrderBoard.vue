@@ -26,7 +26,10 @@ const canStepBack = computed(() => user.value?.role === 'director')
 const columns = computed(() => props.statuses.filter(s => !s.is_final))
 const final = computed(() => props.statuses.find(s => s.is_final) ?? null)
 const lastColumn = computed(() => columns.value.at(-1)?.code ?? null)
-const onBoard = computed(() => props.orders.filter(o => columns.value.some(s => s.code === o.status)))
+// !o.cancelled_at на всякий случай: страница уже не запрашивает отменённые
+// по умолчанию, но доска не должна показать их, даже если получит.
+const onBoard = computed(() =>
+  props.orders.filter(o => !o.cancelled_at && columns.value.some(s => s.code === o.status)))
 
 const dragged = ref<Order | null>(null)
 const hover = ref<number | null>(null)

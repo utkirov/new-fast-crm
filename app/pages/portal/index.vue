@@ -27,6 +27,7 @@ interface PortalOrder {
   status_name: string
   milestone: number
   is_final: boolean
+  cancelled_at: string | null
   overdue: boolean
   total: string
   paid: string
@@ -91,6 +92,7 @@ const closed = computed(() => (orders.value ?? []).filter(o => o.is_final))
         <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span class="num font-medium">{{ o.number }}</span>
           <Tag :value="t('status.' + o.status)" severity="secondary" />
+          <Tag v-if="o.cancelled_at" :value="t('order.cancelledBadge')" severity="danger" />
           <span
             class="num ml-auto text-sm"
             :style="o.overdue ? { color: 'var(--color-flag)' } : undefined"

@@ -20,7 +20,7 @@ describe('Фаза 0, сценарий 1: база создаётся с нул�
        '0004_clients_and_price_groups.sql', '0005_price_cost.sql',
        '0006_checklist_and_payment_note.sql', '0007_client_portal.sql',
        '0008_price_photo_colors.sql', '0009_price_categories_outsource_flag_audit_order.sql',
-       '0010_bonus_wallet.sql'])
+       '0010_bonus_wallet.sql', '0011_order_cancellation.sql', '0012_refunds.sql'])
   })
 
   it('справочники заполнены', async () => {

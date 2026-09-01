@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   const db = await useDb()
 
   const { rows } = await db.query(
-    `select f.subtotal, f.total, f.paid, f.bonus_redeemed, f.due, f.spent, f.profit, f.margin
+    `select f.subtotal, f.total, f.paid, f.refunded, f.bonus_redeemed, f.due, f.spent, f.profit, f.margin
        from order_finance f where f.id = $1`,
     [orderId],
   )
@@ -29,6 +29,19 @@ export default defineEventHandler(async (event) => {
       where e.order_id = $1 order by e.date desc, e.id desc`,
     [orderId],
   )
+  const bonusRedemptions = await db.query(
+    `select id, date, amount from bonus_redemptions
+      where order_id = $1 order by date desc, id desc`,
+    [orderId],
+  )
+  const refunds = await db.query(
+    `select id, date, amount, note from refunds
+      where order_id = $1 order by date desc, id desc`,
+    [orderId],
+  )
 
-  return { ...rows[0], payments: payments.rows, expenses: expenses.rows }
+  return {
+    ...rows[0], payments: payments.rows, expenses: expenses.rows,
+    bonus_redemptions: bonusRedemptions.rows, refunds: refunds.rows,
+  }
 })

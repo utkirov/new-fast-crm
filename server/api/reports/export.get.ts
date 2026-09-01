@@ -9,13 +9,14 @@ const FILE_NAMES: Record<ReportKind, string> = {
   clients: 'clients',
   deviations: 'deviations',
   managers: 'managers',
+  referrals: 'referrals',
 }
 
 export default defineEventHandler(async (event) => {
   await requireRole(event, 'director', 'finance')
   const query = getQuery(event)
   const report = pick(query.report ?? 'summary', 'Отчёт',
-    ['summary', 'clients', 'deviations', 'managers'] as const)
+    ['summary', 'clients', 'deviations', 'managers', 'referrals'] as const)
 
   const db = await useDb()
   const { from, to } = await resolvePeriod(db, query)

@@ -19,7 +19,8 @@ export default defineEventHandler(async (event) => {
             client_discount(c.id) as discount,
             b.balance as bonus_balance,
             (select count(*)::int from orders o where o.client_id = c.id)            as orders_total,
-            (select count(*)::int from orders o where o.client_id = c.id and o.status < 40) as orders_open
+            (select count(*)::int from orders o
+              where o.client_id = c.id and o.status < 40 and o.cancelled_at is null)        as orders_open
        from clients c
        join client_stats s on s.id = c.id
        join client_bonus b on b.id = c.id

@@ -15,6 +15,7 @@ const { data: categories } = await useFetch<ExpenseCategory[]>('/api/expense-cat
 
 const payment = reactive({ date: null as Date | null, amount: '', method: 'transfer', note: '' })
 const expense = reactive({ date: null as Date | null, amount: '', category: 'paper', note: '' })
+const refund = reactive({ date: null as Date | null, amount: '', note: '' })
 
 // Select ждёт массив, подписи — из словаря по коду.
 const methodOptions = computed(() => PAYMENT_METHODS.map(value => ({ value, label: t('paymentMethod.' + value) })))
@@ -52,6 +53,23 @@ const addPayment = () => act(async () => {
 })
 
 /**
+ * Возврат денег — разумное умолчание по открытому вопросу CLAUDE.md, не
+ * решённый вопрос заказчика. Своя, отдельная от оплат форма и таблица —
+ * возврат не тип оплаты, а обратное движение денег.
+ */
+const addRefund = () => act(async () => {
+  await $fetch<{ id: number }>(`/api/orders/${props.orderId}/refunds`, {
+    method: 'POST', body: { ...refund, date: toIsoDate(refund.date) },
+  })
+  Object.assign(refund, { date: null, amount: '', note: '' })
+})
+
+const removeRefund = (id: number, amount: Money) => {
+  if (!confirm(t('finance.confirmDeleteRefund', { amount: money(amount) }))) return
+  return act(() => $fetch(`/api/refunds/${id}`, { method: 'DELETE' }))
+}
+
+/**
  * Ошибочную запись надо чем-то убирать: неверная сумма оплаты живёт
  * в накоплении клиента и тянет уровень скидки будущих заказов.
  *
@@ -66,6 +84,17 @@ const removePayment = (id: number, amount: Money) => {
 const removeExpense = (id: number, amount: Money) => {
   if (!confirm(t('finance.confirmDeleteExpense', { amount: money(amount) }))) return
   return act(() => $fetch(`/api/expenses/${id}`, { method: 'DELETE' }))
+}
+
+/**
+ * Отмена списания бонуса — разумное умолчание, а не решённый вопрос:
+ * заказчик просил без отмены вовсе (см. «Открытые вопросы» в CLAUDE.md).
+ * Пока сделано симметрично удалению оплаты — тот же приём, тот же класс
+ * ошибки («менеджер ошибся суммой»).
+ */
+const removeBonusRedemption = (id: number, amount: Money) => {
+  if (!confirm(t('finance.confirmDeleteBonusRedemption', { amount: money(amount) }))) return
+  return act(() => $fetch(`/api/bonus-redemptions/${id}`, { method: 'DELETE' }))
 }
 
 /**
@@ -177,6 +206,69 @@ const marginText = computed(() =>
       </label>
       <Button type="submit" :label="nextPaymentLabel" :loading="busy" />
     </form>
+
+    <div class="label mb-3 mt-10">{{ t('finance.refunds') }}</div>
+    <DataTable :value="fin.refunds" data-key="id">
+      <template #empty>
+        <span class="text-ink70">{{ t('finance.refundsEmpty') }}</span>
+      </template>
+      <Column :header="t('common.date')" style="width: 140px">
+        <template #body="{ data: r }"><span class="num !text-left">{{ date(r.date) }}</span></template>
+      </Column>
+      <Column :header="t('common.comment')">
+        <template #body="{ data: r }"><span class="text-ink70">{{ r.note || t('common.notSet') }}</span></template>
+      </Column>
+      <Column :header="t('finance.amount')" style="width: 190px">
+        <template #body="{ data: r }"><span class="num block">{{ money(r.amount) }}</span></template>
+      </Column>
+      <Column style="width: 56px">
+        <template #body="{ data: r }">
+          <Button
+            label="✕" :aria-label="t('finance.deleteRefund')" text rounded severity="danger" size="small" :disabled="busy"
+            v-tooltip.top="t('finance.deleteRefund')" @click="removeRefund(r.id, r.amount)"
+          />
+        </template>
+      </Column>
+    </DataTable>
+
+    <form class="mt-3 flex flex-wrap items-end gap-3" @submit.prevent="addRefund">
+      <label style="width: 150px">
+        <span class="label">{{ t('common.date') }}</span>
+        <DatePicker v-model="refund.date" date-format="dd.mm.yy" show-icon fluid class="mt-1" />
+      </label>
+      <label style="width: 170px">
+        <span class="label">{{ t('finance.amount') }}</span>
+        <InputText
+          class="num mt-1" inputmode="numeric" required fluid
+          :model-value="refund.amount" @update:model-value="refund.amount = maskMoney(String($event ?? ''))"
+        />
+      </label>
+      <label class="min-w-48 flex-1">
+        <span class="label">{{ t('common.comment') }}</span>
+        <InputText v-model="refund.note" :placeholder="t('common.optional')" fluid class="mt-1" />
+      </label>
+      <Button type="submit" :label="t('finance.addRefund')" severity="secondary" outlined :loading="busy" />
+    </form>
+
+    <template v-if="fin.bonus_redemptions.length">
+      <div class="label mb-3 mt-10">{{ t('order.redeemBonus') }}</div>
+      <DataTable :value="fin.bonus_redemptions" data-key="id">
+        <Column :header="t('common.date')" style="width: 140px">
+          <template #body="{ data: b }"><span class="num !text-left">{{ date(b.date) }}</span></template>
+        </Column>
+        <Column :header="t('finance.amount')" style="width: 190px">
+          <template #body="{ data: b }"><span class="num block">{{ money(b.amount) }}</span></template>
+        </Column>
+        <Column style="width: 56px">
+          <template #body="{ data: b }">
+            <Button
+              label="✕" :aria-label="t('finance.deleteBonusRedemption')" text rounded severity="danger" size="small" :disabled="busy"
+              v-tooltip.top="t('finance.deleteBonusRedemption')" @click="removeBonusRedemption(b.id, b.amount)"
+            />
+          </template>
+        </Column>
+      </DataTable>
+    </template>
 
     <div class="label mb-3 mt-10">{{ t('summary.expenses') }}</div>
     <DataTable :value="fin.expenses" data-key="id">

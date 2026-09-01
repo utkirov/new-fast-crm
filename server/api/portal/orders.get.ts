@@ -14,9 +14,9 @@ export default defineEventHandler(async (event) => {
   const db = await useDb()
 
   const { rows } = await db.query(
-    `select o.id, o.number, o.created_at, o.deadline, o.status, o.comment,
+    `select o.id, o.number, o.created_at, o.deadline, o.status, o.cancelled_at, o.comment,
             st.name as status_name, st.milestone, st.is_final,
-            (o.deadline < app_today() and o.status < 40) as overdue,
+            (o.deadline < app_today() and o.status < 40 and o.cancelled_at is null) as overdue,
             f.subtotal, f.total, f.paid, f.due,
             pr.items as items_total, pr.done as items_done, pr.ratio as progress
        from orders o
