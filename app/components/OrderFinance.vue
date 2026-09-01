@@ -127,212 +127,208 @@ const marginText = computed(() =>
 
 <template>
   <div v-if="fin">
-    <div class="mb-8 flex flex-wrap gap-x-10 gap-y-5">
-      <div>
-        <div class="label">{{ t('finance.spent') }}</div>
-        <div class="num mt-1 text-lg">{{ money(fin.spent) }}</div>
-      </div>
-      <div>
-        <div class="label">{{ t('summary.profit') }}</div>
-        <div class="num mt-1 text-lg" :style="Number(fin.profit) < 0 ? { color: 'var(--color-flag)' } : undefined">
-          {{ money(fin.profit) }}
-        </div>
-      </div>
-      <div>
-        <div class="label">{{ t('summary.margin') }}</div>
-        <div class="num mt-1 text-lg">{{ marginText }}</div>
-      </div>
-      <div>
-        <div class="label">{{ t('common.due') }}</div>
-        <div class="num mt-1 text-lg" :style="Number(fin.due) > 0 ? { color: 'var(--color-flag)' } : undefined">
-          {{ money(fin.due) }}
-        </div>
-      </div>
+    <!-- Реструктура: было четырьмя одинаковыми блоками «подпись — таблица —
+         форма» подряд без границ между ними — глаз терял, где кончается
+         одно и начинается другое. Теперь: сводка плитками, дальше каждый
+         раздел в своей карточке, форма добавления — до истории, не после
+         (это и есть то, ради чего вкладку открывают чаще всего). -->
+    <div class="tiles mb-6">
+      <StatTile icon="money" :label="t('finance.spent')" :value="money(fin.spent)" />
+      <StatTile icon="money" :label="t('summary.profit')" :value="money(fin.profit)" :alarm="Number(fin.profit) < 0" />
+      <StatTile icon="check" :label="t('summary.margin')" :value="marginText" />
+      <StatTile icon="alert" :label="t('common.due')" :value="money(fin.due)" :alarm="Number(fin.due) > 0" />
     </div>
 
-    <div class="label mb-3">{{ t('finance.paymentsTitle') }}</div>
-    <DataTable :value="fin.payments" data-key="id">
-      <template #empty>
-        <span class="text-ink70">{{ t('finance.paymentsEmpty') }}</span>
-      </template>
-      <Column :header="t('common.date')" style="width: 140px">
-        <template #body="{ data: p }"><span class="num !text-left">{{ date(p.date) }}</span></template>
-      </Column>
-      <Column :header="t('common.type')" style="width: 160px">
-        <template #body="{ data: p }">{{ t('paymentKind.' + (p.kind as PaymentKind)) }}</template>
-      </Column>
-      <Column :header="t('finance.method')" style="width: 150px">
-        <template #body="{ data: p }">
-          <span class="text-ink70">{{ t('paymentMethod.' + (p.method as PaymentMethod)) }}</span>
-        </template>
-      </Column>
-      <Column :header="t('common.comment')">
-        <template #body="{ data: p }">
-          <span class="text-ink70">{{ p.note || t('common.notSet') }}</span>
-        </template>
-      </Column>
-      <Column :header="t('finance.amount')" style="width: 190px">
-        <template #body="{ data: p }"><span class="num block">{{ money(p.amount) }}</span></template>
-      </Column>
-      <Column style="width: 56px">
-        <template #body="{ data: p }">
-          <Button
-            label="✕" :aria-label="t('finance.deletePayment')" text rounded severity="danger" size="small" :disabled="busy"
-            v-tooltip.top="t('finance.deletePayment')" @click="removePayment(p.id, p.amount)"
-          />
-        </template>
-      </Column>
-    </DataTable>
-
-    <form class="mt-3 flex flex-wrap items-end gap-3" @submit.prevent="addPayment">
-      <label style="width: 150px">
-        <span class="label">{{ t('common.date') }}</span>
-        <DatePicker v-model="payment.date" date-format="dd.mm.yy" show-icon fluid class="mt-1" />
-      </label>
-      <label style="width: 160px">
-        <span class="label">{{ t('finance.method') }}</span>
-        <Select v-model="payment.method" :options="methodOptions" option-label="label" option-value="value" fluid class="mt-1" />
-      </label>
-      <label style="width: 170px">
-        <span class="label">{{ t('finance.amount') }}</span>
-        <InputText
-          class="num mt-1" inputmode="numeric" required fluid
-          :model-value="payment.amount" @update:model-value="payment.amount = maskMoney(String($event ?? ''))"
-        />
-      </label>
-      <label class="min-w-48 flex-1">
-        <span class="label">{{ t('common.comment') }}</span>
-        <InputText v-model="payment.note" :placeholder="t('common.optional')" fluid class="mt-1" />
-      </label>
-      <Button type="submit" :label="nextPaymentLabel" :loading="busy" />
-    </form>
-
-    <div class="label mb-3 mt-10">{{ t('finance.refunds') }}</div>
-    <DataTable :value="fin.refunds" data-key="id">
-      <template #empty>
-        <span class="text-ink70">{{ t('finance.refundsEmpty') }}</span>
-      </template>
-      <Column :header="t('common.date')" style="width: 140px">
-        <template #body="{ data: r }"><span class="num !text-left">{{ date(r.date) }}</span></template>
-      </Column>
-      <Column :header="t('common.comment')">
-        <template #body="{ data: r }"><span class="text-ink70">{{ r.note || t('common.notSet') }}</span></template>
-      </Column>
-      <Column :header="t('finance.amount')" style="width: 190px">
-        <template #body="{ data: r }"><span class="num block">{{ money(r.amount) }}</span></template>
-      </Column>
-      <Column style="width: 56px">
-        <template #body="{ data: r }">
-          <Button
-            label="✕" :aria-label="t('finance.deleteRefund')" text rounded severity="danger" size="small" :disabled="busy"
-            v-tooltip.top="t('finance.deleteRefund')" @click="removeRefund(r.id, r.amount)"
-          />
-        </template>
-      </Column>
-    </DataTable>
-
-    <form class="mt-3 flex flex-wrap items-end gap-3" @submit.prevent="addRefund">
-      <label style="width: 150px">
-        <span class="label">{{ t('common.date') }}</span>
-        <DatePicker v-model="refund.date" date-format="dd.mm.yy" show-icon fluid class="mt-1" />
-      </label>
-      <label style="width: 170px">
-        <span class="label">{{ t('finance.amount') }}</span>
-        <InputText
-          class="num mt-1" inputmode="numeric" required fluid
-          :model-value="refund.amount" @update:model-value="refund.amount = maskMoney(String($event ?? ''))"
-        />
-      </label>
-      <label class="min-w-48 flex-1">
-        <span class="label">{{ t('common.comment') }}</span>
-        <InputText v-model="refund.note" :placeholder="t('common.optional')" fluid class="mt-1" />
-      </label>
-      <Button type="submit" :label="t('finance.addRefund')" severity="secondary" outlined :loading="busy" />
-    </form>
-
-    <template v-if="fin.bonus_redemptions.length">
-      <div class="label mb-3 mt-10">{{ t('order.redeemBonus') }}</div>
-      <DataTable :value="fin.bonus_redemptions" data-key="id">
-        <Column :header="t('common.date')" style="width: 140px">
-          <template #body="{ data: b }"><span class="num !text-left">{{ date(b.date) }}</span></template>
-        </Column>
-        <Column :header="t('finance.amount')" style="width: 190px">
-          <template #body="{ data: b }"><span class="num block">{{ money(b.amount) }}</span></template>
-        </Column>
-        <Column style="width: 56px">
-          <template #body="{ data: b }">
-            <Button
-              label="✕" :aria-label="t('finance.deleteBonusRedemption')" text rounded severity="danger" size="small" :disabled="busy"
-              v-tooltip.top="t('finance.deleteBonusRedemption')" @click="removeBonusRedemption(b.id, b.amount)"
+    <div class="flex flex-col gap-5">
+      <div class="p-card-plain p-5">
+        <div class="label mb-3">{{ t('finance.paymentsTitle') }}</div>
+        <form class="flex flex-wrap items-end gap-3" @submit.prevent="addPayment">
+          <label style="width: 150px">
+            <span class="label">{{ t('common.date') }}</span>
+            <DatePicker v-model="payment.date" date-format="dd.mm.yy" show-icon fluid class="mt-1" />
+          </label>
+          <label style="width: 160px">
+            <span class="label">{{ t('finance.method') }}</span>
+            <Select v-model="payment.method" :options="methodOptions" option-label="label" option-value="value" fluid class="mt-1" />
+          </label>
+          <label style="width: 170px">
+            <span class="label">{{ t('finance.amount') }}</span>
+            <InputText
+              class="num mt-1" inputmode="numeric" required fluid
+              :model-value="payment.amount" @update:model-value="payment.amount = maskMoney(String($event ?? ''))"
             />
+          </label>
+          <label class="min-w-48 flex-1">
+            <span class="label">{{ t('common.comment') }}</span>
+            <InputText v-model="payment.note" :placeholder="t('common.optional')" fluid class="mt-1" />
+          </label>
+          <Button type="submit" :label="nextPaymentLabel" :loading="busy" />
+        </form>
+
+        <DataTable :value="fin.payments" data-key="id" class="mt-4">
+          <template #empty>
+            <span class="text-ink70">{{ t('finance.paymentsEmpty') }}</span>
           </template>
-        </Column>
-      </DataTable>
-    </template>
+          <Column :header="t('common.date')" style="width: 140px">
+            <template #body="{ data: p }"><span class="num !text-left">{{ date(p.date) }}</span></template>
+          </Column>
+          <Column :header="t('common.type')" style="width: 160px">
+            <template #body="{ data: p }">{{ t('paymentKind.' + (p.kind as PaymentKind)) }}</template>
+          </Column>
+          <Column :header="t('finance.method')" style="width: 150px">
+            <template #body="{ data: p }">
+              <span class="text-ink70">{{ t('paymentMethod.' + (p.method as PaymentMethod)) }}</span>
+            </template>
+          </Column>
+          <Column :header="t('common.comment')">
+            <template #body="{ data: p }">
+              <span class="text-ink70">{{ p.note || t('common.notSet') }}</span>
+            </template>
+          </Column>
+          <Column :header="t('finance.amount')" style="width: 190px">
+            <template #body="{ data: p }"><span class="num block">{{ money(p.amount) }}</span></template>
+          </Column>
+          <Column style="width: 56px">
+            <template #body="{ data: p }">
+              <Button
+                label="✕" :aria-label="t('finance.deletePayment')" text rounded severity="danger" size="small" :disabled="busy"
+                v-tooltip.top="t('finance.deletePayment')" @click="removePayment(p.id, p.amount)"
+              />
+            </template>
+          </Column>
+        </DataTable>
+      </div>
 
-    <div class="label mb-3 mt-10">{{ t('summary.expenses') }}</div>
-    <DataTable :value="fin.expenses" data-key="id">
-      <template #empty>
-        <span class="text-ink70">
-          {{ t('finance.expensesEmpty') }}
-        </span>
-      </template>
-      <Column :header="t('common.date')" style="width: 140px">
-        <template #body="{ data: e }"><span class="num !text-left">{{ date(e.date) }}</span></template>
-      </Column>
-      <Column :header="t('common.category')" style="width: 200px">
-        <template #body="{ data: e }">{{ t('expenseCategory.' + e.category) }}</template>
-      </Column>
-      <Column :header="t('common.comment')">
-        <template #body="{ data: e }"><span class="text-ink70">{{ e.note || t('common.notSet') }}</span></template>
-      </Column>
-      <Column :header="t('finance.amount')" style="width: 190px">
-        <template #body="{ data: e }"><span class="num block">{{ money(e.amount) }}</span></template>
-      </Column>
-      <Column style="width: 56px">
-        <template #body="{ data: e }">
+      <div class="p-card-plain p-5">
+        <div class="label mb-3">{{ t('finance.refunds') }}</div>
+        <form class="flex flex-wrap items-end gap-3" @submit.prevent="addRefund">
+          <label style="width: 150px">
+            <span class="label">{{ t('common.date') }}</span>
+            <DatePicker v-model="refund.date" date-format="dd.mm.yy" show-icon fluid class="mt-1" />
+          </label>
+          <label style="width: 170px">
+            <span class="label">{{ t('finance.amount') }}</span>
+            <InputText
+              class="num mt-1" inputmode="numeric" required fluid
+              :model-value="refund.amount" @update:model-value="refund.amount = maskMoney(String($event ?? ''))"
+            />
+          </label>
+          <label class="min-w-48 flex-1">
+            <span class="label">{{ t('common.comment') }}</span>
+            <InputText v-model="refund.note" :placeholder="t('common.optional')" fluid class="mt-1" />
+          </label>
+          <Button type="submit" :label="t('finance.addRefund')" severity="secondary" outlined :loading="busy" />
+        </form>
+
+        <DataTable :value="fin.refunds" data-key="id" class="mt-4">
+          <template #empty>
+            <span class="text-ink70">{{ t('finance.refundsEmpty') }}</span>
+          </template>
+          <Column :header="t('common.date')" style="width: 140px">
+            <template #body="{ data: r }"><span class="num !text-left">{{ date(r.date) }}</span></template>
+          </Column>
+          <Column :header="t('common.comment')">
+            <template #body="{ data: r }"><span class="text-ink70">{{ r.note || t('common.notSet') }}</span></template>
+          </Column>
+          <Column :header="t('finance.amount')" style="width: 190px">
+            <template #body="{ data: r }"><span class="num block">{{ money(r.amount) }}</span></template>
+          </Column>
+          <Column style="width: 56px">
+            <template #body="{ data: r }">
+              <Button
+                label="✕" :aria-label="t('finance.deleteRefund')" text rounded severity="danger" size="small" :disabled="busy"
+                v-tooltip.top="t('finance.deleteRefund')" @click="removeRefund(r.id, r.amount)"
+              />
+            </template>
+          </Column>
+        </DataTable>
+      </div>
+
+      <div v-if="fin.bonus_redemptions.length" class="p-card-plain p-5">
+        <div class="label mb-3">{{ t('order.redeemBonus') }}</div>
+        <DataTable :value="fin.bonus_redemptions" data-key="id">
+          <Column :header="t('common.date')" style="width: 140px">
+            <template #body="{ data: b }"><span class="num !text-left">{{ date(b.date) }}</span></template>
+          </Column>
+          <Column :header="t('finance.amount')" style="width: 190px">
+            <template #body="{ data: b }"><span class="num block">{{ money(b.amount) }}</span></template>
+          </Column>
+          <Column style="width: 56px">
+            <template #body="{ data: b }">
+              <Button
+                label="✕" :aria-label="t('finance.deleteBonusRedemption')" text rounded severity="danger" size="small" :disabled="busy"
+                v-tooltip.top="t('finance.deleteBonusRedemption')" @click="removeBonusRedemption(b.id, b.amount)"
+              />
+            </template>
+          </Column>
+        </DataTable>
+      </div>
+
+      <div class="p-card-plain p-5">
+        <div class="label mb-3">{{ t('summary.expenses') }}</div>
+        <form class="flex flex-wrap items-end gap-3" @submit.prevent="addExpense">
+          <label style="width: 150px">
+            <span class="label">{{ t('common.date') }}</span>
+            <DatePicker v-model="expense.date" date-format="dd.mm.yy" show-icon fluid class="mt-1" />
+          </label>
+          <label style="width: 190px">
+            <span class="label">{{ t('common.category') }}</span>
+            <Select
+              v-model="expense.category" :options="(categories ?? []).map(c => ({ code: c.code, name: t('expenseCategory.' + c.code) }))"
+              option-label="name" option-value="code" fluid class="mt-1"
+            />
+          </label>
+          <label class="flex-1">
+            <span class="label">{{ t('common.comment') }}</span>
+            <InputText v-model="expense.note" :placeholder="t('common.optional')" fluid class="mt-1" />
+          </label>
+          <label style="width: 170px">
+            <span class="label">{{ t('finance.amount') }}</span>
+            <InputText
+              class="num mt-1" inputmode="numeric" required fluid
+              :model-value="expense.amount" @update:model-value="expense.amount = maskMoney(String($event ?? ''))"
+            />
+          </label>
+          <Button type="submit" :label="t('finance.addExpense')" :loading="busy" />
+        </form>
+        <div class="mt-3 flex items-center gap-3">
           <Button
-            label="✕" :aria-label="t('finance.deleteExpense')" text rounded severity="danger" size="small" :disabled="busy"
-            v-tooltip.top="t('finance.deleteExpense')" @click="removeExpense(e.id, e.amount)"
+            :label="t('finance.calcOutsource')" size="small" severity="secondary" outlined
+            :loading="busy" @click="fromItems"
           />
-        </template>
-      </Column>
-    </DataTable>
+          <span class="text-sm text-ink45">
+            {{ t('finance.calcOutsourceHint') }}
+          </span>
+        </div>
 
-    <form class="mt-3 flex flex-wrap items-end gap-3" @submit.prevent="addExpense">
-      <label style="width: 150px">
-        <span class="label">{{ t('common.date') }}</span>
-        <DatePicker v-model="expense.date" date-format="dd.mm.yy" show-icon fluid class="mt-1" />
-      </label>
-      <label style="width: 190px">
-        <span class="label">{{ t('common.category') }}</span>
-        <Select
-          v-model="expense.category" :options="(categories ?? []).map(c => ({ code: c.code, name: t('expenseCategory.' + c.code) }))"
-          option-label="name" option-value="code" fluid class="mt-1"
-        />
-      </label>
-      <label class="flex-1">
-        <span class="label">{{ t('common.comment') }}</span>
-        <InputText v-model="expense.note" :placeholder="t('common.optional')" fluid class="mt-1" />
-      </label>
-      <label style="width: 170px">
-        <span class="label">{{ t('finance.amount') }}</span>
-        <InputText
-          class="num mt-1" inputmode="numeric" required fluid
-          :model-value="expense.amount" @update:model-value="expense.amount = maskMoney(String($event ?? ''))"
-        />
-      </label>
-      <Button type="submit" :label="t('finance.addExpense')" :loading="busy" />
-    </form>
-
-    <div class="mt-3 flex items-center gap-3">
-      <Button
-        :label="t('finance.calcOutsource')" size="small" severity="secondary" outlined
-        :loading="busy" @click="fromItems"
-      />
-      <span class="text-sm text-ink45">
-        {{ t('finance.calcOutsourceHint') }}
-      </span>
+        <DataTable :value="fin.expenses" data-key="id" class="mt-4">
+          <template #empty>
+            <span class="text-ink70">
+              {{ t('finance.expensesEmpty') }}
+            </span>
+          </template>
+          <Column :header="t('common.date')" style="width: 140px">
+            <template #body="{ data: e }"><span class="num !text-left">{{ date(e.date) }}</span></template>
+          </Column>
+          <Column :header="t('common.category')" style="width: 200px">
+            <template #body="{ data: e }">{{ t('expenseCategory.' + e.category) }}</template>
+          </Column>
+          <Column :header="t('common.comment')">
+            <template #body="{ data: e }"><span class="text-ink70">{{ e.note || t('common.notSet') }}</span></template>
+          </Column>
+          <Column :header="t('finance.amount')" style="width: 190px">
+            <template #body="{ data: e }"><span class="num block">{{ money(e.amount) }}</span></template>
+          </Column>
+          <Column style="width: 56px">
+            <template #body="{ data: e }">
+              <Button
+                label="✕" :aria-label="t('finance.deleteExpense')" text rounded severity="danger" size="small" :disabled="busy"
+                v-tooltip.top="t('finance.deleteExpense')" @click="removeExpense(e.id, e.amount)"
+              />
+            </template>
+          </Column>
+        </DataTable>
+      </div>
     </div>
 
     <Transition name="form-error">

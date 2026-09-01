@@ -97,7 +97,9 @@ async function onImageChange(e: Event) {
 <template>
   <Card class="p-card-plain">
     <template #content>
-      <div class="flex items-start gap-4">
+      <!-- Реструктура: сохранить/создать были внизу, после сетки тиражей —
+           теперь рядом с названием, чтобы не искать кнопку под таблицей. -->
+      <div class="flex flex-wrap items-start gap-4">
         <div class="min-w-0 flex-1">
           <InputText
             v-if="canEdit" v-model="item.name" fluid
@@ -108,6 +110,10 @@ async function onImageChange(e: Event) {
         <label v-if="canEdit" class="flex shrink-0 items-center gap-2 pt-2.5 text-sm">
           <Checkbox v-model="item.active" binary /> {{ t('price.activeLabel') }}
         </label>
+        <div v-if="canEdit" class="flex shrink-0 gap-2">
+          <Button :label="isNew ? t('price.createItem') : t('common.save')" :loading="busy" @click="$emit('save')" />
+          <Button v-if="isNew" :label="t('common.cancel')" severity="secondary" text @click="$emit('cancel')" />
+        </div>
       </div>
 
       <div class="mt-3 flex flex-wrap items-center gap-2">
@@ -281,8 +287,6 @@ async function onImageChange(e: Event) {
       </DataTable>
 
       <div v-if="canEdit" class="mt-5 flex flex-wrap items-center gap-2 border-t border-rule pt-5">
-        <Button :label="isNew ? t('price.createItem') : t('common.save')" :loading="busy" @click="$emit('save')" />
-        <Button v-if="isNew" :label="t('common.cancel')" severity="secondary" text @click="$emit('cancel')" />
         <Button :label="t('price.addTier')" severity="secondary" outlined @click="addTier" />
         <Button
           v-if="canSeeCost" :label="t('price.applyMarkupButton')"
