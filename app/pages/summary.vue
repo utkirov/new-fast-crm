@@ -28,43 +28,55 @@ const exportUrl = computed(() =>
 
 <template>
   <div>
-    <div class="mb-6 flex items-end justify-between gap-4">
+    <!-- Реструктура: заголовок, период и выгрузка были тремя строками
+         подряд — теперь одна строка сверху, а пять вкладок отчётов встали
+         вертикальной колонкой слева от содержимого, а не полосой над ним:
+         отчётов пять, и в столбец их подписи читаются, не сокращаясь. -->
+    <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
       <div>
         <div class="label mb-1">{{ t('summary.eyebrow') }}</div>
         <h1 class="text-2xl font-medium">{{ t('nav.summary') }}</h1>
       </div>
-      <Button as="a" :href="exportUrl" :label="t('summary.exportExcel')" severity="secondary" outlined />
+      <div class="flex flex-wrap items-end gap-4">
+        <label style="width: 160px">
+          <span class="label">{{ t('summary.periodFrom') }}</span>
+          <DatePicker
+            :model-value="fromDate" date-format="dd.mm.yy" show-icon fluid class="mt-1"
+            @update:model-value="from = toIsoDate($event as Date)"
+          />
+        </label>
+        <label style="width: 160px">
+          <span class="label">{{ t('summary.periodTo') }}</span>
+          <DatePicker
+            :model-value="toDate" date-format="dd.mm.yy" show-icon fluid class="mt-1"
+            @update:model-value="to = toIsoDate($event as Date)"
+          />
+        </label>
+        <Button as="a" :href="exportUrl" :label="t('summary.exportExcel')" severity="secondary" outlined />
+      </div>
     </div>
 
-    <div class="mb-6 flex flex-wrap items-end gap-4">
-      <label style="width: 180px">
-        <span class="label">{{ t('summary.periodFrom') }}</span>
-        <DatePicker
-          :model-value="fromDate" date-format="dd.mm.yy" show-icon fluid class="mt-1"
-          @update:model-value="from = toIsoDate($event as Date)"
-        />
-      </label>
-      <label style="width: 180px">
-        <span class="label">{{ t('summary.periodTo') }}</span>
-        <DatePicker
-          :model-value="toDate" date-format="dd.mm.yy" show-icon fluid class="mt-1"
-          @update:model-value="to = toIsoDate($event as Date)"
-        />
-      </label>
+    <div class="grid gap-5 lg:grid-cols-[200px_minmax(0,1fr)]">
+      <!-- Кнопки, а не <Tabs orientation="vertical">: у кита в столбце
+           узкая колонка вызывает свою стрелку прокрутки — тот же класс
+           .nav-link, что уже красит верхнее меню, подходит без неё. -->
+      <nav class="flex gap-1 lg:flex-col">
+        <button
+          v-for="t in TABS" :key="t.key" type="button" class="nav-link !justify-start"
+          :class="{ 'router-link-active': tab === t.key }"
+          @click="tab = t.key"
+        >{{ t.label }}</button>
+      </nav>
+
+      <div class="min-w-0">
+        <template v-if="from && to">
+          <ReportSummary v-if="tab === 'summary'" :from="from" :to="to" />
+          <ReportClients v-else-if="tab === 'clients'" :from="from" :to="to" />
+          <ReportManagers v-else-if="tab === 'managers'" :from="from" :to="to" />
+          <ReportReferrals v-else-if="tab === 'referrals'" />
+          <ReportDeviations v-else :from="from" :to="to" />
+        </template>
+      </div>
     </div>
-
-    <Tabs v-model:value="tab" class="mb-6">
-      <TabList>
-        <Tab v-for="t in TABS" :key="t.key" :value="t.key">{{ t.label }}</Tab>
-      </TabList>
-    </Tabs>
-
-    <template v-if="from && to">
-      <ReportSummary v-if="tab === 'summary'" :from="from" :to="to" />
-      <ReportClients v-else-if="tab === 'clients'" :from="from" :to="to" />
-      <ReportManagers v-else-if="tab === 'managers'" :from="from" :to="to" />
-      <ReportReferrals v-else-if="tab === 'referrals'" />
-      <ReportDeviations v-else :from="from" :to="to" />
-    </template>
   </div>
 </template>

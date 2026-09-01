@@ -52,35 +52,21 @@ const closed = computed(() => (orders.value ?? []).filter(o => o.is_final))
       {{ t('portal.intro') }}
     </p>
 
-    <div class="mt-6 grid gap-4 sm:grid-cols-3">
-      <Card class="p-card-plain">
-        <template #content>
-          <div class="label">{{ t('clients.statAccumulated') }}</div>
-          <div class="num !text-left mt-1.5 text-xl font-medium">{{ money(me.accumulated) }}</div>
-          <p class="mt-1 text-xs text-ink45">{{ t('portal.accumulatedHint') }}</p>
-        </template>
-      </Card>
-      <Card class="p-card-plain">
-        <template #content>
-          <div class="label">{{ t('client.bonusBalance') }}</div>
-          <div class="num !text-left mt-1.5 text-xl font-medium" style="color: var(--color-spot)">
-            {{ money(me.bonus_balance) }}
-          </div>
-          <p class="mt-1 text-xs text-ink45">
-            {{ t('portal.bonusHintBase') }}<template v-if="me.discount">{{ t('portal.bonusHintDiscountSuffix', { percent: percent(me.discount) }) }}</template>
-          </p>
-        </template>
-      </Card>
-      <Card class="p-card-plain">
-        <template #content>
-          <div class="label">{{ t('common.due') }}</div>
-          <div
-            class="num !text-left mt-1.5 text-xl font-medium"
-            :style="Number(me.due) > 0 ? { color: 'var(--color-flag)' } : undefined"
-          >{{ money(me.due) }}</div>
-          <p class="mt-1 text-xs text-ink45">{{ t('portal.dueHint') }}</p>
-        </template>
-      </Card>
+    <!-- Реструктура: те же три карточки собраны через StatTile — тем же
+         компонентом, что и на других экранах, вместо своей вёрстки внутри Card. -->
+    <div class="tiles mt-6">
+      <StatTile
+        icon="money" :label="t('clients.statAccumulated')" :value="money(me.accumulated)"
+        :hint="t('portal.accumulatedHint')"
+      />
+      <StatTile
+        icon="check" :label="t('client.bonusBalance')" :value="money(me.bonus_balance)"
+        :hint="t('portal.bonusHintBase') + (me.discount ? t('portal.bonusHintDiscountSuffix', { percent: percent(me.discount) }) : '')"
+      />
+      <StatTile
+        icon="alert" :label="t('common.due')" :value="money(me.due)"
+        :hint="t('portal.dueHint')" :alarm="Number(me.due) > 0"
+      />
     </div>
 
     <h2 class="mb-3 mt-9 text-lg font-medium">{{ t('portal.inProgressTitle') }}</h2>

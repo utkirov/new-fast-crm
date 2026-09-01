@@ -196,10 +196,20 @@ const categoryOptions = computed(() => [
 
 <template>
   <div>
-    <h1 class="text-2xl font-medium">{{ t('nav.price') }}</h1>
-    <p class="mt-2 max-w-prose text-sm text-ink70">
-      {{ t('price.intro') }}
-    </p>
+    <!-- Реструктура: кнопка новой услуги была внутри карточки дерева —
+         теперь рядом с заголовком, как кнопка создания на других страницах. -->
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-medium">{{ t('nav.price') }}</h1>
+        <p class="mt-2 max-w-prose text-sm text-ink70">
+          {{ t('price.intro') }}
+        </p>
+      </div>
+      <Button
+        v-if="canEdit" :label="t('price.newItem')" severity="secondary" outlined
+        @click="startNew"
+      />
+    </div>
 
     <Transition name="form-error">
       <div v-if="error" class="mt-4">
@@ -227,11 +237,6 @@ const categoryOptions = computed(() => [
     <div v-else class="mt-6 grid items-start gap-5 xl:grid-cols-[19rem_minmax(0,1fr)]">
       <Card class="p-card-plain">
         <template #content>
-          <Button
-            v-if="canEdit" :label="t('price.newItem')" severity="secondary" outlined
-            class="mb-3 w-full" @click="startNew"
-          />
-
           <Tree
             v-model:expanded-keys="expandedKeys" :selection-keys="selectionKeys"
             :value="treeNodes" selection-mode="single" filter :filter-placeholder="t('price.searchPlaceholder')"

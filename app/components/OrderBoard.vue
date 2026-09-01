@@ -119,12 +119,16 @@ function drop(code: number) {
           @drop.prevent="drop(s.code)"
         >
           <template #header>
-            <div class="w-full">
-              <div class="flex items-center gap-2">
-                <OrderStage :milestone="s.milestone" :code="s.code" />
-                <span class="num ml-auto text-sm text-ink45">{{ inColumn(s.code).length }}</span>
-              </div>
-              <div class="num !text-left mt-1 text-xs text-ink45">{{ money(columnSum(s.code)) }}</div>
+            <!-- Реструктура: счётчик и сумма были на своей строке под
+                 шкалой — теперь всё в одну, шкала слева, деньги и счётчик
+                 справа. Те же три числа, просто без лишней строки. -->
+            <div class="flex w-full items-center gap-2">
+              <OrderStage :milestone="s.milestone" :code="s.code" />
+              <span class="num ml-auto text-xs text-ink45">{{ money(columnSum(s.code)) }}</span>
+              <span
+                class="num grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs"
+                style="background: var(--color-sage); color: var(--color-ink70)"
+              >{{ inColumn(s.code).length }}</span>
             </div>
           </template>
 
@@ -138,13 +142,16 @@ function drop(code: number) {
               @dragstart="dragged = o"
               @dragend="dragged = null; hover = null"
             >
+              <!-- Реструктура: имя клиента — то, что ищут взглядом первым,
+                   поднято в крупную строку; номер заказа теперь подпись
+                   под ним, а не наоборот. Оба поля те же, что и раньше. -->
+              <div class="truncate text-sm font-medium">{{ o.client_name }}</div>
               <NuxtLink
                 :to="`/orders/${o.id}`"
-                class="num !text-left text-sm font-medium underline decoration-rule underline-offset-4 hover:decoration-ink"
+                class="num !text-left text-xs text-ink45 underline decoration-rule underline-offset-4 hover:decoration-ink"
               >
                 {{ o.number }}
               </NuxtLink>
-              <div class="mt-0.5 text-sm text-ink70">{{ o.client_name }}</div>
 
               <div class="mt-2 flex items-baseline gap-2 text-xs">
                 <span class="num !text-left" :style="o.overdue ? { color: 'var(--color-flag)' } : undefined">

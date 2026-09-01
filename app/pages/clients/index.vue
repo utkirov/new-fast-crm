@@ -29,25 +29,27 @@ const totals = computed(() => (clients.value ?? []).reduce((a, c) => ({
 
 <template>
   <div>
-    <div class="mb-6 flex items-end justify-between gap-4">
-      <div>
+    <!-- Реструктура: заголовок, поиск и действие раньше стояли двумя
+         рядами друг под другом — теперь одной строкой, тиражнее налево. -->
+    <div class="mb-5 flex flex-wrap items-center gap-4">
+      <div class="mr-2">
         <div class="label mb-1">{{ t('common.reference') }}</div>
         <h1 class="text-2xl font-medium">{{ t('nav.clients') }}</h1>
       </div>
-      <Button v-if="canEdit" :label="t('clients.add')" as="router-link" to="/clients/new" />
-    </div>
 
-    <div class="mb-4 flex flex-wrap items-center gap-4">
-      <IconField class="max-w-96">
+      <IconField class="max-w-80 flex-1">
         <InputIcon>
           <Icon name="ph:magnifying-glass" size="15" />
         </InputIcon>
         <InputText v-model="q" :placeholder="t('clients.searchPlaceholder')" fluid />
       </IconField>
+
       <div class="flex items-center gap-2">
         <Checkbox v-model="debtors" input-id="only-debtors" binary />
-        <label for="only-debtors" class="cursor-pointer text-sm">{{ t('clients.onlyDebtors') }}</label>
+        <label for="only-debtors" class="cursor-pointer text-sm text-ink70">{{ t('clients.onlyDebtors') }}</label>
       </div>
+
+      <Button v-if="canEdit" class="ml-auto" :label="t('clients.add')" as="router-link" to="/clients/new" />
     </div>
 
     <!-- Скелет только до первого ответа — clients === undefined. Пустой список

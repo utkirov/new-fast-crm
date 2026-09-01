@@ -79,24 +79,25 @@ const doneCount = computed(() =>
 
 <template>
   <div>
-    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <h1 class="text-2xl font-medium">{{ t('nav.orders') }}</h1>
-      <div class="flex flex-wrap items-center gap-3">
-        <SelectButton
-          v-model="viewModel" :options="VIEWS" option-label="label" option-value="value"
-          :allow-empty="false"
-        />
-        <Button v-if="canEdit" :label="t('orders.create')" as="router-link" to="/orders/new" />
-      </div>
-    </div>
-
-    <div class="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3">
-      <IconField class="w-full sm:max-w-80">
+    <!-- Реструктура: заголовок, переключатель вида и кнопка создания были
+         отдельной строкой над строкой поиска и галочек — теперь заголовок
+         и поиск делят одну строку, переключатель с кнопкой прижаты справа. -->
+    <div class="mb-4 flex flex-wrap items-center gap-4">
+      <h1 class="mr-2 text-2xl font-medium">{{ t('nav.orders') }}</h1>
+      <IconField class="max-w-80 flex-1">
         <InputIcon>
           <Icon name="ph:magnifying-glass" size="15" />
         </InputIcon>
         <InputText v-model="q" :placeholder="t('orders.searchPlaceholder')" fluid />
       </IconField>
+      <SelectButton
+        v-model="viewModel" :options="VIEWS" option-label="label" option-value="value"
+        :allow-empty="false" class="ml-auto"
+      />
+      <Button v-if="canEdit" :label="t('orders.create')" as="router-link" to="/orders/new" />
+    </div>
+
+    <div class="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3">
       <Select
         v-if="!board" v-model="status" :options="statusOptions"
         option-label="name" option-value="code" class="w-48"

@@ -311,103 +311,115 @@ const totals = computed(() => {
       </template>
     </Dialog>
 
-    <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-      <div class="p-card-plain overflow-hidden">
-        <div class="flex border-b border-rule">
-          <button
-            v-for="t in tabs"
-            :key="t.key"
-            class="label px-5 py-4 transition-colors sm:px-6"
-            :class="tab === t.key ? '!text-ink' : 'hover:text-ink'"
-            :style="tab === t.key ? { boxShadow: 'inset 0 -2px 0 var(--color-ink)' } : undefined"
-            @click="tab = t.key"
-          >{{ t.label }}</button>
-        </div>
+    <!-- Реструктура: сведения и деньги были узкой колонкой сбоку от
+         состава — теперь сводка цифр вынесена плиткам сверху, детали и
+         расчёт идут одной строкой во всю ширину, а состав/финансы/журнал
+         снизу занимают весь лист, а не две трети. Поля и данные те же. -->
+    <div class="tiles mb-4">
+      <StatTile icon="money" :label="t('common.contractTotal')" :value="money(order.total)" />
+      <StatTile icon="check" :label="t('order.paidIn')" :value="money(order.paid)" />
+      <StatTile icon="money" :label="t('common.due')" :value="money(order.due)" :alarm="Number(order.due) > 0" />
+      <StatTile
+        v-if="Number(order.bonus_redeemed) > 0"
+        :label="t('order.bonusRedeemedLine')" :value="money(order.bonus_redeemed)"
+      />
+    </div>
 
-        <div class="p-5 sm:p-6">
-          <template v-if="tab === 'items'">
-            <template v-if="editing">
-              <OrderItemsEditor
-                v-model="rows" :price-items="priceItems ?? []"
-                :disabled="!canEdit" @price-added="() => refreshPrice()"
-              />
-              <p v-if="itemsDirty" class="mt-4 text-xs" style="color: var(--color-flag)">
-                {{ t('order.itemsDirtyHint') }}
-              </p>
-            </template>
-            <OrderChecklist
-              v-else
-              :order-id="order.id" :items="order.items ?? []" :can-tick="canEdit && !isCancelled"
-              @changed="refresh"
+    <div class="mb-4 grid gap-4 lg:grid-cols-2">
+      <div class="p-card-plain p-5">
+        <div class="label mb-3.5">{{ t('order.details') }}</div>
+        <div class="flex flex-col gap-3 text-sm">
+          <div class="flex items-baseline gap-3">
+            <span class="w-28 flex-none text-ink45">{{ t('common.client') }}</span>
+            <ClientContact :order="order" />
+          </div>
+          <div class="flex items-baseline gap-3">
+            <span class="w-28 flex-none text-ink45">{{ t('common.manager') }}</span>
+            <span>{{ order.manager_name || t('common.notSet') }}</span>
+          </div>
+          <div class="flex items-baseline gap-3">
+            <span class="w-28 flex-none text-ink45">{{ t('common.created') }}</span>
+            <span class="num !text-left">{{ date(order.created_at) }}</span>
+          </div>
+          <label class="flex items-baseline gap-3">
+            <span class="w-28 flex-none text-ink45">{{ t('common.deadline') }}</span>
+            <DatePicker
+              v-if="editing" v-model="details.deadline" date-format="dd.mm.yy" fluid size="small"
             />
-          </template>
-          <OrderFinance v-else-if="tab === 'finance'" :order-id="order.id" @changed="refresh" />
-          <OrderAudit v-else :order-id="order.id" />
+            <span v-else class="num !text-left" :style="order.overdue ? { color: 'var(--color-flag)' } : undefined">
+              {{ date(order.deadline) }}
+            </span>
+          </label>
+          <label class="flex items-baseline gap-3">
+            <span class="w-28 flex-none text-ink45">{{ t('common.comment') }}</span>
+            <InputText v-if="editing" v-model="details.comment" placeholder="—" fluid size="small" />
+            <span v-else :class="order.comment ? '' : 'text-ink45'">{{ order.comment || t('common.notSet') }}</span>
+          </label>
         </div>
+        <p v-if="editing && detailsDirty" class="mt-3 text-xs" style="color: var(--color-flag)">
+          {{ t('order.notSaved') }}
+        </p>
       </div>
 
-      <div class="flex flex-col gap-4">
-        <div class="p-card-plain p-5">
-          <div class="label mb-3.5">{{ t('order.details') }}</div>
-          <div class="flex flex-col gap-3 text-sm">
-            <div class="flex items-baseline gap-3">
-              <span class="w-28 flex-none text-ink45">{{ t('common.client') }}</span>
-              <ClientContact :order="order" />
-            </div>
-            <div class="flex items-baseline gap-3">
-              <span class="w-28 flex-none text-ink45">{{ t('common.manager') }}</span>
-              <span>{{ order.manager_name || t('common.notSet') }}</span>
-            </div>
-            <div class="flex items-baseline gap-3">
-              <span class="w-28 flex-none text-ink45">{{ t('common.created') }}</span>
-              <span class="num !text-left">{{ date(order.created_at) }}</span>
-            </div>
-            <label class="flex items-baseline gap-3">
-              <span class="w-28 flex-none text-ink45">{{ t('common.deadline') }}</span>
-              <DatePicker
-                v-if="editing" v-model="details.deadline" date-format="dd.mm.yy" fluid size="small"
-              />
-              <span v-else class="num !text-left" :style="order.overdue ? { color: 'var(--color-flag)' } : undefined">
-                {{ date(order.deadline) }}
-              </span>
-            </label>
-            <label class="flex items-baseline gap-3">
-              <span class="w-28 flex-none text-ink45">{{ t('common.comment') }}</span>
-              <InputText v-if="editing" v-model="details.comment" placeholder="—" fluid size="small" />
-              <span v-else :class="order.comment ? '' : 'text-ink45'">{{ order.comment || t('common.notSet') }}</span>
-            </label>
-          </div>
-          <p v-if="editing && detailsDirty" class="mt-3 text-xs" style="color: var(--color-flag)">
-            {{ t('order.notSaved') }}
-          </p>
+      <div class="p-card-plain overflow-hidden">
+        <div class="label px-5 pb-2 pt-4">{{ t('order.money') }}</div>
+        <div
+          v-for="(t, i) in totals"
+          :key="i"
+          class="flex items-baseline gap-3 px-5 py-2.5"
+          :class="t.rule ? 'border-t border-rule' : ''"
+        >
+          <span class="text-sm" :class="t.strong ? 'font-medium' : 'text-ink45'">{{ t.k }}</span>
+          <span
+            class="num ml-auto text-sm"
+            :class="t.strong ? 'font-medium' : ''"
+            :style="t.flag ? { color: 'var(--color-flag)' } : undefined"
+          >{{ t.v }}</span>
         </div>
+        <div class="flex flex-col gap-2 p-4 pt-3 sm:flex-row">
+          <Button
+            v-if="canSeeFinance" fluid :label="t('order.addPayment')" @click="tab = 'finance'"
+          />
+          <Button
+            v-if="canRedeemBonus && Number(order.client_bonus_balance) > 0 && Number(order.due) > 0"
+            fluid :label="t('order.redeemBonus')" severity="secondary" outlined
+            @click="bonusOpen = true; bonusAmount = ''"
+          />
+        </div>
+      </div>
+    </div>
 
-        <div class="p-card-plain overflow-hidden">
-          <div class="label px-5 pb-2 pt-4">{{ t('order.money') }}</div>
-          <div
-            v-for="(t, i) in totals"
-            :key="i"
-            class="flex items-baseline gap-3 px-5 py-2.5"
-            :class="t.rule ? 'border-t border-rule' : ''"
-          >
-            <span class="text-sm" :class="t.strong ? 'font-medium' : 'text-ink45'">{{ t.k }}</span>
-            <span
-              class="num ml-auto text-sm"
-              :class="t.strong ? 'font-medium' : ''"
-              :style="t.flag ? { color: 'var(--color-flag)' } : undefined"
-            >{{ t.v }}</span>
-          </div>
-          <div class="flex flex-col gap-2 p-4 pt-3">
-            <Button
-              v-if="canSeeFinance" fluid :label="t('order.addPayment')" @click="tab = 'finance'"
+    <div class="p-card-plain overflow-hidden">
+      <div class="flex border-b border-rule">
+        <button
+          v-for="t in tabs"
+          :key="t.key"
+          class="label px-5 py-4 transition-colors sm:px-6"
+          :class="tab === t.key ? '!text-ink' : 'hover:text-ink'"
+          :style="tab === t.key ? { boxShadow: 'inset 0 -2px 0 var(--color-ink)' } : undefined"
+          @click="tab = t.key"
+        >{{ t.label }}</button>
+      </div>
+
+      <div class="p-5 sm:p-6">
+        <template v-if="tab === 'items'">
+          <template v-if="editing">
+            <OrderItemsEditor
+              v-model="rows" :price-items="priceItems ?? []"
+              :disabled="!canEdit" @price-added="() => refreshPrice()"
             />
-            <Button
-              v-if="canRedeemBonus && Number(order.client_bonus_balance) > 0 && Number(order.due) > 0"
-              fluid :label="t('order.redeemBonus')" severity="secondary" outlined
-              @click="bonusOpen = true; bonusAmount = ''"
-            />
-          </div>
-        </div>
+            <p v-if="itemsDirty" class="mt-4 text-xs" style="color: var(--color-flag)">
+              {{ t('order.itemsDirtyHint') }}
+            </p>
+          </template>
+          <OrderChecklist
+            v-else
+            :order-id="order.id" :items="order.items ?? []" :can-tick="canEdit && !isCancelled"
+            @changed="refresh"
+          />
+        </template>
+        <OrderFinance v-else-if="tab === 'finance'" :order-id="order.id" @changed="refresh" />
+        <OrderAudit v-else :order-id="order.id" />
       </div>
     </div>
 
@@ -459,18 +471,24 @@ const totals = computed(() => {
       <Skeleton width="7rem" height="2.5rem" class="sm:ml-auto" />
     </div>
 
-    <div class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
-      <div class="p-card-plain p-6">
-        <Skeleton v-for="i in 4" :key="i" height="2.75rem" class="mb-3" />
+    <div class="tiles mb-4">
+      <div v-for="i in 3" :key="i" class="p-card-plain p-4">
+        <Skeleton width="5rem" height="0.75rem" class="mb-3" />
+        <Skeleton width="7rem" height="1.5rem" />
       </div>
-      <div class="flex flex-col gap-4">
-        <div class="p-card-plain p-5">
-          <Skeleton v-for="i in 3" :key="i" height="1.25rem" class="mb-3" />
-        </div>
-        <div class="p-card-plain p-5">
-          <Skeleton v-for="i in 4" :key="i" height="1.1rem" class="mb-3" />
-        </div>
+    </div>
+
+    <div class="mb-4 grid gap-4 lg:grid-cols-2">
+      <div class="p-card-plain p-5">
+        <Skeleton v-for="i in 3" :key="i" height="1.25rem" class="mb-3" />
       </div>
+      <div class="p-card-plain p-5">
+        <Skeleton v-for="i in 4" :key="i" height="1.1rem" class="mb-3" />
+      </div>
+    </div>
+
+    <div class="p-card-plain p-6">
+      <Skeleton v-for="i in 4" :key="i" height="2.75rem" class="mb-3" />
     </div>
   </div>
 </template>

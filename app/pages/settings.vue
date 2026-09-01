@@ -14,16 +14,18 @@ const TABS = computed(() => [
 
 <template>
   <div>
-    <div class="mb-6">
-      <div class="label mb-1">{{ t('nav.groupManage') }}</div>
-      <h1 class="text-2xl font-medium">{{ t('nav.settings') }}</h1>
+    <!-- Реструктура: два раздела настроек — не полоса вкладок во всю
+         ширину, а переключатель рядом с заголовком, как вид доска/список
+         у заказов: та же по смыслу пара, тот же контрол. -->
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <div class="label mb-1">{{ t('nav.groupManage') }}</div>
+        <h1 class="text-2xl font-medium">{{ t('nav.settings') }}</h1>
+      </div>
+      <SelectButton
+        v-model="tab" :options="TABS" option-label="label" option-value="key" :allow-empty="false"
+      />
     </div>
-
-    <Tabs v-model:value="tab" class="mb-6">
-      <TabList>
-        <Tab v-for="t in TABS" :key="t.key" :value="t.key">{{ t.label }}</Tab>
-      </TabList>
-    </Tabs>
 
     <SettingsUsers v-if="tab === 'users'" />
     <SettingsAudit v-else />
