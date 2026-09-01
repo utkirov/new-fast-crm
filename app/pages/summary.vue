@@ -56,11 +56,14 @@ const exportUrl = computed(() =>
       </div>
     </div>
 
-    <div class="grid gap-5 lg:grid-cols-[200px_minmax(0,1fr)]">
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-[200px_minmax(0,1fr)]">
       <!-- Кнопки, а не <Tabs orientation="vertical">: у кита в столбце
            узкая колонка вызывает свою стрелку прокрутки — тот же класс
            .nav-link, что уже красит верхнее меню, подходит без неё. -->
-      <nav class="flex gap-1 lg:flex-col">
+      <!-- Колонка на любой ширине, не только с lg: в ряд те же пять
+           подписей на телефоне не помещались бы и без переноса ехали
+           вбok, утаскивая всю страницу за собой. -->
+      <nav class="flex flex-col gap-1">
         <button
           v-for="t in TABS" :key="t.key" type="button" class="nav-link !justify-start"
           :class="{ 'router-link-active': tab === t.key }"

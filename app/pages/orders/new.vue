@@ -68,7 +68,7 @@ async function create() {
        на длинном составе до них приходилось долго прокручивать. Теперь
        сумма и кнопки — прилипающая колонка справа, состав слева и во
        весь рост. То же поведение, тот же расчёт, просто не в самом низу. -->
-  <form class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]" @submit.prevent="create">
+  <form class="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_320px]" @submit.prevent="create">
     <div class="flex flex-col gap-5">
       <div class="label mb-1">
         <NuxtLink to="/orders" class="hover:text-ink">{{ t('nav.orders') }}</NuxtLink>
@@ -76,7 +76,7 @@ async function create() {
       <h1 class="-mt-4 text-2xl font-medium">{{ t('page.newOrder') }}</h1>
 
       <div class="p-card-plain p-6">
-        <div class="grid grid-cols-3 gap-5">
+        <div class="grid grid-cols-1 gap-5 sm:grid-cols-3">
           <label class="block">
             <span class="label">{{ t('common.client') }}</span>
             <Select

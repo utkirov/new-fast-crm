@@ -220,7 +220,7 @@ const categoryOptions = computed(() => [
     <!-- Скелет только до первого ответа сервера: items === undefined. Дальше
          список может быть по делу пуст («услуг ещё нет»), и это уже другой,
          настоящий текст, а не заглушка. -->
-    <div v-if="items === undefined" class="mt-6 grid items-start gap-5 xl:grid-cols-[19rem_minmax(0,1fr)]" aria-hidden="true">
+    <div v-if="items === undefined" class="mt-6 grid grid-cols-1 items-start gap-5 xl:grid-cols-[19rem_minmax(0,1fr)]" aria-hidden="true">
       <Card class="p-card-plain">
         <template #content>
           <Skeleton v-for="i in 8" :key="i" height="1.5rem" class="mb-3" />
@@ -234,7 +234,7 @@ const categoryOptions = computed(() => [
       </Card>
     </div>
 
-    <div v-else class="mt-6 grid items-start gap-5 xl:grid-cols-[19rem_minmax(0,1fr)]">
+    <div v-else class="mt-6 grid grid-cols-1 items-start gap-5 xl:grid-cols-[19rem_minmax(0,1fr)]">
       <Card class="p-card-plain">
         <template #content>
           <Tree

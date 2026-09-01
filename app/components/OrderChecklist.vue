@@ -100,11 +100,14 @@ const saveNote = (item: OrderItem, value: string) => {
         </template>
       </Column>
 
-      <Column :header="t('order.priceColumn')" style="width: 150px">
+      <!-- Цена и сумма скрыты на телефоне, а не просто едут вбок вместе со
+           всей таблицей: цех отмечает готовое с того, что в кармане, и там
+           это не то, ради чего открыли вкладку — галка, имя и заметка важнее. -->
+      <Column :header="t('order.priceColumn')" header-class="hidden sm:table-cell" body-class="hidden sm:table-cell" style="width: 150px">
         <template #body="{ data }"><span class="num block">{{ money(data.price) }}</span></template>
       </Column>
 
-      <Column :header="t('finance.amount')" style="width: 160px">
+      <Column :header="t('finance.amount')" header-class="hidden sm:table-cell" body-class="hidden sm:table-cell" style="width: 160px">
         <template #body="{ data }">
           <span class="num block font-medium">{{ money(data.sum) }}</span>
         </template>

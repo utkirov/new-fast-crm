@@ -49,7 +49,10 @@ const marginText = computed(() =>
       <RevenueTrendChart :points="data.trend" />
     </div>
 
-    <div class="grid grid-cols-3 gap-6">
+    <!-- lg:grid-cols-3, а не голое grid-cols-3: три definition-list на всю
+         ширину телефона слиплись бы в нечитаемую колонку — единственное
+         место в «Сводке», где не было точки перелома. -->
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
     <div class="p-card-plain p-6">
       <div class="label mb-4">{{ t('summary.periodOrdersTitle') }}</div>
       <p class="mb-4 text-xs text-ink45">{{ t('summary.periodOrdersHint') }}</p>

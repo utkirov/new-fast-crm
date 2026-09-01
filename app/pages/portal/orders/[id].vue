@@ -104,7 +104,7 @@ const { data: order } = await useFetch<PortalOrder>(`/api/portal/orders/${route.
       </Column>
     </DataTable>
 
-    <div class="mt-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_20rem]">
       <Card v-if="order.comment" class="p-card-plain">
         <template #content>
           <div class="label">{{ t('portal.orderCommentLabel') }}</div>

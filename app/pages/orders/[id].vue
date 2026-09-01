@@ -325,7 +325,7 @@ const totals = computed(() => {
       />
     </div>
 
-    <div class="mb-4 grid gap-4 lg:grid-cols-2">
+    <div class="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div class="p-card-plain p-5">
         <div class="label mb-3.5">{{ t('order.details') }}</div>
         <div class="flex flex-col gap-3 text-sm">
@@ -478,7 +478,7 @@ const totals = computed(() => {
       </div>
     </div>
 
-    <div class="mb-4 grid gap-4 lg:grid-cols-2">
+    <div class="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div class="p-card-plain p-5">
         <Skeleton v-for="i in 3" :key="i" height="1.25rem" class="mb-3" />
       </div>

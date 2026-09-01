@@ -22,7 +22,7 @@ const statuses = computed(() => scaled(props.statuses.map(s => ({ ...s, value: s
 </script>
 
 <template>
-  <div class="grid items-start gap-6 lg:grid-cols-3">
+  <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
     <div class="p-card-plain p-6">
       <div class="label mb-4">{{ t('summary.topServices') }}</div>
       <p v-if="!services.length" class="text-sm text-ink45">{{ t('summary.noPositionsYet') }}</p>

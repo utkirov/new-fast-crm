@@ -83,7 +83,7 @@ function pick(item: PriceItem) {
         </p>
         <template v-for="g in groups" :key="g.label">
           <div class="label mb-2 mt-4 first:mt-0">{{ g.label }}</div>
-          <div class="grid grid-cols-3 gap-3">
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <button
               v-for="it in g.items" :key="it.id" type="button"
               class="flex flex-col gap-2 rounded-xl border border-rule p-3 text-left transition-colors hover:border-ink45"
