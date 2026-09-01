@@ -120,193 +120,193 @@ async function save() {
     </div>
     <h1 class="mb-6 text-2xl font-medium">{{ isNew ? t('client.newTitle') : form.name }}</h1>
 
-    <div v-if="client" class="p-card-plain mb-6 flex flex-wrap gap-10 px-5 py-4">
-      <div>
-        <div class="label">{{ t('clients.statAccumulated') }}</div>
-        <div class="num mt-1 text-lg">{{ money(client.accumulated) }}</div>
-      </div>
-      <div>
-        <div class="label">{{ t('client.bonusBalance') }}</div>
-        <div class="num mt-1 text-lg" style="color: var(--color-spot)">{{ money(client.bonus_balance) }}</div>
-      </div>
-      <div v-if="client.discount">
-        <div class="label">{{ t('common.discount') }}</div>
-        <div class="num mt-1 text-lg">{{ percent(client.discount) }}</div>
-      </div>
-      <p class="max-w-xs self-center text-sm text-ink70">
-        {{ t('client.bonusExplain', { earned: money(client.bonus_earned), spent: money(client.bonus_spent) }) }}
-      </p>
+    <!-- Реструктура: сводка по клиенту была одной строкой цифр вперемешку
+         с пояснением — теперь StatTile, как на всех остальных экранах. -->
+    <div v-if="client" class="tiles mb-6">
+      <StatTile icon="money" :label="t('clients.statAccumulated')" :value="money(client.accumulated)" />
+      <StatTile
+        icon="check" :label="t('client.bonusBalance')" :value="money(client.bonus_balance)"
+        :hint="t('client.bonusExplain', { earned: money(client.bonus_earned), spent: money(client.bonus_spent) })"
+      />
+      <StatTile v-if="client.discount" icon="users" :label="t('common.discount')" :value="percent(client.discount)" />
     </div>
 
-    <form class="p-card-plain p-6" @submit.prevent="save">
-      <label class="mb-5 block max-w-56">
-        <span class="label">{{ t('client.typeLabel') }}</span>
-        <Select
-          v-model="form.type" :options="typeOptions"
-          option-label="label" option-value="value" fluid class="mt-1"
-        />
-      </label>
-
-      <div class="grid grid-cols-2 gap-5">
-        <label class="col-span-2 block">
-          <span class="label">{{ legal ? t('client.companyName') : t('client.fullName') }}</span>
-          <InputText
-            v-model="form.name" required fluid class="mt-1"
-            :placeholder="legal ? t('client.companyNamePlaceholder') : t('client.fullNamePlaceholder')"
+    <!-- Реструктура: одна длинная форма сверху вниз стала двумя колонками —
+         кто это (слева) и служебное: скидка/доступ/статус (справа). Поля
+         и обработчик те же, просто не идут одной колонкой на весь экран. -->
+    <form class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]" @submit.prevent="save">
+      <div class="p-card-plain p-6">
+        <label class="mb-5 block max-w-56">
+          <span class="label">{{ t('client.typeLabel') }}</span>
+          <Select
+            v-model="form.type" :options="typeOptions"
+            option-label="label" option-value="value" fluid class="mt-1"
           />
         </label>
 
-        <template v-if="legal">
-          <label class="block">
-            <span class="label">{{ t('client.contactName') }}</span>
-            <InputText v-model="form.contact_name" :placeholder="t('client.contactNamePlaceholder')" fluid class="mt-1" />
-          </label>
-          <label class="block">
-            <span class="label">{{ t('client.contactRole') }}</span>
-            <InputText v-model="form.contact_role" :placeholder="t('client.contactRolePlaceholder')" fluid class="mt-1" />
-          </label>
-        </template>
-
-        <label class="block">
-          <span class="label">{{ t('common.phone') }}</span>
-          <InputText
-            class="num !text-left mt-1" inputmode="tel" placeholder="+998 90 000-00-00" fluid
-            :model-value="form.phone"
-            @update:model-value="form.phone = maskPhone(String($event ?? ''))"
-          />
-        </label>
-
-        <label class="block">
-          <span class="label">{{ t('client.telegram') }}</span>
-          <InputText
-            class="mt-1" placeholder="@username" fluid
-            :model-value="form.telegram"
-            @update:model-value="form.telegram = maskTelegram(String($event ?? ''))"
-          />
-        </label>
-
-        <label class="block">
-          <span class="label">{{ t('client.referredBy') }}</span>
-          <InputText v-model="form.referred_by" :placeholder="t('client.referredByPlaceholder')" fluid class="mt-1" />
-        </label>
-
-        <label class="block">
-          <span class="label">{{ legal ? t('client.contactBirthday') : t('client.birthday') }}</span>
-          <DatePicker v-model="form.birthday" date-format="dd.mm.yy" show-icon fluid class="mt-1" />
-        </label>
-
-        <label class="col-span-2 block">
-          <span class="label">{{ t('common.note') }}</span>
-          <Textarea
-            v-model="form.note" rows="2" fluid class="mt-1"
-            :placeholder="t('client.notePlaceholder')"
-          />
-        </label>
-      </div>
-
-      <!-- Реквизиты нужны под счета и ЭСФ, но в ежедневной работе не участвуют. -->
-      <details v-if="legal" class="mt-6 border-t border-rule pt-5">
-        <summary class="label cursor-pointer select-none">{{ t('client.billingDetails') }}</summary>
-        <div class="mt-4 grid grid-cols-2 gap-5">
-          <label class="block">
-            <span class="label">{{ t('client.inn') }}</span>
-            <InputText
-              class="num !text-left mt-1" inputmode="numeric" :placeholder="t('client.innPlaceholder')" fluid
-              :model-value="form.inn"
-              @update:model-value="form.inn = maskInn(String($event ?? ''))"
-            />
-          </label>
-          <label class="block">
-            <span class="label">{{ t('client.receiptLang') }}</span>
-            <Select
-              v-model="form.lang" :options="langOptions"
-              option-label="label" option-value="value" fluid class="mt-1"
-            />
-          </label>
+        <div class="grid grid-cols-2 gap-5">
           <label class="col-span-2 block">
-            <span class="label">{{ t('client.bankDetails') }}</span>
-            <Textarea v-model="form.bank_details" rows="2" fluid class="mt-1" />
-          </label>
-        </div>
-      </details>
-
-      <label v-if="!legal" class="mt-6 block max-w-56">
-        <span class="label">{{ t('client.receiptLang') }}</span>
-        <Select
-          v-model="form.lang" :options="langOptions"
-          option-label="label" option-value="value" fluid class="mt-1"
-        />
-      </label>
-
-      <div v-if="isDirector" class="mt-6 grid grid-cols-2 gap-5 border-t border-rule pt-5">
-        <label class="block">
-          <span class="label">{{ t('client.startAmount') }}</span>
-          <InputText
-            class="num mt-1" inputmode="numeric" placeholder="0" fluid
-            :model-value="form.start_amount"
-            @update:model-value="form.start_amount = maskMoney(String($event ?? ''))"
-          />
-          <span class="mt-1 block text-xs text-ink45">{{ t('client.startAmountHint') }}</span>
-        </label>
-        <label class="block">
-          <span class="label">{{ t('client.manualDiscount') }}</span>
-          <InputText
-            class="num mt-1" inputmode="numeric" placeholder="1" fluid
-            :model-value="form.manual_discount"
-            @update:model-value="form.manual_discount = maskPercent(String($event ?? ''))"
-          />
-          <span class="mt-1 block text-xs text-ink45">{{ t('client.manualDiscountHint') }}</span>
-        </label>
-      </div>
-
-      <div v-if="isDirector && !isNew" class="mt-6 border-t border-rule pt-5">
-        <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span class="label">{{ t('client.portalTitle') }}</span>
-          <Tag v-if="portal" :value="t('client.portalGranted')" severity="success" />
-          <Tag v-else :value="t('client.portalNotGranted')" severity="secondary" />
-        </div>
-        <p class="mt-1.5 max-w-prose text-xs text-ink45">
-          {{ t('client.portalExplain') }}
-        </p>
-        <div class="mt-3 flex flex-wrap items-end gap-3">
-          <label class="block" style="width: 230px">
-            <span class="label">{{ portal ? t('client.newPassword') : t('client.password') }}</span>
-            <Password
-              :prompt-label="t('client.enterPassword')"
-              v-model="portalPassword" :feedback="false" toggle-mask fluid class="mt-1"
-              input-class="w-full" autocomplete="new-password"
+            <span class="label">{{ legal ? t('client.companyName') : t('client.fullName') }}</span>
+            <InputText
+              v-model="form.name" required fluid class="mt-1"
+              :placeholder="legal ? t('client.companyNamePlaceholder') : t('client.fullNamePlaceholder')"
             />
           </label>
-          <Button
-            :label="portal ? t('client.changePassword') : t('client.grantAccess')" severity="secondary" outlined
-            :loading="portalBusy" :disabled="!portalPassword"
-            @click="portalAct({ password: portalPassword })"
-          />
-          <Button
-            v-if="portal" :label="t('client.revoke')" severity="danger" text :loading="portalBusy"
-            @click="portalAct({ revoke: true })"
-          />
+
+          <template v-if="legal">
+            <label class="block">
+              <span class="label">{{ t('client.contactName') }}</span>
+              <InputText v-model="form.contact_name" :placeholder="t('client.contactNamePlaceholder')" fluid class="mt-1" />
+            </label>
+            <label class="block">
+              <span class="label">{{ t('client.contactRole') }}</span>
+              <InputText v-model="form.contact_role" :placeholder="t('client.contactRolePlaceholder')" fluid class="mt-1" />
+            </label>
+          </template>
+
+          <label class="block">
+            <span class="label">{{ t('common.phone') }}</span>
+            <InputText
+              class="num !text-left mt-1" inputmode="tel" placeholder="+998 90 000-00-00" fluid
+              :model-value="form.phone"
+              @update:model-value="form.phone = maskPhone(String($event ?? ''))"
+            />
+          </label>
+
+          <label class="block">
+            <span class="label">{{ t('client.telegram') }}</span>
+            <InputText
+              class="mt-1" placeholder="@username" fluid
+              :model-value="form.telegram"
+              @update:model-value="form.telegram = maskTelegram(String($event ?? ''))"
+            />
+          </label>
+
+          <label class="block">
+            <span class="label">{{ t('client.referredBy') }}</span>
+            <InputText v-model="form.referred_by" :placeholder="t('client.referredByPlaceholder')" fluid class="mt-1" />
+          </label>
+
+          <label class="block">
+            <span class="label">{{ legal ? t('client.contactBirthday') : t('client.birthday') }}</span>
+            <DatePicker v-model="form.birthday" date-format="dd.mm.yy" show-icon fluid class="mt-1" />
+          </label>
+
+          <label class="col-span-2 block">
+            <span class="label">{{ t('common.note') }}</span>
+            <Textarea
+              v-model="form.note" rows="2" fluid class="mt-1"
+              :placeholder="t('client.notePlaceholder')"
+            />
+          </label>
         </div>
-        <p v-if="portalNote" class="mt-2 text-xs" style="color: var(--color-spot)">{{ portalNote }}</p>
+
+        <!-- Реквизиты нужны под счета и ЭСФ, но в ежедневной работе не участвуют. -->
+        <details v-if="legal" class="mt-6 border-t border-rule pt-5">
+          <summary class="label cursor-pointer select-none">{{ t('client.billingDetails') }}</summary>
+          <div class="mt-4 grid grid-cols-2 gap-5">
+            <label class="block">
+              <span class="label">{{ t('client.inn') }}</span>
+              <InputText
+                class="num !text-left mt-1" inputmode="numeric" :placeholder="t('client.innPlaceholder')" fluid
+                :model-value="form.inn"
+                @update:model-value="form.inn = maskInn(String($event ?? ''))"
+              />
+            </label>
+            <label class="block">
+              <span class="label">{{ t('client.receiptLang') }}</span>
+              <Select
+                v-model="form.lang" :options="langOptions"
+                option-label="label" option-value="value" fluid class="mt-1"
+              />
+            </label>
+            <label class="col-span-2 block">
+              <span class="label">{{ t('client.bankDetails') }}</span>
+              <Textarea v-model="form.bank_details" rows="2" fluid class="mt-1" />
+            </label>
+          </div>
+        </details>
+
+        <label v-if="!legal" class="mt-6 block max-w-56">
+          <span class="label">{{ t('client.receiptLang') }}</span>
+          <Select
+            v-model="form.lang" :options="langOptions"
+            option-label="label" option-value="value" fluid class="mt-1"
+          />
+        </label>
+
+        <Transition name="form-error">
+          <div v-if="error" class="mt-5">
+            <Message severity="error" variant="simple" size="small">{{ error }}</Message>
+          </div>
+        </Transition>
+
+        <div class="mt-6 flex gap-3">
+          <Button
+            type="submit" :loading="busy"
+            :label="busy ? t('client.saving') : isNew ? t('client.create') : t('common.save')"
+          />
+          <Button :label="t('common.cancel')" severity="secondary" outlined as="router-link" to="/clients" />
+        </div>
       </div>
 
-      <div v-if="!isNew" class="mt-5 flex items-center gap-2">
-        <Checkbox v-model="form.active" input-id="client-active" binary />
-        <label for="client-active" class="cursor-pointer text-sm">{{ t('client.activeLabel') }}</label>
-      </div>
-
-      <Transition name="form-error">
-        <div v-if="error" class="mt-5">
-          <Message severity="error" variant="simple" size="small">{{ error }}</Message>
+      <div class="flex flex-col gap-5">
+        <div v-if="isDirector" class="p-card-plain flex flex-col gap-5 p-5">
+          <label class="block">
+            <span class="label">{{ t('client.startAmount') }}</span>
+            <InputText
+              class="num mt-1" inputmode="numeric" placeholder="0" fluid
+              :model-value="form.start_amount"
+              @update:model-value="form.start_amount = maskMoney(String($event ?? ''))"
+            />
+            <span class="mt-1 block text-xs text-ink45">{{ t('client.startAmountHint') }}</span>
+          </label>
+          <label class="block">
+            <span class="label">{{ t('client.manualDiscount') }}</span>
+            <InputText
+              class="num mt-1" inputmode="numeric" placeholder="1" fluid
+              :model-value="form.manual_discount"
+              @update:model-value="form.manual_discount = maskPercent(String($event ?? ''))"
+            />
+            <span class="mt-1 block text-xs text-ink45">{{ t('client.manualDiscountHint') }}</span>
+          </label>
         </div>
-      </Transition>
 
-      <div class="mt-6 flex gap-3">
-        <Button
-          type="submit" :loading="busy"
-          :label="busy ? t('client.saving') : isNew ? t('client.create') : t('common.save')"
-        />
-        <Button :label="t('common.cancel')" severity="secondary" outlined as="router-link" to="/clients" />
+        <div v-if="isDirector && !isNew" class="p-card-plain p-5">
+          <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span class="label">{{ t('client.portalTitle') }}</span>
+            <Tag v-if="portal" :value="t('client.portalGranted')" severity="success" />
+            <Tag v-else :value="t('client.portalNotGranted')" severity="secondary" />
+          </div>
+          <p class="mt-1.5 text-xs text-ink45">
+            {{ t('client.portalExplain') }}
+          </p>
+          <div class="mt-3 flex flex-col items-stretch gap-3">
+            <label class="block">
+              <span class="label">{{ portal ? t('client.newPassword') : t('client.password') }}</span>
+              <Password
+                :prompt-label="t('client.enterPassword')"
+                v-model="portalPassword" :feedback="false" toggle-mask fluid class="mt-1"
+                input-class="w-full" autocomplete="new-password"
+              />
+            </label>
+            <Button
+              :label="portal ? t('client.changePassword') : t('client.grantAccess')" severity="secondary" outlined
+              :loading="portalBusy" :disabled="!portalPassword"
+              @click="portalAct({ password: portalPassword })"
+            />
+            <Button
+              v-if="portal" :label="t('client.revoke')" severity="danger" text :loading="portalBusy"
+              @click="portalAct({ revoke: true })"
+            />
+          </div>
+          <p v-if="portalNote" class="mt-2 text-xs" style="color: var(--color-spot)">{{ portalNote }}</p>
+        </div>
+
+        <div v-if="!isNew" class="p-card-plain flex items-center gap-2 p-5">
+          <Checkbox v-model="form.active" input-id="client-active" binary />
+          <label for="client-active" class="cursor-pointer text-sm">{{ t('client.activeLabel') }}</label>
+        </div>
       </div>
     </form>
 

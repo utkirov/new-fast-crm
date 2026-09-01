@@ -27,13 +27,16 @@ async function submit() {
 </script>
 
 <template>
+  <!-- Реструктура: форма стояла голой на холсте — теперь в карточке,
+       как форма входа сотрудника и любая другая форма в системе. -->
   <div class="mx-auto max-w-sm py-8">
-    <h1 class="text-2xl font-medium">{{ t('portal.loginTitle') }}</h1>
-    <p class="mt-2 text-sm text-ink70">
-      {{ t('portal.loginIntro') }}
-    </p>
-
-    <form class="mt-7 flex flex-col gap-4" @submit.prevent="submit">
+    <form class="p-card-plain flex flex-col gap-4 p-7" @submit.prevent="submit">
+      <div>
+        <h1 class="text-xl font-medium">{{ t('portal.loginTitle') }}</h1>
+        <p class="mt-1.5 text-sm text-ink70">
+          {{ t('portal.loginIntro') }}
+        </p>
+      </div>
       <label class="block">
         <span class="label">{{ t('common.phone') }}</span>
         <InputText

@@ -58,6 +58,14 @@ const { data: order } = await useFetch<PortalOrder>(`/api/portal/orders/${route.
 
     <OrderStage :milestone="order.milestone" :code="order.status" large class="mt-5" />
 
+    <!-- Реструктура: те же три цифры, что и в карточке заказа у сотрудника —
+         плитками, а не только в разборе платежей внизу страницы. -->
+    <div class="tiles mt-5">
+      <StatTile icon="money" :label="t('common.contractTotal')" :value="money(order.total)" />
+      <StatTile icon="check" :label="t('portal.paidLabel')" :value="money(order.paid)" />
+      <StatTile icon="money" :label="t('client.dueColumn')" :value="money(order.due)" :alarm="Number(order.due) > 0" />
+    </div>
+
     <Card v-if="order.items_total" class="p-card-plain mt-5">
       <template #content>
         <div class="flex items-baseline justify-between">

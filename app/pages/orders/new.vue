@@ -64,77 +64,81 @@ async function create() {
 </script>
 
 <template>
-  <form class="max-w-5xl" @submit.prevent="create">
-    <div class="label mb-1">
-      <NuxtLink to="/orders" class="hover:text-ink">{{ t('nav.orders') }}</NuxtLink>
-    </div>
-    <h1 class="mb-6 text-2xl font-medium">{{ t('page.newOrder') }}</h1>
-
-    <div class="p-card-plain mb-6 p-6">
-      <div class="grid grid-cols-3 gap-5">
-        <label class="block">
-          <span class="label">{{ t('common.client') }}</span>
-          <Select
-            v-model="clientId" :options="activeClients" option-label="name" option-value="id"
-            :placeholder="t('orders.selectClient')" filter fluid class="mt-1"
-          />
-          <span v-if="client" class="mt-1 block text-xs text-ink45">
-            {{ t('orders.clientDiscountHint', { percent: percent(client.discount) }) }}
-          </span>
-          <NuxtLink v-else to="/clients/new" class="mt-1 block text-xs text-ink45 underline">
-            {{ t('orders.noClientHint') }}
-          </NuxtLink>
-        </label>
-
-        <label class="block">
-          <span class="label">{{ t('orders.readyDeadline') }}</span>
-          <DatePicker v-model="deadline" date-format="dd.mm.yy" show-icon fluid class="mt-1" />
-          <span v-if="deadlinePast" class="mt-1 block text-xs" style="color: var(--color-flag)">
-            {{ t('orders.deadlinePastHint') }}
-          </span>
-        </label>
-
-        <label class="block">
-          <span class="label">{{ t('common.comment') }}</span>
-          <InputText v-model="comment" :placeholder="t('common.optional')" fluid class="mt-1" />
-        </label>
+  <!-- Реструктура: сумма и кнопка «Создать» были ниже редактора состава —
+       на длинном составе до них приходилось долго прокручивать. Теперь
+       сумма и кнопки — прилипающая колонка справа, состав слева и во
+       весь рост. То же поведение, тот же расчёт, просто не в самом низу. -->
+  <form class="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]" @submit.prevent="create">
+    <div class="flex flex-col gap-5">
+      <div class="label mb-1">
+        <NuxtLink to="/orders" class="hover:text-ink">{{ t('nav.orders') }}</NuxtLink>
       </div>
-    </div>
+      <h1 class="-mt-4 text-2xl font-medium">{{ t('page.newOrder') }}</h1>
 
-    <div class="p-card-plain p-6">
-      <div class="label mb-4">{{ t('order.tabItems') }}</div>
-      <OrderItemsEditor v-model="rows" :price-items="priceItems ?? []" />
-    </div>
+      <div class="p-card-plain p-6">
+        <div class="grid grid-cols-3 gap-5">
+          <label class="block">
+            <span class="label">{{ t('common.client') }}</span>
+            <Select
+              v-model="clientId" :options="activeClients" option-label="name" option-value="id"
+              :placeholder="t('orders.selectClient')" filter fluid class="mt-1"
+            />
+            <span v-if="client" class="mt-1 block text-xs text-ink45">
+              {{ t('orders.clientDiscountHint', { percent: percent(client.discount) }) }}
+            </span>
+            <NuxtLink v-else to="/clients/new" class="mt-1 block text-xs text-ink45 underline">
+              {{ t('orders.noClientHint') }}
+            </NuxtLink>
+          </label>
 
-    <div class="mt-6 flex items-start justify-between gap-6">
-      <div>
-        <Transition name="form-error">
-          <div v-if="error" class="mb-3">
-            <Message severity="error" variant="simple" size="small">{{ error }}</Message>
-          </div>
-        </Transition>
-        <div class="flex gap-3">
-          <Button type="submit" :loading="busy" :label="busy ? t('orders.creating') : t('orders.create')" />
-          <Button :label="t('common.cancel')" severity="secondary" outlined as="router-link" to="/orders" />
+          <label class="block">
+            <span class="label">{{ t('orders.readyDeadline') }}</span>
+            <DatePicker v-model="deadline" date-format="dd.mm.yy" show-icon fluid class="mt-1" />
+            <span v-if="deadlinePast" class="mt-1 block text-xs" style="color: var(--color-flag)">
+              {{ t('orders.deadlinePastHint') }}
+            </span>
+          </label>
+
+          <label class="block">
+            <span class="label">{{ t('common.comment') }}</span>
+            <InputText v-model="comment" :placeholder="t('common.optional')" fluid class="mt-1" />
+          </label>
         </div>
       </div>
 
-      <table class="p-card-plain text-sm" style="border-collapse: separate; border-spacing: 0; overflow: hidden; width: 320px">
-        <tbody>
-          <tr>
-            <td class="px-4 py-2 text-ink45">{{ t('order.subtotal') }}</td>
-            <td class="num px-4 py-2">{{ money(subtotal) }}</td>
-          </tr>
-          <tr>
-            <td class="px-4 py-2 text-ink45">{{ t('order.discountLine', { percent: percent(client?.discount ?? 0) }) }}</td>
-            <td class="num px-4 py-2">−{{ money(subtotal - total) }}</td>
-          </tr>
-          <tr class="border-t border-ink">
-            <td class="px-4 py-2 font-medium">{{ t('common.payable') }}</td>
-            <td class="num px-4 py-2 font-medium">{{ money(total) }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="p-card-plain p-6">
+        <div class="label mb-4">{{ t('order.tabItems') }}</div>
+        <OrderItemsEditor v-model="rows" :price-items="priceItems ?? []" />
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-4 xl:sticky xl:top-4 xl:self-start">
+      <div class="p-card-plain overflow-hidden">
+        <div class="label px-5 pb-2 pt-4">{{ t('order.money') }}</div>
+        <div class="flex items-baseline gap-3 px-5 py-2.5">
+          <span class="text-sm text-ink45">{{ t('order.subtotal') }}</span>
+          <span class="num ml-auto text-sm">{{ money(subtotal) }}</span>
+        </div>
+        <div class="flex items-baseline gap-3 px-5 py-2.5">
+          <span class="text-sm text-ink45">{{ t('order.discountLine', { percent: percent(client?.discount ?? 0) }) }}</span>
+          <span class="num ml-auto text-sm">−{{ money(subtotal - total) }}</span>
+        </div>
+        <div class="flex items-baseline gap-3 border-t border-rule px-5 py-2.5">
+          <span class="text-sm font-medium">{{ t('common.payable') }}</span>
+          <span class="num ml-auto text-sm font-medium">{{ money(total) }}</span>
+        </div>
+      </div>
+
+      <Transition name="form-error">
+        <div v-if="error">
+          <Message severity="error" variant="simple" size="small">{{ error }}</Message>
+        </div>
+      </Transition>
+
+      <div class="flex flex-col gap-2">
+        <Button type="submit" fluid :loading="busy" :label="busy ? t('orders.creating') : t('orders.create')" />
+        <Button :label="t('common.cancel')" severity="secondary" outlined fluid as="router-link" to="/orders" />
+      </div>
     </div>
   </form>
 </template>
