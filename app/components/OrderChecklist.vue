@@ -74,11 +74,17 @@ const saveNote = (item: OrderItem, value: string) => {
           <span class="sr-only">{{ t('order.doneHeader') }}</span>
         </template>
         <template #body="{ data }">
-          <Checkbox
-            :model-value="data.done" binary :disabled="busy > 0"
-            :aria-label="t('order.doneAria', { name: data.name_snapshot })"
-            @update:model-value="tick(data, $event)"
-          />
+          <!-- Мобиле-фёрст: сама галка кита — около 20px, палец на телефоне
+               целится хуже мыши. label вокруг растягивает область нажатия
+               до полноценных 44px, ничего не меняя в поведении компонента —
+               клик по любому месту метки доходит до вложенного input. -->
+          <label class="grid h-11 w-11 -m-2 cursor-pointer place-items-center">
+            <Checkbox
+              :model-value="data.done" binary :disabled="busy > 0"
+              :aria-label="t('order.doneAria', { name: data.name_snapshot })"
+              @update:model-value="tick(data, $event)"
+            />
+          </label>
         </template>
       </Column>
 
