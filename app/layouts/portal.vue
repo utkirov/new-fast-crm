@@ -37,7 +37,7 @@ async function logout() {
           v-tooltip.top="t('locale.switch')" @click="setLocale(otherLocale.code)"
         >{{ otherLocale.name }}</button>
         <template v-if="name">
-          <span class="hidden text-sm text-ink70 sm:block">{{ name }}</span>
+          <span class="hidden max-w-40 truncate text-sm text-ink70 sm:block">{{ name }}</span>
           <Button :label="t('user.logout')" severity="secondary" outlined size="small" @click="logout" />
         </template>
       </div>

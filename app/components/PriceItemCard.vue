@@ -181,7 +181,9 @@ async function onImageChange(e: Event) {
 
       <!-- Три числа, из которых складывается цена. Закупка и наценка только
            для тех, кто видит финансы: это тот же класс данных, что прибыль. -->
-      <div class="mt-5 grid gap-4" :class="canSeeCost ? 'grid-cols-3' : 'grid-cols-1'">
+      <!-- 91px в три колонки на телефоне — сумму в 7 цифр не видно
+           и не поправить. Один столбец до sm, три — от планшета. -->
+      <div class="mt-5 grid gap-4" :class="canSeeCost ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-1'">
         <div class="rounded-xl border border-rule px-4 py-3">
           <div class="label">{{ t('price.retail') }}</div>
           <InputText

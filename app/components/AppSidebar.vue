@@ -97,7 +97,11 @@ async function logout() {
         <div v-if="user" class="nav-user">
           <span class="side-avatar">{{ initials }}</span>
           <span class="hidden min-w-0 md:block">
-            <span class="block truncate text-sm font-medium leading-tight">{{ user.name }}</span>
+            <!-- max-w, а не только truncate: имя — не ограниченная по длине
+                 строка из словаря, как подписи разделов, а живой ввод;
+                 без потолка ширины flex:none у .nav-user просто раздвинет
+                 шапку под самое длинное ФИО, а не обрежет его. -->
+            <span class="block max-w-36 truncate text-sm font-medium leading-tight">{{ user.name }}</span>
             <span class="block text-xs leading-tight text-ink45">
               {{ t(`role.${(user as SessionUser).role}`) }}
             </span>
